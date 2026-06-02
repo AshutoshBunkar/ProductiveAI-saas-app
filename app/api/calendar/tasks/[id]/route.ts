@@ -1,0 +1,175 @@
+import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { db } from "@/db";
+import { tasks, users } from "@/db/schema";
+import { eq, and } from "drizzle-orm";
+import { z } from "zod";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+async function getDbUser(clerkId: string) {
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.clerkId, clerkId))
+    .limit(1);
+  return result[0] ?? null;
+}
+
+function normalizeTask(t: typeof tasks.$inferSelect) {
+  return {
+    id: String(t.id),
+    userId: String(t.userId),
+    title: t.title,
+    description: t.description ?? undefined,
+    categorySlug: t.categorySlug,
+    priority: t.priority,
+    color: t.color ?? undefined,
+    status: t.status,
+    scheduledDate: t.scheduledDate ?? undefined,
+    reminderDate: t.reminderDate ?? undefined,
+    reminderTime: t.reminderTime ?? undefined,
+    dueDate: t.dueDate ?? undefined,
+    createdAt: t.createdAt.toISOString(),
+    updatedAt: t.updatedAt ? t.updatedAt.toISOString() : t.createdAt.toISOString(),
+  };
+}
+
+const updateTaskSchema = z.object({
+  title: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).optional().nullable(),
+  categorySlug: z.string().optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"] as const).optional(),
+  color: z.string().optional().nullable(),
+  status: z.enum(["draft", "scheduled", "completed", "cancelled"] as const).optional(),
+  scheduledDate: z.string().optional().nullable(),
+  reminderDate: z.string().optional().nullable(),
+  reminderTime: z.string().optional().nullable(),
+  dueDate: z.string().optional().nullable(),
+});
+
+// ─── PUT /api/calendar/tasks/[id] ────────────────────────────────────────────
+
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { userId: clerkId } = await auth();
+    if (!clerkId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const dbUser = await getDbUser(clerkId);
+    if (!dbUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const { id } = await params;
+    const taskId = parseInt(id, 10);
+
+    if (isNaN(taskId)) {
+      return NextResponse.json({ error: "Invalid task id" }, { status: 400 });
+    }
+
+    // Verify ownership
+    const [existing] = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)))
+      .limit(1);
+
+    if (!existing) {
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    }
+
+    const body = await request.json();
+    const parsed = updateTaskSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Validation failed", issues: parsed.error.issues },
+        { status: 400 }
+      );
+    }
+
+    const patch = parsed.data;
+    const now = new Date();
+
+    // Build update set — only include defined fields
+    const updateSet: Record<string, unknown> = { updatedAt: now };
+    if (patch.title !== undefined) updateSet.title = patch.title;
+    if (patch.description !== undefined) updateSet.description = patch.description;
+    if (patch.categorySlug !== undefined) updateSet.categorySlug = patch.categorySlug;
+    if (patch.priority !== undefined) updateSet.priority = patch.priority;
+    if (patch.color !== undefined) updateSet.color = patch.color;
+    if (patch.status !== undefined) updateSet.status = patch.status;
+    if ("scheduledDate" in patch) updateSet.scheduledDate = patch.scheduledDate ?? null;
+    if ("reminderDate" in patch) updateSet.reminderDate = patch.reminderDate ?? null;
+    if ("reminderTime" in patch) updateSet.reminderTime = patch.reminderTime || null;
+    if ("dueDate" in patch) updateSet.dueDate = patch.dueDate ?? null;
+
+    const [updated] = await db
+      .update(tasks)
+      .set(updateSet)
+      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)))
+      .returning();
+
+    return NextResponse.json(normalizeTask(updated));
+  } catch (error) {
+    console.error("[PUT /api/calendar/tasks/[id]]", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+// ─── DELETE /api/calendar/tasks/[id] ─────────────────────────────────────────
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { userId: clerkId } = await auth();
+    if (!clerkId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const dbUser = await getDbUser(clerkId);
+    if (!dbUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const { id } = await params;
+    const taskId = parseInt(id, 10);
+
+    if (isNaN(taskId)) {
+      return NextResponse.json({ error: "Invalid task id" }, { status: 400 });
+    }
+
+    // Verify ownership
+    const [existing] = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)))
+      .limit(1);
+
+    if (!existing) {
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    }
+
+    await db
+      .delete(tasks)
+      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)));
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("[DELETE /api/calendar/tasks/[id]]", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

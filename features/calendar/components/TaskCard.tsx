@@ -1,0 +1,261 @@
+"use client";
+
+import React, { memo, useState } from "react";
+import { useDraggable } from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
+import { Bell, Copy, Pencil, Trash2 } from "lucide-react";
+import type { Task } from "../types/task";
+import type { DragData } from "../types/task";
+import { CATEGORY_MAP, PRIORITY_CONFIG } from "../constants/categories";
+
+// ─── Props ────────────────────────────────────────────────────────────────────
+
+interface TaskCardProps {
+  task: Task;
+  variant?: "month" | "week" | "panel";
+  onEdit?: (task: Task) => void;
+  onDelete?: (id: string) => void;
+  onDuplicate?: (id: string) => void;
+  /** When true, renders without drag wrapper (e.g. inside DragOverlay) */
+  isDragOverlay?: boolean;
+}
+
+// ─── TaskCard ─────────────────────────────────────────────────────────────────
+
+export const TaskCard = memo(function TaskCard({
+  task,
+  variant = "month",
+  onEdit,
+  onDelete,
+  onDuplicate,
+  isDragOverlay = false,
+}: TaskCardProps) {
+  const [showActions, setShowActions] = useState(false);
+
+  const category = CATEGORY_MAP[task.categorySlug] ?? CATEGORY_MAP["work"];
+  const priority = PRIORITY_CONFIG[task.priority];
+
+  // ── DnD Setup ──────────────────────────────────────────────────────────────
+  const dragData: DragData = {
+    type: "task",
+    task,
+    origin: task.status === "draft" ? "draft-panel" : "calendar",
+  };
+
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({
+      id: `task-${task.id}`,
+      data: dragData,
+      disabled: isDragOverlay,
+    });
+
+  const style = isDragOverlay
+    ? {}
+    : {
+        transform: CSS.Translate.toString(transform),
+        opacity: isDragging ? 0.4 : 1,
+        transition: isDragging ? undefined : "opacity 150ms",
+      };
+
+  // ── Month Variant (compact pill) ───────────────────────────────────────────
+  if (variant === "month") {
+    return (
+      <div
+        ref={setNodeRef}
+        style={style}
+        {...attributes}
+        {...listeners}
+        className={[
+          "group relative flex h-6 cursor-grab items-center gap-1.5 rounded px-1.5 text-xs font-medium select-none",
+          "border-l-2 transition-all duration-150",
+          category.bgClass,
+          category.textClass,
+          priority.borderClass,
+          isDragOverlay &&
+            "rotate-1 scale-105 shadow-xl ring-2 ring-primary/30",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        onMouseEnter={() => setShowActions(true)}
+        onMouseLeave={() => setShowActions(false)}
+        aria-label={`Task: ${task.title}`}
+      >
+        {/* Category dot */}
+        <span
+          className={["h-1.5 w-1.5 shrink-0 rounded-full", category.dotClass].join(" ")}
+        />
+        {/* Title */}
+        <span className="min-w-0 flex-1 truncate">{task.title}</span>
+        {/* Reminder icon */}
+        {task.reminderDate && (
+          <Bell className="h-3 w-3 shrink-0 opacity-60" />
+        )}
+
+        {/* Hover actions */}
+        {showActions && !isDragOverlay && (
+          <div
+            className="absolute -top-7 right-0 z-20 flex items-center gap-0.5 rounded-md border border-border bg-white p-0.5 shadow-lg"
+            onMouseEnter={() => setShowActions(true)}
+            onMouseLeave={() => setShowActions(false)}
+          >
+            <ActionButton
+              icon={Pencil}
+              label="Edit"
+              onClick={() => onEdit?.(task)}
+            />
+            <ActionButton
+              icon={Copy}
+              label="Duplicate"
+              onClick={() => onDuplicate?.(task.id)}
+            />
+            <ActionButton
+              icon={Trash2}
+              label="Delete"
+              onClick={() => onDelete?.(task.id)}
+              danger
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── Week / Panel Variant (expanded card) ───────────────────────────────────
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={[
+        "group relative cursor-grab rounded-lg border-l-[3px] p-3 select-none",
+        "transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md",
+        category.bgClass,
+        category.textClass,
+        priority.borderClass,
+        variant === "week" ? "min-h-[52px]" : "min-h-[60px]",
+        isDragOverlay &&
+          "rotate-1 scale-105 shadow-xl ring-2 ring-primary/30",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      onMouseEnter={() => setShowActions(true)}
+      onMouseLeave={() => setShowActions(false)}
+      aria-label={`Task: ${task.title}`}
+    >
+      {/* Header row */}
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 text-sm font-semibold leading-snug line-clamp-2">
+          {task.title}
+        </p>
+        <span
+          className={[
+            "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+            priority.bgClass,
+            priority.textClass,
+          ].join(" ")}
+        >
+          {priority.label}
+        </span>
+      </div>
+
+      {/* Meta row */}
+      <div className="mt-1.5 flex items-center gap-2">
+        {/* Category chip */}
+        <span
+          className={[
+            "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
+            "border",
+            category.bgClass,
+            category.textClass,
+            category.borderClass,
+          ].join(" ")}
+        >
+          <category.icon className="h-2.5 w-2.5" />
+          {category.name}
+        </span>
+
+        {/* Reminder */}
+        {task.reminderDate && (
+          <span className="flex items-center gap-1 text-[10px] opacity-60">
+            <Bell className="h-3 w-3" />
+            {task.reminderTime ?? "Reminder set"}
+          </span>
+        )}
+
+        {/* Due date */}
+        {task.dueDate && (
+          <span className="ml-auto text-[10px] opacity-60">
+            Due {task.dueDate}
+          </span>
+        )}
+      </div>
+
+      {/* Description preview */}
+      {task.description && (
+        <p className="mt-1 text-[11px] leading-relaxed opacity-60 line-clamp-1">
+          {task.description}
+        </p>
+      )}
+
+      {/* Hover actions */}
+      {showActions && !isDragOverlay && (
+        <div
+          className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-md border border-border bg-white p-0.5 shadow-lg"
+          onMouseEnter={() => setShowActions(true)}
+          onMouseLeave={() => setShowActions(false)}
+        >
+          <ActionButton
+            icon={Pencil}
+            label="Edit"
+            onClick={() => onEdit?.(task)}
+          />
+          <ActionButton
+            icon={Copy}
+            label="Duplicate"
+            onClick={() => onDuplicate?.(task.id)}
+          />
+          <ActionButton
+            icon={Trash2}
+            label="Delete"
+            onClick={() => onDelete?.(task.id)}
+            danger
+          />
+        </div>
+      )}
+    </div>
+  );
+});
+
+// ─── ActionButton ─────────────────────────────────────────────────────────────
+
+function ActionButton({
+  icon: Icon,
+  label,
+  onClick,
+  danger = false,
+}: {
+  icon: React.ElementType;
+  label: string;
+  onClick?: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.();
+      }}
+      className={[
+        "grid h-6 w-6 place-items-center rounded transition hover:scale-110",
+        danger
+          ? "text-rose-500 hover:bg-rose-50"
+          : "text-slate-500 hover:bg-secondary",
+      ].join(" ")}
+    >
+      <Icon className="h-3.5 w-3.5" />
+    </button>
+  );
+}
