@@ -1,0 +1,238 @@
+"use client";
+
+import { memo, useState } from "react";
+import {
+  Calendar,
+  Copy,
+  FileText,
+  GripVertical,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import type { BoardTask } from "../types";
+import { useBoardStore } from "../store/useBoardStore";
+import { PRIORITY_CONFIG } from "../constants";
+import {
+  formatDueDate,
+  getDueDateColorClass,
+  getDueDateStatus,
+} from "../utils";
+import TaskDialog from "../dialogs/TaskDialog";
+
+interface Props {
+  task: BoardTask;
+  dragHandleProps?: Record<string, unknown>;
+  isDragging?: boolean;
+}
+
+const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: Props) {
+  const deleteTask = useBoardStore((s) => s.deleteTask);
+  const duplicateTask = useBoardStore((s) => s.duplicateTask);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+
+  const priorityCfg = PRIORITY_CONFIG[task.priority];
+  const dueDateStatus = getDueDateStatus(task.dueDate);
+  const dueDateColor = getDueDateColorClass(dueDateStatus);
+  const formattedDate = formatDueDate(task.dueDate);
+
+  const handleDelete = async () => {
+    setMenuOpen(false);
+    await deleteTask(task.id, task.columnId);
+  };
+
+  const handleDuplicate = async () => {
+    setMenuOpen(false);
+    await duplicateTask(task);
+  };
+
+  return (
+    <>
+      <article
+        className={[
+          "group relative rounded-xl border border-border bg-card px-3.5 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(15,23,42,0.1)]",
+          isDragging ? "opacity-50 ring-2 ring-primary/40" : "",
+        ].join(" ")}
+        aria-label={`Task: ${task.title}`}
+        style={{
+          borderLeftWidth: "3px",
+          borderLeftColor: `var(--priority-${task.priority}, ${priorityCfg.dot.replace("bg-", "")})`,
+        }}
+      >
+        {/* Priority left border via inline */}
+        <div
+          className="absolute inset-y-0 left-0 w-[3px] rounded-l-xl"
+          style={{
+            backgroundColor:
+              task.priority === "high"
+                ? "#ef4444"
+                : task.priority === "medium"
+                ? "#3b82f6"
+                : "#94a3b8",
+          }}
+          aria-hidden="true"
+        />
+
+        {/* Top row: drag handle + 3-dot menu */}
+        <div className="flex items-start justify-between gap-2">
+          {/* Drag handle */}
+          <button
+            type="button"
+            {...(dragHandleProps as Record<string, unknown>)}
+            className="mt-0.5 cursor-grab touch-none text-slate-300 opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
+            aria-label="Drag task"
+            tabIndex={-1}
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
+
+          {/* Three-dot menu */}
+          <div className="relative ml-auto opacity-0 transition-opacity group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Task options"
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+            >
+              <MoreHorizontal className="h-3.5 w-3.5" />
+            </button>
+            {menuOpen && (
+              <>
+                <button
+                  type="button"
+                  className="fixed inset-0 z-10"
+                  aria-label="Close menu"
+                  onClick={() => setMenuOpen(false)}
+                />
+                <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-xl border border-border bg-card py-1 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => { setShowEdit(true); setMenuOpen(false); }}
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-secondary"
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-slate-400" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDuplicate}
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-secondary"
+                  >
+                    <Copy className="h-3.5 w-3.5 text-slate-400" />
+                    Duplicate
+                  </button>
+                  <div className="my-1 border-t border-border" />
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Title */}
+        <button
+          type="button"
+          onClick={() => setShowEdit(true)}
+          className="mt-1.5 block w-full text-left text-sm font-semibold leading-snug text-slate-900 transition hover:text-primary"
+        >
+          {task.title}
+        </button>
+
+        {/* Description excerpt */}
+        {task.description && (
+          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+            {task.description}
+          </p>
+        )}
+
+        {/* Labels */}
+        {task.labels.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {task.labels.map((label) => (
+              <span
+                key={label.id}
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: `${label.color}20`,
+                  color: label.color,
+                }}
+              >
+                {label.name}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Footer: priority + due date + integration icons */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {/* Priority badge */}
+          <span
+            className={[
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              priorityCfg.bg,
+              priorityCfg.color,
+            ].join(" ")}
+          >
+            <span className={["h-1.5 w-1.5 rounded-full", priorityCfg.dot].join(" ")} aria-hidden="true" />
+            {priorityCfg.label}
+          </span>
+
+          {/* Due date */}
+          {task.dueDate && (
+            <span
+              className={[
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                dueDateColor,
+              ].join(" ")}
+            >
+              <Calendar className="h-3 w-3" aria-hidden="true" />
+              {formattedDate}
+            </span>
+          )}
+
+          {/* Integration icons */}
+          <div className="ml-auto flex items-center gap-1.5">
+            {task.calendarSync && (
+              <span
+                title="Synced to calendar"
+                className="grid h-5 w-5 place-items-center rounded-md bg-amber-50 text-amber-600"
+              >
+                <Calendar className="h-3 w-3" />
+              </span>
+            )}
+            {task.linkedNoteId && (
+              <span
+                title="Linked to a note"
+                className="grid h-5 w-5 place-items-center rounded-md bg-rose-50 text-rose-500"
+              >
+                <FileText className="h-3 w-3" />
+              </span>
+            )}
+          </div>
+        </div>
+      </article>
+
+      {showEdit && (
+        <TaskDialog
+          mode="edit"
+          task={task}
+          isOpen={showEdit}
+          onClose={() => setShowEdit(false)}
+        />
+      )}
+    </>
+  );
+});
+
+export default TaskCard;

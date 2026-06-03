@@ -8,6 +8,7 @@ import {
   boolean,
   index,
   pgEnum,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -130,7 +131,7 @@ export const remindersRelations = relations(reminders, ({ one }) => ({
   user: one(users, { fields: [reminders.userId], references: [users.id] }),
 }));
 
-// ─── Inferred Types ───────────────────────────────────────────────────────────
+// ─── Inferred Types (Calendar / existing) ─────────────────────────────────────
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
@@ -139,3 +140,150 @@ export type NewTask = typeof tasks.$inferInsert;
 export type TaskCategory = typeof taskCategories.$inferSelect;
 export type NewTaskCategory = typeof taskCategories.$inferInsert;
 export type Reminder = typeof reminders.$inferSelect;
+
+// ─── Kanban: Boards ───────────────────────────────────────────────────────────
+
+export const boards = pgTable(
+  "boards",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("#6366f1"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("boards_user_idx").on(table.userId),
+  ]
+);
+
+// ─── Kanban: Columns ──────────────────────────────────────────────────────────
+
+export const boardColumns = pgTable(
+  "board_columns",
+  {
+    id: serial("id").primaryKey(),
+    boardId: integer("board_id")
+      .notNull()
+      .references(() => boards.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("board_columns_board_idx").on(table.boardId, table.position),
+  ]
+);
+
+// ─── Kanban: Board Priority Enum ──────────────────────────────────────────────
+
+export const boardPriorityEnum = pgEnum("board_task_priority", [
+  "low",
+  "medium",
+  "high",
+]);
+
+// ─── Kanban: Board Tasks ──────────────────────────────────────────────────────
+
+export const boardTasks = pgTable(
+  "board_tasks",
+  {
+    id: serial("id").primaryKey(),
+    columnId: integer("column_id")
+      .notNull()
+      .references(() => boardColumns.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    priority: boardPriorityEnum("priority").notNull().default("medium"),
+    dueDate: date("due_date"),
+    position: integer("position").notNull().default(0),
+    calendarSync: boolean("calendar_sync").notNull().default(false),
+    linkedNoteId: integer("linked_note_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("board_tasks_column_idx").on(table.columnId, table.position),
+    index("board_tasks_due_idx").on(table.dueDate),
+  ]
+);
+
+// ─── Kanban: Labels ───────────────────────────────────────────────────────────
+
+export const labels = pgTable(
+  "labels",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("#94a3b8"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("labels_user_idx").on(table.userId),
+  ]
+);
+
+// ─── Kanban: Task ↔ Labels (join) ─────────────────────────────────────────────
+
+export const taskLabels = pgTable(
+  "task_labels",
+  {
+    id: serial("id").primaryKey(),
+    taskId: integer("task_id")
+      .notNull()
+      .references(() => boardTasks.id, { onDelete: "cascade" }),
+    labelId: integer("label_id")
+      .notNull()
+      .references(() => labels.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("task_labels_unique").on(table.taskId, table.labelId),
+    index("task_labels_task_idx").on(table.taskId),
+    index("task_labels_label_idx").on(table.labelId),
+  ]
+);
+
+// ─── Kanban: Relations ────────────────────────────────────────────────────────
+
+export const boardsRelations = relations(boards, ({ one, many }) => ({
+  user: one(users, { fields: [boards.userId], references: [users.id] }),
+  columns: many(boardColumns),
+}));
+
+export const boardColumnsRelations = relations(boardColumns, ({ one, many }) => ({
+  board: one(boards, { fields: [boardColumns.boardId], references: [boards.id] }),
+  tasks: many(boardTasks),
+}));
+
+export const boardTasksRelations = relations(boardTasks, ({ one, many }) => ({
+  column: one(boardColumns, { fields: [boardTasks.columnId], references: [boardColumns.id] }),
+  taskLabels: many(taskLabels),
+}));
+
+export const labelsRelations = relations(labels, ({ one, many }) => ({
+  user: one(users, { fields: [labels.userId], references: [users.id] }),
+  taskLabels: many(taskLabels),
+}));
+
+export const taskLabelsRelations = relations(taskLabels, ({ one }) => ({
+  task: one(boardTasks, { fields: [taskLabels.taskId], references: [boardTasks.id] }),
+  label: one(labels, { fields: [taskLabels.labelId], references: [labels.id] }),
+}));
+
+// ─── Kanban: Inferred Types ───────────────────────────────────────────────────
+
+export type Board = typeof boards.$inferSelect;
+export type NewBoard = typeof boards.$inferInsert;
+export type BoardColumn = typeof boardColumns.$inferSelect;
+export type NewBoardColumn = typeof boardColumns.$inferInsert;
+export type BoardTask = typeof boardTasks.$inferSelect;
+export type NewBoardTask = typeof boardTasks.$inferInsert;
+export type Label = typeof labels.$inferSelect;
+export type NewLabel = typeof labels.$inferInsert;
+export type TaskLabel = typeof taskLabels.$inferSelect;
