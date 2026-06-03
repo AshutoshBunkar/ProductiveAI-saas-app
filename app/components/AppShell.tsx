@@ -58,6 +58,7 @@ const navigationItems: NavigationItem[] = [
     label: "Tasks / Kanban",
     icon: ClipboardList,
     iconClass: "bg-emerald-100 text-emerald-700 ring-emerald-200/80",
+    href: "/tasks",
   },
   {
     label: "Notes",
@@ -94,7 +95,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       {isMobileOpen && (
         <button
           aria-label="Close sidebar"
@@ -104,7 +105,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      <div className="md:flex">
+      <div className="flex flex-1 md:h-screen md:overflow-hidden">
         {/* Sidebar */}
         <aside
           className={[
@@ -221,7 +222,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Main content */}
-        <section className="min-w-0 flex-1">
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Mobile header */}
           <header className="sticky top-0 z-30 border-b border-border bg-background/85 px-4 py-3 backdrop-blur md:hidden">
             <div className="flex items-center justify-between gap-3">

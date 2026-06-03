@@ -1,0 +1,110 @@
+"use client";
+
+import { useState } from "react";
+import { X } from "lucide-react";
+import { useBoardStore } from "../store/useBoardStore";
+
+interface Props {
+  columnId: number;
+  boardId: number;
+  currentName: string;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export default function EditColumnDialog({ columnId, boardId, currentName, isOpen, onClose }: Props) {
+  const [name, setName] = useState(currentName);
+  const [isSaving, setIsSaving] = useState(false);
+  const updateColumn = useBoardStore((s) => s.updateColumn);
+  const deleteColumn = useBoardStore((s) => s.deleteColumn);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setIsSaving(true);
+    await updateColumn(columnId, name.trim());
+    setIsSaving(false);
+    onClose();
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`Delete column "${currentName}"? All tasks in this column will be deleted.`)) return;
+    await deleteColumn(columnId, boardId);
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-col-title"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm"
+        onClick={onClose}
+        aria-label="Close"
+      />
+      <div className="relative z-10 w-full max-w-sm animate-dialog-in rounded-2xl border border-border bg-card p-6 shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
+        <div className="flex items-center justify-between">
+          <h2 id="edit-col-title" className="text-base font-semibold text-slate-950">
+            Edit column
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="mt-5 space-y-4">
+          <div>
+            <label htmlFor="col-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+              Column name
+            </label>
+            <input
+              id="col-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={40}
+              autoFocus
+              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none ring-inset transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+
+          <div className="flex justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="h-10 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-medium text-red-600 transition hover:bg-red-100"
+            >
+              Delete column
+            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-10 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-700 transition hover:bg-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving || !name.trim()}
+                className="h-10 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              >
+                {isSaving ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
