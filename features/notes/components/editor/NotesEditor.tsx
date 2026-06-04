@@ -43,6 +43,20 @@ import { CheckCircle2, Clock, FileText, Loader2, Type } from 'lucide-react';
 
 const lowlight = createLowlight(common);
 
+// ─── Safe JSON Parser ──────────────────────────────────────────────────────────
+
+const EMPTY_DOC = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+function safeParseContent(raw: string | null | undefined) {
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    console.warn('[NotesEditor] Failed to parse note content — falling back to empty doc.', raw);
+    return EMPTY_DOC;
+  }
+}
+
 // ─── Slash Command Extension ───────────────────────────────────────────────────
 
 const slashKey = new PluginKey('slash-command');
@@ -158,9 +172,7 @@ export function NotesEditor() {
       CodeBlockLowlight.configure({ lowlight }),
       slashExtension,
     ],
-    content: activeNote?.content
-      ? JSON.parse(activeNote.content)
-      : undefined,
+    content: safeParseContent(activeNote?.content),
     onUpdate({ editor }) {
       const json = JSON.stringify(editor.getJSON());
       save(json);
@@ -182,9 +194,7 @@ export function NotesEditor() {
     prevNoteIdRef.current = activeNote.id;
     setTitleValue(activeNote.title);
 
-    const content = activeNote.content
-      ? JSON.parse(activeNote.content)
-      : { type: 'doc', content: [{ type: 'paragraph' }] };
+    const content = safeParseContent(activeNote.content) ?? EMPTY_DOC;
 
     editor.commands.setContent(content, { emitUpdate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
