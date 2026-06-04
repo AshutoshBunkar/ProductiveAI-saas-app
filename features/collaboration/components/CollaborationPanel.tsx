@@ -1,0 +1,156 @@
+"use client";
+
+// ─── CollaborationPanel ───────────────────────────────────────────────────────
+// Full slide-over panel for board collaboration management.
+// Shows: board info, live member list, invite form.
+
+import { useEffect, useRef } from "react";
+import { X, Users, Info } from "lucide-react";
+import { useCollaborators } from "../hooks/useCollaborators";
+import { useBoardPermission } from "../hooks/useBoardPermission";
+import { updateMemberRole, removeBoardMember } from "../services/collaborationService";
+import MemberList from "./MemberList";
+import InviteUserForm from "./InviteUserForm";
+import type { BoardMemberRole } from "../types";
+
+interface CollaborationPanelProps {
+  boardId: number;
+  boardName: string;
+  boardColor: string;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export default function CollaborationPanel({
+  boardId,
+  boardName,
+  boardColor,
+  isOpen,
+  onClose,
+}: CollaborationPanelProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { collaborators, onlineCount, isLoading, refetch } = useCollaborators(boardId);
+  const { role: myRole, isOwner, isEditor } = useBoardPermission(boardId);
+
+  // Close on Escape
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    if (isOpen) document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
+  // Trap scroll
+  useEffect(() => {
+    if (isOpen) document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, [isOpen]);
+
+  const handleRoleChange = async (memberId: number, role: BoardMemberRole) => {
+    await updateMemberRole(boardId, memberId, role);
+    refetch();
+  };
+
+  const handleRemove = async (memberId: number) => {
+    await removeBoardMember(boardId, memberId);
+    refetch();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm animate-in fade-in duration-200"
+        onClick={onClose}
+        aria-hidden
+      />
+
+      {/* Panel */}
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Collaboration settings"
+        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-sm flex-col border-l border-border bg-background shadow-2xl animate-in slide-in-from-right duration-300"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10">
+              <Users className="h-4 w-4 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Collaboration</h2>
+              <p className="text-[11px] text-muted-foreground">Manage board access</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+            aria-label="Close panel"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Scrollable content */}
+        <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5">
+          {/* Board Info */}
+          <section aria-labelledby="board-info-heading">
+            <h3 id="board-info-heading" className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Info className="h-3 w-3" />
+              Board
+            </h3>
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+              <span
+                className="h-4 w-4 shrink-0 rounded-full shadow-sm"
+                style={{ backgroundColor: boardColor }}
+                aria-hidden
+              />
+              <span className="text-sm font-semibold text-slate-900">{boardName}</span>
+              <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                {onlineCount} online
+              </span>
+            </div>
+          </section>
+
+          {/* Members */}
+          <section aria-labelledby="members-heading">
+            <h3 id="members-heading" className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Users className="h-3 w-3" />
+              Members
+              <span className="ml-1 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                {collaborators.length}
+              </span>
+            </h3>
+            {isLoading ? (
+              <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
+                Loading members…
+              </div>
+            ) : (
+              <MemberList
+                members={collaborators}
+                currentUserRole={myRole}
+                onRemove={handleRemove}
+                onRoleChange={handleRoleChange}
+              />
+            )}
+          </section>
+
+          {/* Invite — only editors and owners can invite */}
+          {(isOwner || isEditor) && (
+            <section aria-labelledby="invite-heading">
+              <h3 id="invite-heading" className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Invite
+              </h3>
+              <InviteUserForm boardId={boardId} onInvited={refetch} />
+            </section>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

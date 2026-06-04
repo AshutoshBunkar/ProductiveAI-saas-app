@@ -1,4 +1,37 @@
 @import "tailwindcss";
+@import "@liveblocks/react-ui/styles.css";
+
+/* ─── Liveblocks UI Overrides ─────────────────────────────────────────────────
+   Match Liveblocks thread/composer to the app design system.
+─────────────────────────────────────────────────────────────────────────────── */
+
+.lb-root {
+  --lb-accent: hsl(var(--primary));
+  --lb-accent-foreground: hsl(var(--primary-foreground));
+  --lb-background: hsl(var(--background));
+  --lb-foreground: hsl(var(--foreground));
+  --lb-muted: hsl(var(--muted));
+  --lb-muted-foreground: hsl(var(--muted-foreground));
+  --lb-border: hsl(var(--border));
+  --lb-radius: 0.75rem;
+  font-family: inherit;
+}
+
+.lb-composer {
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background: hsl(var(--card));
+}
+
+.lb-thread {
+  gap: 0.75rem;
+}
+
+.lb-comment {
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card) / 0.5);
+}
 
 @theme {
   --color-border: hsl(var(--border));
@@ -148,3 +181,266 @@ button {
   border-radius: 99px;
 }
 
+/* ─── Notes shell layout ─────────────────────────────────────────────────────── */
+
+.notes-shell {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.notes-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.notes-editor-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ─── Note title input ───────────────────────────────────────────────────────── */
+
+.notes-title-input::placeholder {
+  color: hsl(var(--muted-foreground) / 0.4);
+}
+
+/* ─── Tiptap editor content ─────────────────────────────────────────────────── */
+
+.notes-editor-content {
+  min-height: 400px;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: hsl(var(--foreground));
+  caret-color: hsl(var(--primary));
+  word-break: break-word;
+}
+
+.notes-editor-content.is-editor-empty::before {
+  content: attr(data-placeholder);
+  color: hsl(var(--muted-foreground) / 0.5);
+  pointer-events: none;
+  float: left;
+  height: 0;
+  font-size: 1rem;
+}
+
+.notes-editor-content p {
+  margin: 0 0 0.5rem;
+}
+
+.notes-editor-content h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 1.5rem 0 0.75rem;
+  color: hsl(225 28% 10%);
+}
+
+.notes-editor-content h2 {
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.3;
+  margin: 1.25rem 0 0.5rem;
+  color: hsl(225 28% 12%);
+}
+
+.notes-editor-content h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 1rem 0 0.5rem;
+  color: hsl(225 28% 14%);
+}
+
+.notes-editor-content code:not(pre code) {
+  background: hsl(var(--secondary));
+  border: 1px solid hsl(var(--border));
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  color: hsl(var(--foreground));
+}
+
+.notes-editor-content pre {
+  background: hsl(224 28% 9%);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.notes-editor-content pre code {
+  color: #e2e8f0;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.notes-editor-content blockquote {
+  border-left: 3px solid hsl(var(--primary) / 0.5);
+  margin: 1rem 0;
+  padding: 0.5rem 0 0.5rem 1.25rem;
+  color: hsl(var(--muted-foreground));
+  font-style: italic;
+  background: hsl(var(--primary) / 0.04);
+  border-radius: 0 8px 8px 0;
+}
+
+.notes-editor-content ul,
+.notes-editor-content ol {
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.notes-editor-content li {
+  margin: 0.15rem 0;
+}
+
+.notes-editor-content ul {
+  list-style-type: disc;
+}
+
+.notes-editor-content ol {
+  list-style-type: decimal;
+}
+
+.notes-editor-content ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.notes-editor-content ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.notes-editor-content ul[data-type='taskList'] li > label {
+  margin-top: 0.2rem;
+  cursor: pointer;
+}
+
+.notes-editor-content ul[data-type='taskList'] li > label input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid hsl(var(--border));
+  border-radius: 4px;
+  cursor: pointer;
+  accent-color: hsl(var(--primary));
+}
+
+.notes-editor-content ul[data-type='taskList'] li[data-checked='true'] > div {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.notes-editor-content hr {
+  border: none;
+  border-top: 2px solid hsl(var(--border));
+  margin: 1.5rem 0;
+}
+
+.notes-editor-content a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notes-editor-content a:hover {
+  opacity: 0.8;
+}
+
+.notes-editor-content mark {
+  background: hsl(50 100% 80%);
+  border-radius: 3px;
+  padding: 0.05em 0.15em;
+}
+
+.notes-editor-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+
+.notes-editor-content th,
+.notes-editor-content td {
+  border: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.notes-editor-content th {
+  background: hsl(var(--secondary));
+  font-weight: 600;
+}
+
+.notes-editor-content tr:hover td {
+  background: hsl(var(--secondary) / 0.4);
+}
+
+.notes-editor-content .selectedCell {
+  background: hsl(var(--primary) / 0.1);
+}
+
+.notes-editor-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 0.75rem 0;
+  border: 1px solid hsl(var(--border));
+}
+
+/* ─── Slash command menu animation ──────────────────────────────────────────── */
+
+.slash-menu {
+  animation: slash-menu-in 0.12s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slash-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ─── Context menu animation ─────────────────────────────────────────────────── */
+
+@keyframes context-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-context-in {
+  animation: context-in 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ─── Editor toolbar ─────────────────────────────────────────────────────────── */
+
+.notes-toolbar {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.notes-toolbar::-webkit-scrollbar {
+  display: none;
+}

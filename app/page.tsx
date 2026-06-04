@@ -333,7 +333,12 @@ function SidebarItem({
   onSelect: () => void;
 }) {
   const Icon = item.icon;
-  const href = item.label === "Calendar" ? "/calendar" : undefined;
+  const href =
+    item.label === "Calendar"
+      ? "/calendar"
+      : item.label === "Notes"
+        ? "/notes"
+        : undefined;
 
   const buttonContent = (
     <>

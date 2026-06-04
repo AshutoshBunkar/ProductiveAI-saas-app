@@ -1,17 +1,23 @@
 "use client";
 
+// ─── BoardHeader (with collaboration) ────────────────────────────────────────
+// Extends the original header with:
+//   • AvatarStack — live presence
+//   • Collaboration button → CollaborationPanel slide-over
+//   • Share button → copies invite URL
+//   • Settings menu unchanged (rename / delete)
+
 import { useMemo, useState } from "react";
 import {
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-  Tags,
-  CheckCircle2,
+  MoreHorizontal, Pencil, Trash2, Tags, CheckCircle2,
+  Users, Share2, Settings,
 } from "lucide-react";
 import { useBoardStore } from "../store/useBoardStore";
 import { computeBoardStats } from "../utils";
 import FilterBar from "./FilterBar";
 import ManageLabelsDialog from "../dialogs/ManageLabelsDialog";
+import AvatarStack from "../../collaboration/components/AvatarStack";
+import CollaborationPanel from "../../collaboration/components/CollaborationPanel";
 
 export default function BoardHeader() {
   const boards = useBoardStore((s) => s.boards);
@@ -25,14 +31,12 @@ export default function BoardHeader() {
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState("");
   const [showLabels, setShowLabels] = useState(false);
+  const [showCollabPanel, setShowCollabPanel] = useState(false);
 
   const board = boards.find((b) => b.id === activeBoardId);
   const cols = activeBoardId ? (columns[activeBoardId] ?? []) : [];
 
-  const stats = useMemo(
-    () => computeBoardStats(cols, tasks),
-    [cols, tasks]
-  );
+  const stats = useMemo(() => computeBoardStats(cols, tasks), [cols, tasks]);
 
   const handleRenameStart = () => {
     setRenameValue(board?.name ?? "");
@@ -53,13 +57,23 @@ export default function BoardHeader() {
     setMenuOpen(false);
   };
 
+  const handleShare = async () => {
+    const url = `${window.location.origin}/tasks?board=${activeBoardId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      alert("Board link copied to clipboard!");
+    } catch {
+      prompt("Copy this link:", url);
+    }
+  };
+
   if (!board) return null;
 
   return (
     <>
       <header className="flex flex-col gap-3 border-b border-border bg-background/80 px-5 py-4 backdrop-blur-sm">
-        {/* Top row: title + actions */}
-        <div className="flex items-center gap-3">
+        {/* Top row */}
+        <div className="flex items-center gap-3 flex-wrap">
           {/* Board color dot */}
           <span
             className="h-4 w-4 shrink-0 rounded-full shadow-sm"
@@ -116,7 +130,11 @@ export default function BoardHeader() {
             )}
           </div>
 
+          {/* Right-side actions */}
           <div className="ml-auto flex items-center gap-2">
+            {/* Live avatar stack */}
+            <AvatarStack maxVisible={4} />
+
             {/* Labels manager */}
             <button
               type="button"
@@ -128,17 +146,41 @@ export default function BoardHeader() {
               <span className="hidden sm:inline">Labels</span>
             </button>
 
-            {/* Board menu */}
+            {/* Collaboration button */}
+            <button
+              type="button"
+              id="collab-btn"
+              onClick={() => setShowCollabPanel(true)}
+              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
+              aria-label="Collaboration settings"
+            >
+              <Users className="h-4 w-4" />
+              <span className="hidden sm:inline">Collaboration</span>
+            </button>
+
+            {/* Share button */}
+            <button
+              type="button"
+              id="share-btn"
+              onClick={handleShare}
+              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
+              aria-label="Share board"
+            >
+              <Share2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+
+            {/* Settings / ⋯ menu */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
-                aria-label="Board options"
+                aria-label="Board settings"
                 aria-haspopup="true"
                 aria-expanded={menuOpen}
                 className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-background text-slate-500 transition hover:bg-secondary hover:text-slate-900"
               >
-                <MoreHorizontal className="h-4 w-4" />
+                <Settings className="h-4 w-4" />
               </button>
               {menuOpen && (
                 <>
@@ -148,7 +190,7 @@ export default function BoardHeader() {
                     onClick={() => setMenuOpen(false)}
                     type="button"
                   />
-                  <div className="absolute right-0 top-full z-20 mt-1.5 w-40 rounded-xl border border-border bg-card py-1 shadow-lg">
+                  <div className="absolute right-0 top-full z-20 mt-1.5 w-44 rounded-xl border border-border bg-card py-1 shadow-lg">
                     <button
                       type="button"
                       onClick={handleRenameStart}
@@ -178,6 +220,17 @@ export default function BoardHeader() {
       </header>
 
       <ManageLabelsDialog isOpen={showLabels} onClose={() => setShowLabels(false)} />
+
+      {/* Collaboration Panel */}
+      {activeBoardId && (
+        <CollaborationPanel
+          boardId={activeBoardId}
+          boardName={board.name}
+          boardColor={board.color}
+          isOpen={showCollabPanel}
+          onClose={() => setShowCollabPanel(false)}
+        />
+      )}
     </>
   );
 }
