@@ -6,11 +6,14 @@ import BoardSidebar from "./BoardSidebar";
 import BoardHeader from "./BoardHeader";
 import KanbanBoard from "./KanbanBoard";
 import BoardInsights from "./BoardInsights";
+import CollaborationProvider from "../../collaboration/providers/CollaborationProvider";
+import { getRoomId } from "../../collaboration/utils/roomId";
 
 export default function KanbanModule() {
   const loadBoards = useBoardStore((s) => s.loadBoards);
   const loadLabels = useBoardStore((s) => s.loadLabels);
   const isLoadingBoards = useBoardStore((s) => s.isLoadingBoards);
+  const activeBoardId = useBoardStore((s) => s.activeBoardId);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
@@ -29,7 +32,8 @@ export default function KanbanModule() {
     );
   }
 
-  return (
+  // The board content that needs collaboration context
+  const boardContent = (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-1 min-h-0">
         {/* Boards Sidebar */}
@@ -49,4 +53,17 @@ export default function KanbanModule() {
       </div>
     </div>
   );
+
+  // When a board is active, wrap with Liveblocks room for that board
+  if (activeBoardId) {
+    const roomId = getRoomId("board", activeBoardId);
+    return (
+      <CollaborationProvider roomId={roomId}>
+        {boardContent}
+      </CollaborationProvider>
+    );
+  }
+
+  // No board selected yet — show without collaboration context
+  return boardContent;
 }

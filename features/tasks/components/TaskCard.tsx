@@ -6,6 +6,7 @@ import {
   Copy,
   FileText,
   GripVertical,
+  MessageCircle,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -19,11 +20,24 @@ import {
   getDueDateStatus,
 } from "../utils";
 import TaskDialog from "../dialogs/TaskDialog";
+import { useThreads } from "../../collaboration/liveblocks/config";
+import { getTaskThreadId } from "../../collaboration/utils/roomId";
+import TaskDetailPanel from "../../collaboration/components/TaskDetailPanel";
 
 interface Props {
   task: BoardTask;
   dragHandleProps?: Record<string, unknown>;
   isDragging?: boolean;
+}
+
+/** Lightweight hook: returns the comment count for a given task's thread */
+function useCommentCount(taskId: number): number {
+  const threadId = getTaskThreadId(taskId);
+  const { threads } = useThreads({
+    query: { metadata: { taskId: String(taskId) } },
+  });
+  const thread = threads?.find((t) => t.metadata?.taskId === String(taskId));
+  return thread?.comments.length ?? 0;
 }
 
 const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: Props) {
@@ -32,11 +46,13 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
 
   const priorityCfg = PRIORITY_CONFIG[task.priority];
   const dueDateStatus = getDueDateStatus(task.dueDate);
   const dueDateColor = getDueDateColorClass(dueDateStatus);
   const formattedDate = formatDueDate(task.dueDate);
+  const commentCount = useCommentCount(task.id);
 
   const handleDelete = async () => {
     setMenuOpen(false);
@@ -56,12 +72,8 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           isDragging ? "opacity-50 ring-2 ring-primary/40" : "",
         ].join(" ")}
         aria-label={`Task: ${task.title}`}
-        style={{
-          borderLeftWidth: "3px",
-          borderLeftColor: `var(--priority-${task.priority}, ${priorityCfg.dot.replace("bg-", "")})`,
-        }}
       >
-        {/* Priority left border via inline */}
+        {/* Priority left border */}
         <div
           className="absolute inset-y-0 left-0 w-[3px] rounded-l-xl"
           style={{
@@ -77,7 +89,6 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
 
         {/* Top row: drag handle + 3-dot menu */}
         <div className="flex items-start justify-between gap-2">
-          {/* Drag handle */}
           <button
             type="button"
             {...(dragHandleProps as Record<string, unknown>)}
@@ -88,7 +99,6 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
             <GripVertical className="h-4 w-4" />
           </button>
 
-          {/* Three-dot menu */}
           <div className="relative ml-auto opacity-0 transition-opacity group-hover:opacity-100">
             <button
               type="button"
@@ -109,6 +119,14 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
                   onClick={() => setMenuOpen(false)}
                 />
                 <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-xl border border-border bg-card py-1 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => { setShowDetail(true); setMenuOpen(false); }}
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-secondary"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 text-slate-400" />
+                    Comments
+                  </button>
                   <button
                     type="button"
                     onClick={() => { setShowEdit(true); setMenuOpen(false); }}
@@ -140,10 +158,10 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           </div>
         </div>
 
-        {/* Title */}
+        {/* Title — opens detail panel */}
         <button
           type="button"
-          onClick={() => setShowEdit(true)}
+          onClick={() => setShowDetail(true)}
           className="mt-1.5 block w-full text-left text-sm font-semibold leading-snug text-slate-900 transition hover:text-primary"
         >
           {task.title}
@@ -174,7 +192,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           </div>
         )}
 
-        {/* Footer: priority + due date + integration icons */}
+        {/* Footer: priority + due date + comment badge + integrations */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {/* Priority badge */}
           <span
@@ -201,8 +219,19 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
             </span>
           )}
 
+          {/* ── Comment badge ─────────────────────────── */}
+          <button
+            type="button"
+            onClick={() => setShowDetail(true)}
+            className="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-primary/10 hover:text-primary"
+            aria-label={`${commentCount} comments`}
+          >
+            <MessageCircle className="h-3 w-3" />
+            {commentCount > 0 ? commentCount : "0"}
+          </button>
+
           {/* Integration icons */}
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
             {task.calendarSync && (
               <span
                 title="Synced to calendar"
@@ -223,12 +252,22 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
         </div>
       </article>
 
+      {/* Edit dialog */}
       {showEdit && (
         <TaskDialog
           mode="edit"
           task={task}
           isOpen={showEdit}
           onClose={() => setShowEdit(false)}
+        />
+      )}
+
+      {/* Detail + comments panel */}
+      {showDetail && (
+        <TaskDetailPanel
+          task={task}
+          isOpen={showDetail}
+          onClose={() => setShowDetail(false)}
         />
       )}
     </>
