@@ -64,11 +64,13 @@ const navigationItems: NavigationItem[] = [
     label: "Notes",
     icon: FileText,
     iconClass: "bg-rose-100 text-rose-600 ring-rose-200/80",
+    href: "/notes",
   },
   {
     label: "Whiteboard",
     icon: PenTool,
     iconClass: "bg-orange-100 text-orange-700 ring-orange-200/80",
+    href: "/whiteboard",
   },
   {
     label: "Page Spaces",
