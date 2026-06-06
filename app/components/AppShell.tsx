@@ -23,7 +23,10 @@ import {
   Sparkles,
   Users,
   X,
+  LayoutTemplate,
 } from "lucide-react";
+import { getGeneratedApps } from "@/features/ai-apps/actions";
+import { useEffect } from "react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -81,6 +84,7 @@ const navigationItems: NavigationItem[] = [
     label: "AI Template Builder",
     icon: Sparkles,
     iconClass: "bg-fuchsia-100 text-fuchsia-700 ring-fuchsia-200/80",
+    href: "/ai-template-builder",
   },
   {
     label: "Settings",
@@ -94,7 +98,18 @@ const navigationItems: NavigationItem[] = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [pinnedApps, setPinnedApps] = useState<any[]>([]);
   const pathname = usePathname();
+
+  useEffect(() => {
+    async function fetchPinnedApps() {
+      const res = await getGeneratedApps();
+      if (res.success && res.apps) {
+        setPinnedApps(res.apps.filter(app => app.isPinned));
+      }
+    }
+    fetchPinnedApps();
+  }, [pathname]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -200,6 +215,54 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               );
             })}
+
+            {/* Pinned Apps Section */}
+            {pinnedApps.length > 0 && (
+              <div className="pt-4 mt-4 border-t border-border">
+                {!isCollapsed && (
+                  <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Pinned Apps
+                  </p>
+                )}
+                <div className="space-y-1">
+                  {pinnedApps.map((app) => {
+                    const isActive = pathname === `/ai-apps/${app.id}`;
+                    const sharedClass = [
+                      "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 transition duration-200 hover:bg-secondary hover:text-slate-950",
+                      isActive ? "bg-card text-slate-950 shadow-sm ring-1 ring-border" : "",
+                      isCollapsed ? "md:justify-center md:px-0" : "",
+                    ].join(" ");
+
+                    const content = (
+                      <>
+                        <span 
+                          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1 shadow-sm"
+                          style={{ backgroundColor: `${app.color}20`, color: app.color, ringColor: `${app.color}40` }}
+                        >
+                          <LayoutTemplate className="h-4 w-4" />
+                        </span>
+                        <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                          {app.appName}
+                        </span>
+                      </>
+                    );
+
+                    return (
+                      <div key={app.id} className="group relative">
+                        <Link href={`/ai-apps/${app.id}`} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                          {content}
+                        </Link>
+                        {isCollapsed && (
+                          <span className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition md:group-hover:block md:group-hover:opacity-100">
+                            {app.appName}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </nav>
 
           {/* Footer */}

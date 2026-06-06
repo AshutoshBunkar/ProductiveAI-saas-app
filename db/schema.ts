@@ -446,6 +446,29 @@ export const spaces = pgTable(
   ]
 );
 
+// ─── Generated Apps ───────────────────────────────────────────────────────────
+
+export const generatedApps = pgTable(
+  "generated_apps",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    appName: text("app_name").notNull(),
+    description: text("description"),
+    icon: text("icon"),
+    color: text("color").default("#8b5cf6"),
+    jsonConfig: jsonb("json_config").notNull(),
+    isPinned: boolean("is_pinned").notNull().default(false),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("generated_apps_user_idx").on(table.userId),
+  ]
+);
+
 // ─── Pages ────────────────────────────────────────────────────────────────────
 
 export const pages = pgTable(
@@ -483,7 +506,13 @@ export const pagesRelations = relations(pages, ({ one }) => ({
   user: one(users, { fields: [pages.userId], references: [users.id] }),
 }));
 
+export const generatedAppsRelations = relations(generatedApps, ({ one }) => ({
+  user: one(users, { fields: [generatedApps.userId], references: [users.id] }),
+}));
+
 export type Space = typeof spaces.$inferSelect;
 export type NewSpace = typeof spaces.$inferInsert;
 export type Page = typeof pages.$inferSelect;
 export type NewPage = typeof pages.$inferInsert;
+export type GeneratedApp = typeof generatedApps.$inferSelect;
+export type NewGeneratedApp = typeof generatedApps.$inferInsert;
