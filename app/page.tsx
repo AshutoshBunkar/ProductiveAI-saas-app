@@ -344,7 +344,9 @@ function SidebarItem({
             ? "/notes"
             : item.label === "Whiteboard"
               ? "/whiteboard"
-              : undefined;
+              : item.label === "Page Spaces"
+                ? "/pages-spaces"
+                : undefined;
 
   const buttonContent = (
     <>

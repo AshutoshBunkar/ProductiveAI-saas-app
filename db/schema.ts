@@ -423,3 +423,67 @@ export type NewCollaborationInvite = typeof collaborationInvites.$inferInsert;
 export type BoardMemberRole = "owner" | "editor" | "viewer";
 export type InviteStatus = "pending" | "accepted" | "expired";
 
+// ─── Spaces ───────────────────────────────────────────────────────────────────
+
+export const spaces = pgTable(
+  "spaces",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    color: text("color").notNull().default("#8b5cf6"),
+    icon: text("icon").notNull().default("folder"),
+    isFavorite: boolean("is_favorite").notNull().default(false),
+    isArchived: boolean("is_archived").notNull().default(false),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("spaces_user_idx").on(table.userId),
+  ]
+);
+
+// ─── Pages ────────────────────────────────────────────────────────────────────
+
+export const pages = pgTable(
+  "pages",
+  {
+    id: serial("id").primaryKey(),
+    spaceId: integer("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    type: text("type").notNull().default("Blank Page"),
+    content: jsonb("content"),
+    color: text("color").notNull().default("#8b5cf6"),
+    isFavorite: boolean("is_favorite").notNull().default(false),
+    isArchived: boolean("is_archived").notNull().default(false),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("pages_space_idx").on(table.spaceId),
+    index("pages_user_idx").on(table.userId),
+  ]
+);
+
+export const spacesRelations = relations(spaces, ({ one, many }) => ({
+  user: one(users, { fields: [spaces.userId], references: [users.id] }),
+  pages: many(pages),
+}));
+
+export const pagesRelations = relations(pages, ({ one }) => ({
+  space: one(spaces, { fields: [pages.spaceId], references: [spaces.id] }),
+  user: one(users, { fields: [pages.userId], references: [users.id] }),
+}));
+
+export type Space = typeof spaces.$inferSelect;
+export type NewSpace = typeof spaces.$inferInsert;
+export type Page = typeof pages.$inferSelect;
+export type NewPage = typeof pages.$inferInsert;
