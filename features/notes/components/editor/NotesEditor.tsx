@@ -39,9 +39,26 @@ import { useAutoSave } from '../../hooks/useAutoSave';
 import { NOTE_COLORS } from '../ColorPicker';
 
 import { formatDistanceToNow } from 'date-fns';
-import { CheckCircle2, Clock, FileText, Loader2, Type } from 'lucide-react';
+import { CheckCircle2, Clock, FileText, Loader2, Mic, MicOff, Type } from 'lucide-react';
+
+// STT hook
+import { useAssemblyAIStreaming } from '../../hooks/useAssemblyAIStreaming';
 
 const lowlight = createLowlight(common);
+
+// ─── Safe JSON Parser ──────────────────────────────────────────────────────────
+
+const EMPTY_DOC = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+function safeParseContent(raw: string | null | undefined) {
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    console.warn('[NotesEditor] Failed to parse note content — falling back to empty doc.', raw);
+    return EMPTY_DOC;
+  }
+}
 
 // ─── Slash Command Extension ───────────────────────────────────────────────────
 
@@ -120,6 +137,15 @@ export function NotesEditor() {
   const [slashState, setSlashState] = useState<SlashState | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
 
+  // ── Speech-to-Text ───────────────────────────────────────────────────────
+  const {
+    isRecording,
+    livePreview,
+    error: sttError,
+    startRecording,
+    stopRecording,
+  } = useAssemblyAIStreaming(save);
+
   const titleRef = useRef<HTMLInputElement>(null);
   const prevNoteIdRef = useRef<string | null>(null);
 
@@ -158,9 +184,7 @@ export function NotesEditor() {
       CodeBlockLowlight.configure({ lowlight }),
       slashExtension,
     ],
-    content: activeNote?.content
-      ? JSON.parse(activeNote.content)
-      : undefined,
+    content: safeParseContent(activeNote?.content),
     onUpdate({ editor }) {
       const json = JSON.stringify(editor.getJSON());
       save(json);
@@ -182,9 +206,7 @@ export function NotesEditor() {
     prevNoteIdRef.current = activeNote.id;
     setTitleValue(activeNote.title);
 
-    const content = activeNote.content
-      ? JSON.parse(activeNote.content)
-      : { type: 'doc', content: [{ type: 'paragraph' }] };
+    const content = safeParseContent(activeNote.content) ?? EMPTY_DOC;
 
     editor.commands.setContent(content, { emitUpdate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -265,18 +287,82 @@ export function NotesEditor() {
       className={['notes-editor-shell flex h-full flex-col', colorInfo?.bg ?? ''].join(' ')}
     >
       {/* Editor Header */}
-      <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-3 bg-[hsl(var(--sidebar))]">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" />
-          <span>Edited {relativeTime}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Type className="h-3.5 w-3.5" />
-            <span>{wordCount} words</span>
+      <div className="border-b border-border bg-[hsl(var(--sidebar))]">
+        <div className="flex items-center justify-between gap-4 px-6 py-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Clock className="h-3.5 w-3.5" />
+            <span>Edited {relativeTime}</span>
           </div>
-          <SaveStatus status={saveStatus} />
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Type className="h-3.5 w-3.5" />
+              <span>{wordCount} words</span>
+            </div>
+            <SaveStatus status={saveStatus} />
+
+            {/* Speak to Note button */}
+            {editor && (
+              <button
+                id="speak-to-note-btn"
+                type="button"
+                onClick={() =>
+                  isRecording ? stopRecording() : startRecording(editor)
+                }
+                title={isRecording ? 'Stop recording' : 'Speak to Note'}
+                aria-label={isRecording ? 'Stop recording' : 'Speak to Note'}
+                className={[
+                  'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all duration-200 select-none',
+                  isRecording
+                    ? 'bg-rose-500 text-white shadow-md shadow-rose-200 hover:bg-rose-600'
+                    : 'bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-200',
+                ].join(' ')}
+              >
+                {isRecording ? (
+                  <>
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                    </span>
+                    <MicOff className="h-3.5 w-3.5" />
+                    Stop
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-3.5 w-3.5" />
+                    Speak to Note
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Live preview strip */}
+        {(livePreview || sttError) && (
+          <div
+            className={[
+              'px-6 pb-2 text-xs',
+              sttError ? 'text-rose-600' : 'text-violet-600 italic',
+            ].join(' ')}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {sttError ? (
+              <span className="flex items-center gap-1">
+                <MicOff className="h-3 w-3 shrink-0" />
+                {sttError}
+              </span>
+            ) : (
+              <span className="flex items-center gap-1">
+                <span className="relative flex h-1.5 w-1.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-violet-500" />
+                </span>
+                {livePreview}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Toolbar */}

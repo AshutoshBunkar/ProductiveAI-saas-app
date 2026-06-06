@@ -334,11 +334,19 @@ function SidebarItem({
 }) {
   const Icon = item.icon;
   const href =
-    item.label === "Calendar"
-      ? "/calendar"
-      : item.label === "Notes"
-        ? "/notes"
-        : undefined;
+    item.label === "Dashboard"
+      ? "/"
+      : item.label === "Calendar"
+        ? "/calendar"
+        : item.label === "Tasks / Kanban"
+          ? "/tasks"
+          : item.label === "Notes"
+            ? "/notes"
+            : item.label === "Whiteboard"
+              ? "/whiteboard"
+              : item.label === "Page Spaces"
+                ? "/pages-spaces"
+                : undefined;
 
   const buttonContent = (
     <>
