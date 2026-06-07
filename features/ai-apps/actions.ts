@@ -65,7 +65,7 @@ export async function generateAppConfig(prompt: string) {
     const internalUserId = await getInternalUserId();
 
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-pro",
+      model: "gemini-2.5-flash",
       generationConfig: {
         responseMimeType: "application/json",
         responseSchema: responseSchema as Schema,
