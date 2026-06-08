@@ -66,7 +66,7 @@ export default function AITemplateBuilderView({ initialApps }: { initialApps: an
                 placeholder="Create a habit tracker that tracks habits, streaks, weekly progress, and daily completion."
                 className="min-h-[150px] text-base resize-none"
                 value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
+                onChange={(e: any) => setPrompt(e.target.value)}
                 maxLength={500}
                 disabled={isLoading}
               />

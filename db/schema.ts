@@ -25,6 +25,29 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const userSettings = pgTable("user_settings", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  subscriptionPlan: text("subscription_plan").notNull().default("free"),
+  subscriptionStatus: text("subscription_status").notNull().default("active"),
+  subscriptionRenewalDate: timestamp("subscription_renewal_date"),
+  aiModel: text("ai_model").notNull().default("gemini-pro"),
+  aiBehavior: text("ai_behavior").notNull().default("helpful"),
+  aiTone: text("ai_tone").notNull().default("professional"),
+  aiFeaturesEnabled: boolean("ai_features_enabled").notNull().default(true),
+  theme: text("theme").notNull().default("system"),
+  notificationSettings: jsonb("notification_settings"),
+  defaultCalendarView: text("default_calendar_view").notNull().default("month"),
+  defaultTaskPriority: text("default_task_priority").notNull().default("medium"),
+  autoSave: boolean("auto_save").notNull().default(true),
+  privacySettings: jsonb("privacy_settings"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const posts = pgTable("posts", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -60,6 +83,7 @@ export const taskCategories = pgTable("task_categories", {
   slug: text("slug").notNull(),
   color: text("color").notNull().default("#94a3b8"),
   icon: text("icon").notNull().default("tag"),
+  moduleType: text("module_type").notNull().default("task"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -109,10 +133,18 @@ export const reminders = pgTable("reminders", {
 
 // ─── Relations ────────────────────────────────────────────────────────────────
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
+  settings: one(userSettings),
   tasks: many(tasks),
   taskCategories: many(taskCategories),
   reminders: many(reminders),
+}));
+
+export const userSettingsRelations = relations(userSettings, ({ one }) => ({
+  user: one(users, {
+    fields: [userSettings.userId],
+    references: [users.id],
+  }),
 }));
 
 export const tasksRelations = relations(tasks, ({ one, many }) => ({
@@ -136,6 +168,8 @@ export const remindersRelations = relations(reminders, ({ one }) => ({
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+export type UserSettings = typeof userSettings.$inferSelect;
+export type NewUserSettings = typeof userSettings.$inferInsert;
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
 export type TaskCategory = typeof taskCategories.$inferSelect;

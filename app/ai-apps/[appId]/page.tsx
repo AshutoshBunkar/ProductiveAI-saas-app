@@ -2,8 +2,9 @@ import { getGeneratedApp } from "@/features/ai-apps/actions";
 import DynamicAppRenderer from "@/features/ai-apps/components/DynamicAppRenderer";
 import { notFound } from "next/navigation";
 
-export default async function AIAppPage({ params }: { params: { appId: string } }) {
-  const appId = parseInt(params.appId);
+export default async function AIAppPage({ params }: { params: Promise<{ appId: string }> }) {
+  const { appId: appIdParam } = await params;
+  const appId = parseInt(appIdParam);
   if (isNaN(appId)) return notFound();
 
   const res = await getGeneratedApp(appId);

@@ -79,6 +79,7 @@ const navigationItems: NavigationItem[] = [
     label: "Page Spaces",
     icon: FolderOpen,
     iconClass: "bg-cyan-100 text-cyan-700 ring-cyan-200/80",
+    href: "/pages-spaces",
   },
   {
     label: "AI Template Builder",
@@ -90,6 +91,7 @@ const navigationItems: NavigationItem[] = [
     label: "Settings",
     icon: Settings,
     iconClass: "bg-slate-100 text-slate-600 ring-slate-200/80",
+    href: "/settings",
   },
 ];
 
@@ -237,7 +239,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       <>
                         <span 
                           className="grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1 shadow-sm"
-                          style={{ backgroundColor: `${app.color}20`, color: app.color, ringColor: `${app.color}40` }}
+                          style={{ backgroundColor: `${app.color}20`, color: app.color, "--tw-ring-color": `${app.color}40` } as React.CSSProperties}
                         >
                           <LayoutTemplate className="h-4 w-4" />
                         </span>
