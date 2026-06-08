@@ -98,7 +98,7 @@ export default function AITemplateBuilderView({ initialApps }: { initialApps: an
             placeholder="Search apps..." 
             className="max-w-xs" 
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
           />
         </div>
 

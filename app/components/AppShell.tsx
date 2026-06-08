@@ -50,6 +50,7 @@ const navigationItems: NavigationItem[] = [
     label: "AI Assistant",
     icon: Bot,
     iconClass: "bg-violet-100 text-violet-600 ring-violet-200/80",
+    href: "/ai-assistant",
   },
   {
     label: "Calendar",

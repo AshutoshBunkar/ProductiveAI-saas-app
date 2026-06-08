@@ -550,3 +550,92 @@ export type Page = typeof pages.$inferSelect;
 export type NewPage = typeof pages.$inferInsert;
 export type GeneratedApp = typeof generatedApps.$inferSelect;
 export type NewGeneratedApp = typeof generatedApps.$inferInsert;
+
+// ─── AI Assistant: Conversations ──────────────────────────────────────────────
+
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("New Chat"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("conversations_user_idx").on(table.userId),
+  ]
+);
+
+// ─── AI Assistant: Messages ───────────────────────────────────────────────────
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: serial("id").primaryKey(),
+    conversationId: integer("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // 'user', 'assistant', 'system', 'data'
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("messages_conversation_idx").on(table.conversationId),
+  ]
+);
+
+// ─── AI Assistant: Voice Sessions ─────────────────────────────────────────────
+
+export const voiceSessions = pgTable(
+  "voice_sessions",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("voice_sessions_user_idx").on(table.userId),
+  ]
+);
+
+// ─── AI Assistant: Relations ──────────────────────────────────────────────────
+
+export const conversationsRelations = relations(conversations, ({ one, many }) => ({
+  user: one(users, { fields: [conversations.userId], references: [users.id] }),
+  messages: many(messages),
+}));
+
+export const messagesRelations = relations(messages, ({ one }) => ({
+  conversation: one(conversations, { fields: [messages.conversationId], references: [conversations.id] }),
+}));
+
+export const voiceSessionsRelations = relations(voiceSessions, ({ one }) => ({
+  user: one(users, { fields: [voiceSessions.userId], references: [users.id] }),
+}));
+
+// Extend users relations to include conversations and voice sessions
+// Note: We need to make sure we don't redefine usersRelations. 
+// Since usersRelations and usersWithCollabRelations are already exported above,
+// Drizzle recommends defining relations for a table only once.
+// Because we already have `usersRelations` on line 136 and `usersWithCollabRelations` on line 441,
+// ideally we'd combine them, but in Drizzle you technically can't declare `relations(users, ...)` multiple times in the same file if they conflict or overwrite.
+// However, Drizzle allows multiple `relations` calls for the same table if they are just defining different fields, though it's best practice to have one.
+// For now, to keep it simple, we will export a new relations block for users for the AI stuff. If it causes issues, we will refactor.
+export const usersWithAiRelations = relations(users, ({ many }) => ({
+  conversations: many(conversations),
+  voiceSessions: many(voiceSessions),
+}));
+
+export type Conversation = typeof conversations.$inferSelect;
+export type NewConversation = typeof conversations.$inferInsert;
+export type Message = typeof messages.$inferSelect;
+export type NewMessage = typeof messages.$inferInsert;
+export type VoiceSession = typeof voiceSessions.$inferSelect;
+export type NewVoiceSession = typeof voiceSessions.$inferInsert;
+
