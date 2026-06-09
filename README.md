@@ -1,8 +1,8 @@
-# 🚀 Antigravity
+#  Antigravity
 
 Antigravity is an AI-powered productivity platform that combines task management, note-taking, whiteboarding, calendar planning, and real-time collaboration into a single workspace.
 
-## ✨ Features
+##  Features
 
 * 📅 Calendar & Scheduling
 * ✅ Kanban Task Management
@@ -12,7 +12,7 @@ Antigravity is an AI-powered productivity platform that combines task management
 * 👥 Real-Time Collaboration
 * 🔔 Reminders & Notifications
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 * Next.js 15
 * TypeScript
@@ -24,7 +24,7 @@ Antigravity is an AI-powered productivity platform that combines task management
 * Liveblocks
 * DnD Kit
 
-## 🚀 Getting Started
+##  Getting Started
 
 ```bash
 git clone <repository-url>
@@ -35,7 +35,7 @@ npm run dev
 
 Open `http://localhost:3000` in your browser.
 
-## 🎯 Vision
+##  Vision
 
 Build a unified workspace that combines the best parts of Notion, ClickUp, Miro, Motion, and Google Calendar into one seamless productivity experience.
 
