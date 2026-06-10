@@ -166,19 +166,19 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
           </div>
           
           <div className="flex items-center gap-3 w-full md:w-auto">
-            <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <div className="relative flex-1 md:w-72 group">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors" size={18} />
               <input
                 type="text"
                 placeholder="Search pages..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-full focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all text-sm"
+                className="w-full pl-11 pr-4 py-2.5 bg-white border border-gray-200 rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition-all text-sm shadow-sm"
               />
             </div>
             <button
               onClick={() => setCreateModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full text-sm font-medium transition-colors shadow-sm shadow-purple-200 shrink-0"
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-sm font-semibold transition-all shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:-translate-y-0.5 active:translate-y-0 shrink-0"
             >
               <Plus size={18} />
               <span className="hidden sm:inline">New Page</span>
@@ -187,16 +187,16 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
         </div>
 
         {/* Tabs & Sort */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-100 mb-6 pb-2">
-          <div className="flex items-center gap-6 overflow-x-auto w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+          <div className="flex items-center gap-1 p-1.5 bg-gray-100/80 rounded-2xl overflow-x-auto w-full sm:w-auto border border-gray-200/50 shadow-inner">
             {["Active", "Archived"].map((tab) => (
               <button
                 key={tab}
                 onClick={() => { setActiveTab(tab); setSelectedPage(null); }}
-                className={`pb-3 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
+                className={`px-5 py-2 text-sm font-semibold transition-all rounded-xl whitespace-nowrap ${
                   activeTab === tab
-                    ? "border-purple-600 text-purple-600"
-                    : "border-transparent text-gray-500 hover:text-gray-700"
+                    ? "bg-white text-purple-700 shadow-sm"
+                    : "text-gray-500 hover:text-gray-900 hover:bg-gray-50/50"
                 }`}
               >
                 {tab}
@@ -204,12 +204,12 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
             ))}
           </div>
           
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-sm text-gray-500">Sort by:</span>
+          <div className="flex items-center gap-2 shrink-0 bg-white border border-gray-200 rounded-2xl px-4 py-2 shadow-sm hover:border-purple-300 transition-colors focus-within:border-purple-500 focus-within:ring-4 focus-within:ring-purple-500/10">
+            <span className="text-sm text-gray-500 font-medium">Sort by:</span>
             <select 
               value={sortBy} 
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="text-sm border-none bg-transparent font-medium text-gray-700 focus:ring-0 cursor-pointer outline-none"
+              className="text-sm border-none bg-transparent font-semibold text-gray-800 focus:ring-0 cursor-pointer outline-none"
             >
               <option value="Recently Updated">Recently Updated</option>
               <option value="Name">Name A-Z</option>
@@ -224,13 +224,13 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
           {/* Pages List */}
           <div className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-y-auto flex flex-col">
             <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-gray-50/95 backdrop-blur z-10 shadow-sm shadow-gray-100/50">
-                <tr className="border-b border-gray-100 text-sm font-medium text-gray-500">
-                  <th className="py-3 px-6 font-medium">Page Name</th>
-                  <th className="py-3 px-6 font-medium">Type</th>
-                  <th className="py-3 px-6 font-medium hidden md:table-cell">Last Updated</th>
-                  <th className="py-3 px-6 font-medium hidden sm:table-cell">Updated By</th>
-                  <th className="py-3 px-6 w-16 text-center"></th>
+              <thead className="sticky top-0 bg-white/95 backdrop-blur z-10 shadow-sm shadow-gray-100/50">
+                <tr className="border-b-2 border-gray-100 text-sm font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="py-4 px-6">Page Name</th>
+                  <th className="py-4 px-6">Type</th>
+                  <th className="py-4 px-6 hidden md:table-cell">Last Updated</th>
+                  <th className="py-4 px-6 hidden sm:table-cell">Updated By</th>
+                  <th className="py-4 px-6 w-16 text-center"></th>
                 </tr>
               </thead>
               <tbody>
@@ -238,19 +238,19 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
                   <tr 
                     key={page.id} 
                     onClick={() => setSelectedPage(page)}
-                    className={`border-b border-gray-50 hover:bg-purple-50/30 cursor-pointer transition-colors ${selectedPage?.id === page.id ? 'bg-purple-50/50' : ''} ${page.isArchived ? 'opacity-75' : ''}`}
+                    className={`border-b border-gray-50 hover:bg-purple-50/50 cursor-pointer transition-colors ${selectedPage?.id === page.id ? 'bg-purple-50' : ''} ${page.isArchived ? 'opacity-75' : ''}`}
                   >
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
-                        <div style={{ color: page.color || '#8b5cf6' }}>
+                        <div className="p-2 rounded-xl" style={{ backgroundColor: `${page.color || '#8b5cf6'}15`, color: page.color || '#8b5cf6' }}>
                           <FileText size={18} />
                         </div>
-                        <span className="font-medium text-gray-900">{page.title}</span>
-                        {page.isFavorite && <Star size={14} className="text-yellow-400 shrink-0" fill="currentColor" />}
+                        <span className="font-semibold text-gray-900">{page.title}</span>
+                        {page.isFavorite && <Star size={16} className="text-yellow-400 shrink-0" fill="currentColor" />}
                       </div>
                     </td>
                     <td className="py-4 px-6">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">
                         {page.type}
                       </span>
                     </td>
@@ -350,7 +350,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
               <div className="mt-auto space-y-2 pt-4">
                 <Link 
                   href={`/pages-spaces/${space.id}/pages/${selectedPage.id}`}
-                  className="w-full flex justify-center py-2.5 px-4 bg-purple-600 text-white hover:bg-purple-700 font-medium rounded-lg shadow-sm transition-colors"
+                  className="w-full flex justify-center py-3 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-500 hover:to-indigo-500 font-semibold rounded-xl shadow-lg shadow-purple-500/25 transition-all hover:-translate-y-0.5"
                 >
                   Open Editor
                 </Link>

@@ -160,19 +160,19 @@ export function SpacesList({ initialSpaces }: Props) {
           <p className="text-sm text-gray-500 mt-1">{spaces.filter(s => !s.isArchived).length} active spaces</p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+          <div className="relative flex-1 md:w-72 group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors" size={18} />
             <input
               type="text"
               placeholder="Search spaces..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-full focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all text-sm"
+              className="w-full pl-11 pr-4 py-2.5 bg-white border border-gray-200 rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition-all text-sm shadow-sm"
             />
           </div>
           <button
             onClick={() => setCreateModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full text-sm font-medium transition-colors shadow-sm shadow-purple-200 shrink-0"
+            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-sm font-semibold transition-all shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:-translate-y-0.5 active:translate-y-0 shrink-0"
           >
             <Plus size={18} />
             <span className="hidden sm:inline">New Space</span>
@@ -181,16 +181,16 @@ export function SpacesList({ initialSpaces }: Props) {
       </div>
 
       {/* Tabs & Sort */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-100 mb-6 pb-2">
-        <div className="flex items-center gap-6 overflow-x-auto w-full sm:w-auto">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div className="flex items-center gap-1 p-1.5 bg-gray-100/80 rounded-2xl overflow-x-auto w-full sm:w-auto border border-gray-200/50 shadow-inner">
           {["All", "Favorites", "Archived"].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`pb-3 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
+              className={`px-5 py-2 text-sm font-semibold transition-all rounded-xl whitespace-nowrap ${
                 activeTab === tab
-                  ? "border-purple-600 text-purple-600"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
+                  ? "bg-white text-purple-700 shadow-sm"
+                  : "text-gray-500 hover:text-gray-900 hover:bg-gray-50/50"
               }`}
             >
               {tab}
@@ -198,12 +198,12 @@ export function SpacesList({ initialSpaces }: Props) {
           ))}
         </div>
         
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-sm text-gray-500">Sort by:</span>
+        <div className="flex items-center gap-2 shrink-0 bg-white border border-gray-200 rounded-2xl px-4 py-2 shadow-sm hover:border-purple-300 transition-colors focus-within:border-purple-500 focus-within:ring-4 focus-within:ring-purple-500/10">
+          <span className="text-sm text-gray-500 font-medium">Sort by:</span>
           <select 
             value={sortBy} 
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="text-sm border-none bg-transparent font-medium text-gray-700 focus:ring-0 cursor-pointer outline-none"
+            className="text-sm border-none bg-transparent font-semibold text-gray-800 focus:ring-0 cursor-pointer outline-none"
           >
             <option value="Recently Updated">Recently Updated</option>
             <option value="Name A-Z">Name A-Z</option>
@@ -226,10 +226,10 @@ export function SpacesList({ initialSpaces }: Props) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredAndSortedSpaces.map((space) => (
-            <div key={space.id} className={`group flex flex-col bg-white border border-gray-100 rounded-2xl p-5 hover:shadow-lg hover:shadow-purple-500/5 hover:border-purple-100 transition-all relative ${space.isArchived ? 'opacity-75 bg-gray-50' : ''}`}>
-              <div className="flex items-start justify-between mb-4">
-                <Link href={`/pages-spaces/${space.id}`} className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105" style={{ backgroundColor: `${space.color}15`, color: space.color }}>
-                  <Folder size={24} />
+            <div key={space.id} className={`group flex flex-col bg-white border border-gray-100 rounded-3xl p-6 hover:shadow-xl hover:shadow-purple-500/10 hover:border-purple-200 transition-all duration-300 relative hover:-translate-y-1 ${space.isArchived ? 'opacity-75 bg-gray-50' : ''}`}>
+              <div className="flex items-start justify-between mb-5">
+                <Link href={`/pages-spaces/${space.id}`} className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:shadow-md" style={{ backgroundColor: `${space.color}15`, color: space.color }}>
+                  <Folder size={26} />
                 </Link>
                 <ActionMenu 
                   items={[
