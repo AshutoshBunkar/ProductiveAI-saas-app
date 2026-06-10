@@ -4,13 +4,13 @@ Antigravity is an AI-powered productivity platform that combines task management
 
 ##  Features
 
-* 📅 Calendar & Scheduling
-* ✅ Kanban Task Management
-* 📝 Rich Notes Editor
-* 🎨 Infinite Whiteboard
-* 🤖 AI Assistant
-* 👥 Real-Time Collaboration
-* 🔔 Reminders & Notifications
+*  Calendar & Scheduling
+*  Kanban Task Management
+*  Rich Notes Editor
+*  Infinite Whiteboard
+*  AI Assistant
+*  Real-Time Collaboration
+*  Reminders & Notifications
 
 ##  Tech Stack
 
