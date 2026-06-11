@@ -58,15 +58,15 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
   return (
     <div className="flex flex-col h-full bg-background relative">
       {/* Header */}
-      <div className="flex-none p-4 border-b bg-background/95 backdrop-blur z-10">
-        <div className="max-w-3xl mx-auto flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-            <Sparkles className="w-5 h-5" />
+      <div className="flex-none p-4 border-b bg-background/70 backdrop-blur-xl border-white/10 z-10 sticky top-0 shadow-sm">
+        <div className="max-w-4xl mx-auto flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
+            <Sparkles className="w-6 h-6 animate-pulse" />
           </div>
           <div>
-            <h1 className="font-semibold text-lg leading-none mb-1">AI Assistant</h1>
-            <p className="text-sm text-muted-foreground">
-              Ask questions, manage your workspace, and let AI help you stay productive.
+            <h1 className="font-bold text-xl tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent mb-1">AI Assistant</h1>
+            <p className="text-sm text-muted-foreground/80 font-medium">
+              Your intelligent partner for maximum productivity
             </p>
           </div>
         </div>
@@ -74,27 +74,32 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
 
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto p-4 space-y-6 scroll-smooth">
-        <div className="max-w-3xl mx-auto w-full">
+        <div className="max-w-4xl mx-auto w-full">
           {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[50vh] text-center space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-2">
-                <Sparkles className="w-8 h-8" />
+            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-in fade-in zoom-in-95 duration-700">
+              <div className="relative">
+                <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full" />
+                <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-primary/20 to-transparent border border-primary/20 flex items-center justify-center text-primary shadow-2xl backdrop-blur-xl">
+                  <Sparkles className="w-10 h-10" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <h2 className="text-2xl font-semibold">How can I help you today?</h2>
-                <p className="text-muted-foreground max-w-md mx-auto">
-                  Ask anything or let AI help you manage tasks, notes, boards, calendars, and templates.
+              <div className="space-y-3">
+                <h2 className="text-3xl font-bold tracking-tight bg-gradient-to-br from-foreground to-muted-foreground bg-clip-text text-transparent">How can I help you today?</h2>
+                <p className="text-muted-foreground/80 max-w-md mx-auto text-base">
+                  Ask anything or let AI help you manage tasks, notes, boards, calendars, and templates effortlessly.
                 </p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-lg mt-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl mt-8">
                 {quickActions.map((action, i) => (
                   <button
                     key={i}
                     onClick={() => append({ role: "user", content: action.title })}
-                    className="flex items-center gap-3 p-4 text-left border rounded-xl hover:bg-muted/50 hover:border-primary/50 transition-all text-sm group"
+                    className="flex items-center gap-4 p-5 text-left border rounded-2xl hover:bg-gradient-to-br hover:from-muted/50 hover:to-transparent hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 text-sm group bg-background/50 backdrop-blur-sm"
                   >
-                    <action.icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <span>{action.title}</span>
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/20 transition-all duration-300">
+                      <action.icon className="w-5 h-5 text-primary" />
+                    </div>
+                    <span className="font-medium text-foreground/90">{action.title}</span>
                   </button>
                 ))}
               </div>
@@ -119,8 +124,8 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
       </div>
 
       {/* Input Area */}
-      <div className="flex-none p-4 bg-background border-t">
-        <div className="max-w-3xl mx-auto">
+      <div className="flex-none p-4 pb-6 bg-transparent sticky bottom-0">
+        <div className="max-w-4xl mx-auto relative z-10">
           <InputArea
             input={input}
             handleInputChange={handleInputChange}
@@ -129,6 +134,7 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
             append={append}
           />
         </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-transparent pointer-events-none -z-0" />
       </div>
     </div>
   );

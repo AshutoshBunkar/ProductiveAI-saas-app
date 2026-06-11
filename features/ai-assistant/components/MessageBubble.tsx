@@ -31,8 +31,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       {/* Avatar */}
       <div
         className={cn(
-          "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1",
-          isUser ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
+          "w-10 h-10 rounded-full flex items-center justify-center shrink-0 mt-1 shadow-md border",
+          isUser ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground border-primary/20" : "bg-gradient-to-br from-muted to-background text-primary border-border"
         )}
       >
         {isUser ? <User className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
@@ -47,8 +47,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       >
         <div
           className={cn(
-            "px-5 py-3.5 rounded-2xl",
-            isUser ? "bg-primary text-primary-foreground rounded-tr-sm" : "bg-muted/50 rounded-tl-sm border"
+            "px-6 py-4 rounded-3xl shadow-sm text-[15px] leading-relaxed",
+            isUser ? "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-tr-sm border border-primary/20" : "bg-card/50 backdrop-blur-sm rounded-tl-sm border shadow-sm"
           )}
         >
           {content ? (

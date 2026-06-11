@@ -36,29 +36,32 @@ export function InputArea({ input, handleInputChange, handleSubmit, isLoading, a
   };
 
   return (
-    <form onSubmit={handleSubmit} className="relative flex items-end gap-2 bg-background">
-      <div className="relative flex-1 bg-muted/50 border rounded-2xl overflow-hidden focus-within:ring-1 focus-within:ring-ring focus-within:border-primary transition-all">
+    <form onSubmit={handleSubmit} className="relative flex items-end gap-3 bg-transparent">
+      <div className="relative flex-1 bg-background/80 backdrop-blur-xl border border-border/50 shadow-lg rounded-[28px] overflow-hidden focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary/50 transition-all duration-300">
         <textarea
           ref={textareaRef}
           value={input}
           onChange={handleInputChange}
           onKeyDown={onKeyDown}
-          placeholder="Message AI Assistant..."
-          className="w-full max-h-[200px] min-h-[56px] py-4 pl-4 pr-12 bg-transparent resize-none outline-none text-sm disabled:opacity-50"
+          placeholder="Ask AI Assistant anything..."
+          className="w-full max-h-[200px] min-h-[60px] py-4 pl-6 pr-14 bg-transparent resize-none outline-none text-[15px] disabled:opacity-50 placeholder:text-muted-foreground/60"
           disabled={isLoading}
           rows={1}
         />
-        <div className="absolute right-2 bottom-2">
+        <div className="absolute right-3 bottom-3">
           <VoiceAgent onTranscribe={(text) => append({ role: "user", content: text })} disabled={isLoading} />
         </div>
       </div>
       <Button
         type="submit"
         size="icon"
-        className={cn("h-14 w-14 rounded-2xl shrink-0 transition-all", input.trim() ? "bg-primary" : "bg-muted text-muted-foreground")}
+        className={cn(
+          "h-[60px] w-[60px] rounded-[28px] shrink-0 transition-all duration-300 shadow-lg hover:scale-105 active:scale-95",
+          input.trim() ? "bg-gradient-to-br from-primary to-primary/80 hover:shadow-primary/25" : "bg-muted text-muted-foreground shadow-none"
+        )}
         disabled={!input.trim() || isLoading}
       >
-        {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <SendHorizontal className="w-5 h-5" />}
+        {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : <SendHorizontal className="w-6 h-6" />}
       </Button>
     </form>
   );
