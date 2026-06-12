@@ -3,7 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Mosaic - Productivity Workspace",
+  title: "ZSpace - Productivity Workspace",
   description:
     "A modern workspace for notes, tasks, whiteboards, and AI-powered planning.",
 };

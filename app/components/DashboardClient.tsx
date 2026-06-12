@@ -132,7 +132,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               </button>
               <div className="min-w-0 text-center">
                 <p className="truncate text-sm font-semibold text-slate-950">
-                  Mosaic Dashboard
+                  ZSpace Dashboard
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {data.user.workspaceName}
@@ -243,7 +243,7 @@ function Sidebar({
         <div className="flex min-w-0 items-center gap-3">
           <LogoMark />
           <div className={isCollapsed ? "min-w-0 md:hidden" : "min-w-0"}>
-            <p className="truncate text-sm font-semibold text-slate-950">Mosaic</p>
+            <p className="truncate text-sm font-semibold text-slate-950">ZSpace</p>
             <p className="truncate text-xs text-muted-foreground">{user.workspaceName}</p>
           </div>
         </div>

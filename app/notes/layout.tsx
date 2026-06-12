@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Notes – Mosaic',
+  title: 'Notes – ZSpace',
   description: 'Write, organise, and refine your notes with AI assistance.',
 };
 

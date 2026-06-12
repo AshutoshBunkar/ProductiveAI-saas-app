@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Whiteboard – Mosaic',
+  title: 'Whiteboard – ZSpace',
   description: 'Collaborate visually, design structures, add sticky notes, and generate AI diagrams.',
 };
 

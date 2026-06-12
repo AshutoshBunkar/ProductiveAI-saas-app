@@ -1,4 +1,4 @@
-# Mosaic Theme System
+# ZSpace Theme System
 
 ## Color Palette
 - Background: `hsl(220 33% 98%)` for a soft, clean workspace canvas.

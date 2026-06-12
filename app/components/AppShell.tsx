@@ -1,32 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowUpRight,
   Bell,
   Bot,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleCheck,
   ClipboardList,
+  Clock,
   FileText,
   FolderOpen,
   LayoutDashboard,
+  LayoutGrid,
+  LayoutTemplate,
   Menu,
+  MoreHorizontal,
   PenTool,
-  Search,
+  Plus,
   Settings,
+  Settings2,
   Sparkles,
+  Star,
+  UserPlus,
   Users,
   X,
-  LayoutTemplate,
 } from "lucide-react";
 import { getGeneratedApps } from "@/features/ai-apps/actions";
-import { useEffect } from "react";
+import UserProfileSidebar from "./UserProfileSidebar";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,57 +48,70 @@ const navigationItems: NavigationItem[] = [
   {
     label: "Dashboard",
     icon: LayoutDashboard,
-    iconClass: "bg-sky-100 text-sky-600 ring-sky-200/80",
+    iconClass: "text-slate-500",
     href: "/",
   },
   {
     label: "AI Assistant",
     icon: Bot,
-    iconClass: "bg-violet-100 text-violet-600 ring-violet-200/80",
+    iconClass: "text-violet-500",
     href: "/ai-assistant",
   },
   {
     label: "Calendar",
     icon: CalendarDays,
-    iconClass: "bg-amber-100 text-amber-700 ring-amber-200/80",
+    iconClass: "text-amber-500",
     href: "/calendar",
   },
   {
     label: "Tasks / Kanban",
     icon: ClipboardList,
-    iconClass: "bg-emerald-100 text-emerald-700 ring-emerald-200/80",
+    iconClass: "text-emerald-500",
     href: "/tasks",
   },
   {
     label: "Notes",
     icon: FileText,
-    iconClass: "bg-rose-100 text-rose-600 ring-rose-200/80",
+    iconClass: "text-rose-500",
     href: "/notes",
   },
   {
     label: "Whiteboard",
     icon: PenTool,
-    iconClass: "bg-orange-100 text-orange-700 ring-orange-200/80",
+    iconClass: "text-orange-500",
     href: "/whiteboard",
   },
   {
     label: "Page Spaces",
     icon: FolderOpen,
-    iconClass: "bg-cyan-100 text-cyan-700 ring-cyan-200/80",
+    iconClass: "text-cyan-500",
     href: "/pages-spaces",
   },
   {
     label: "AI Template Builder",
     icon: Sparkles,
-    iconClass: "bg-fuchsia-100 text-fuchsia-700 ring-fuchsia-200/80",
+    iconClass: "text-fuchsia-500",
     href: "/ai-template-builder",
   },
   {
     label: "Settings",
     icon: Settings,
-    iconClass: "bg-slate-100 text-slate-600 ring-slate-200/80",
+    iconClass: "text-slate-500",
     href: "/settings",
   },
+];
+
+// ─── Productivity Items (Mocked) ──────────────────────────────────────────────
+const productivityItems = [
+  { label: "Favorites", icon: Star, href: "/favorites" },
+  { label: "Recent Pages", icon: Clock, href: "/recent/pages" },
+  { label: "Recent Spaces", icon: LayoutGrid, href: "/recent/spaces" },
+];
+
+const workspaceItems = [
+  { label: "Invite Members", icon: UserPlus, href: "/invite" },
+  { label: "Members List", icon: Users, href: "/members" },
+  { label: "Workspace Settings", icon: Settings2, href: "/workspace-settings" },
 ];
 
 // ─── AppShell ─────────────────────────────────────────────────────────────────
@@ -103,6 +121,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [pinnedApps, setPinnedApps] = useState<any[]>([]);
   const pathname = usePathname();
+  
+  const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
+  const workspaceDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function fetchPinnedApps() {
@@ -113,6 +134,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
     fetchPinnedApps();
   }, [pathname]);
+
+  // Close workspace dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (workspaceDropdownRef.current && !workspaceDropdownRef.current.contains(event.target as Node)) {
+        setIsWorkspaceDropdownOpen(false);
+      }
+    }
+    if (isWorkspaceDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isWorkspaceDropdownOpen]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -129,164 +163,225 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* Sidebar */}
         <aside
           className={[
-            "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-border bg-[hsl(var(--sidebar))] shadow-[var(--shadow-panel)] transition-all duration-300 ease-out md:sticky md:top-0 md:z-20 md:h-screen md:translate-x-0",
-            isCollapsed ? "md:w-20" : "md:w-[280px]",
+            "fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col border-r border-border bg-[#F9FAFB] shadow-[var(--shadow-panel)] transition-all duration-300 ease-out md:sticky md:top-0 md:z-20 md:h-screen md:translate-x-0",
+            isCollapsed ? "md:w-[72px]" : "md:w-[260px]",
             isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           ].join(" ")}
         >
           {/* Collapse toggle */}
           <button
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="absolute -right-3 top-7 hidden h-7 w-7 place-items-center rounded-full border border-border bg-card text-slate-600 shadow-md transition hover:-translate-y-0.5 hover:text-slate-950 md:grid"
+            className="absolute -right-3 top-6 hidden h-6 w-6 place-items-center rounded-md border border-border bg-card text-slate-400 shadow-sm transition hover:text-slate-950 md:grid z-10"
             onClick={() => setIsCollapsed((v) => !v)}
             type="button"
           >
             {isCollapsed ? (
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3 w-3" />
             ) : (
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3 w-3" />
             )}
           </button>
 
-          {/* Logo */}
-          <div
-            className={[
-              "flex h-16 items-center justify-between gap-3 border-b border-border px-4",
-              isCollapsed ? "md:justify-center md:px-0" : "",
-            ].join(" ")}
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <LogoMark />
-              <div className={isCollapsed ? "min-w-0 md:hidden" : "min-w-0"}>
-                <p className="truncate text-sm font-semibold text-slate-950">
-                  Antigravity
-                </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  AI Workspace
-                </p>
-              </div>
-            </div>
+          {/* Workspace Switcher Top Section */}
+          <div className="relative p-3" ref={workspaceDropdownRef}>
             <button
-              aria-label="Close sidebar"
-              className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-secondary hover:text-slate-950 md:hidden"
-              onClick={() => setIsMobileOpen(false)}
-              type="button"
+              onClick={() => setIsWorkspaceDropdownOpen(!isWorkspaceDropdownOpen)}
+              className={[
+                "flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-slate-200/50",
+                isCollapsed ? "justify-center" : "justify-between",
+              ].join(" ")}
             >
-              <X className="h-5 w-5" />
+              <div className="flex min-w-0 items-center gap-3">
+                <LogoMark />
+                {!isCollapsed && (
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      ZSpace Team
+                    </p>
+                    <p className="truncate text-xs font-medium text-slate-500">
+                      Free Plan
+                    </p>
+                  </div>
+                )}
+              </div>
+              {!isCollapsed && (
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+              )}
             </button>
+
+            {/* Workspace Dropdown */}
+            {!isCollapsed && isWorkspaceDropdownOpen && (
+              <div className="absolute left-3 right-3 top-[calc(100%-4px)] z-50 rounded-xl border border-border bg-card p-1 shadow-lg animate-in fade-in zoom-in-95 duration-200">
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Workspaces
+                </div>
+                <button className="flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium text-slate-900 bg-secondary/50">
+                  <div className="flex items-center gap-2">
+                    <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white">Z</div>
+                    ZSpace Team
+                  </div>
+                  <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                </button>
+                <button className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900">
+                  <div className="grid h-5 w-5 place-items-center rounded border border-dashed border-slate-300 text-[10px]">P</div>
+                  Personal Workspace
+                </button>
+                <hr className="my-1 border-border" />
+                <button className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900">
+                  <Plus className="h-4 w-4" />
+                  Create new workspace
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Nav */}
-          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-            {navigationItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.href ? pathname === item.href : false;
+          <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-2 custom-scrollbar">
+            
+            {/* Core Navigation */}
+            <div className="space-y-0.5">
+              {navigationItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = item.href ? pathname === item.href : false;
 
-              const sharedClass = [
-                "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 transition duration-200 hover:bg-secondary hover:text-slate-950",
-                isActive ? "bg-card text-slate-950 shadow-sm ring-1 ring-border" : "",
-                isCollapsed ? "md:justify-center md:px-0" : "",
-              ].join(" ");
+                const sharedClass = [
+                  "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+                  isActive 
+                    ? "bg-slate-200/60 text-slate-900" 
+                    : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                  isCollapsed ? "md:justify-center md:px-0" : "",
+                ].join(" ");
 
-              const content = (
-                <>
-                  <span className={["grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1", item.iconClass].join(" ")}>
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
-                    {item.label}
-                  </span>
-                </>
-              );
-
-              return (
-                <div key={item.label} className="group relative">
-                  {item.href ? (
-                    <Link href={item.href} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
-                      {content}
-                    </Link>
-                  ) : (
-                    <button type="button" className={sharedClass} onClick={() => setIsMobileOpen(false)}>
-                      {content}
-                    </button>
-                  )}
-                  {isCollapsed && (
-                    <span className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition md:group-hover:block md:group-hover:opacity-100">
+                const content = (
+                  <>
+                    <Icon className={["h-[18px] w-[18px] shrink-0", isActive ? "text-slate-900" : item.iconClass].join(" ")} />
+                    <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                       {item.label}
                     </span>
-                  )}
+                  </>
+                );
+
+                return (
+                  <div key={item.label} className="relative">
+                    {item.href ? (
+                      <Link href={item.href} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                        {content}
+                      </Link>
+                    ) : (
+                      <button type="button" className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                        {content}
+                      </button>
+                    )}
+                    {isCollapsed && (
+                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
+                        {item.label}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Productivity Section */}
+            <div className="space-y-0.5">
+              {!isCollapsed && (
+                <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <span>Productivity</span>
                 </div>
-              );
-            })}
+              )}
+              {productivityItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href;
+                const sharedClass = [
+                  "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+                  isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                  isCollapsed ? "md:justify-center md:px-0" : "",
+                ].join(" ");
+                return (
+                  <Link key={item.label} href={item.href} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                    <Icon className="h-[18px] w-[18px] shrink-0 text-slate-400" />
+                    <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                      {item.label}
+                    </span>
+                    {isCollapsed && (
+                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
+                        {item.label}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Workspace Section */}
+            <div className="space-y-0.5">
+              {!isCollapsed && (
+                <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <span>Workspace</span>
+                </div>
+              )}
+              {workspaceItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href;
+                const sharedClass = [
+                  "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+                  isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                  isCollapsed ? "md:justify-center md:px-0" : "",
+                ].join(" ");
+                return (
+                  <Link key={item.label} href={item.href} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                    <Icon className="h-[18px] w-[18px] shrink-0 text-slate-400" />
+                    <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                      {item.label}
+                    </span>
+                    {isCollapsed && (
+                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
+                        {item.label}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
 
             {/* Pinned Apps Section */}
             {pinnedApps.length > 0 && (
-              <div className="pt-4 mt-4 border-t border-border">
+              <div className="space-y-0.5">
                 {!isCollapsed && (
-                  <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Pinned Apps
-                  </p>
+                  <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <span>Pinned Apps</span>
+                  </div>
                 )}
-                <div className="space-y-1">
-                  {pinnedApps.map((app) => {
-                    const isActive = pathname === `/ai-apps/${app.id}`;
-                    const sharedClass = [
-                      "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 transition duration-200 hover:bg-secondary hover:text-slate-950",
-                      isActive ? "bg-card text-slate-950 shadow-sm ring-1 ring-border" : "",
-                      isCollapsed ? "md:justify-center md:px-0" : "",
-                    ].join(" ");
+                {pinnedApps.map((app) => {
+                  const isActive = pathname === `/ai-apps/${app.id}`;
+                  const sharedClass = [
+                    "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+                    isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                    isCollapsed ? "md:justify-center md:px-0" : "",
+                  ].join(" ");
 
-                    const content = (
-                      <>
-                        <span 
-                          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1 shadow-sm"
-                          style={{ backgroundColor: `${app.color}20`, color: app.color, "--tw-ring-color": `${app.color}40` } as React.CSSProperties}
-                        >
-                          <LayoutTemplate className="h-4 w-4" />
-                        </span>
-                        <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                  return (
+                    <Link key={app.id} href={`/ai-apps/${app.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                      <LayoutTemplate className="h-[18px] w-[18px] shrink-0" style={{ color: app.color }} />
+                      <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                        {app.appName}
+                      </span>
+                      {isCollapsed && (
+                        <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
                           {app.appName}
                         </span>
-                      </>
-                    );
-
-                    return (
-                      <div key={app.id} className="group relative">
-                        <Link href={`/ai-apps/${app.id}`} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
-                          {content}
-                        </Link>
-                        {isCollapsed && (
-                          <span className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition md:group-hover:block md:group-hover:opacity-100">
-                            {app.appName}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                      )}
+                    </Link>
+                  );
+                })}
               </div>
             )}
+            
+            {/* Added spacing at the bottom so it doesn't collide with the user profile */}
+            <div className="h-4" />
           </nav>
 
-          {/* Footer */}
-          <footer className="border-t border-border p-3">
-            <div className={["group relative flex items-center gap-3 rounded-lg bg-card p-2.5 shadow-sm ring-1 ring-border", isCollapsed ? "md:justify-center" : ""].join(" ")}>
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-950 text-sm font-semibold text-white">
-                AR
-              </div>
-              <div className={isCollapsed ? "min-w-0 md:hidden" : "min-w-0"}>
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-semibold text-slate-950">Ava Reed</p>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100">Free</span>
-                </div>
-                <p className="truncate text-xs text-muted-foreground">Northstar Workspace</p>
-              </div>
-            </div>
-            <button className={["mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800", isCollapsed ? "md:hidden" : ""].join(" ")} type="button">
-              Upgrade
-              <ArrowUpRight className="h-4 w-4" />
-            </button>
-          </footer>
+          <UserProfileSidebar isCollapsed={isCollapsed} />
         </aside>
 
         {/* Main content */}
@@ -303,8 +398,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0 text-center">
-                <p className="truncate text-sm font-semibold text-slate-950">Antigravity</p>
-                <p className="truncate text-xs text-muted-foreground">AI Workspace</p>
+                <p className="truncate text-sm font-semibold text-slate-950">ZSpace</p>
               </div>
               <button aria-label="Notifications" className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-slate-700 shadow-sm transition hover:bg-secondary" type="button">
                 <Bell className="h-5 w-5" />
@@ -321,11 +415,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
 function LogoMark() {
   return (
-    <div aria-hidden="true" className="grid h-10 w-10 shrink-0 grid-cols-2 gap-1 rounded-lg bg-slate-950 p-2 shadow-sm">
-      <span className="rounded-[3px] bg-cyan-300" />
-      <span className="rounded-[3px] bg-violet-400" />
-      <span className="rounded-[3px] bg-amber-300" />
-      <span className="rounded-[3px] bg-rose-400" />
+    <div aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded bg-slate-900 text-white shadow-sm">
+      <span className="text-xs font-bold">Z</span>
     </div>
   );
 }
