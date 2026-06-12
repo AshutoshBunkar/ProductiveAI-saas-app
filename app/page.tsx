@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { users, tasks, pages, conversations, generatedApps, boards, userSettings } from "@/db/schema";
+import { users, tasks, pages, conversations, generatedApps, boards, userSettings, spaces } from "@/db/schema";
 import { eq, desc, and, or, gte, sql } from "drizzle-orm";
 import { DashboardClient, type DashboardData } from "./components/DashboardClient";
 
@@ -62,6 +62,7 @@ export default async function HomePage() {
   }));
 
   const userBoards = await db.select().from(boards).where(eq(boards.userId, dbUser.id));
+  const userSpaces = await db.select().from(spaces).where(eq(spaces.userId, dbUser.id));
 
   // Upcoming Calendar Items
   const upcomingCalendarItems: DashboardData["upcomingCalendar"] = [];
@@ -202,6 +203,13 @@ export default async function HomePage() {
     notes: {
       total: notesList.length,
       recent: recentNotes,
+    },
+    spaces: {
+      total: userSpaces.length,
+    },
+    aiUsage: {
+      used: 0, // Mock usage
+      max: 1000,
     },
     whiteboards: {
       total: whiteboardList.length + userBoards.length,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useClerk, useUser } from "@clerk/nextjs";
+import { useClerk, useUser, useSessionList } from "@clerk/nextjs";
 import { useState } from "react";
 import { 
   User, Edit, Mail, Key, Shield, Smartphone,
@@ -17,7 +17,8 @@ interface DropdownProps {
 
 export default function UserProfileDropdown({ onClose }: DropdownProps) {
   const { user } = useUser();
-  const { openUserProfile } = useClerk();
+  const { openUserProfile, openSignIn, setActive } = useClerk();
+  const { sessions } = useSessionList();
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
@@ -91,6 +92,21 @@ export default function UserProfileDropdown({ onClose }: DropdownProps) {
         <MenuItem icon={Palette} label="Theme" />
         <MenuItem icon={Bell} label="Notifications" />
         <MenuItem icon={Languages} label="Language" />
+
+        <hr className="my-2 border-border mx-2" />
+
+        {/* MULTI ACCOUNT */}
+        <SectionTitle>Accounts</SectionTitle>
+        {sessions?.map((session) => (
+          <MenuItem 
+            key={session.id} 
+            icon={User} 
+            label={session.user?.fullName || session.user?.primaryEmailAddress?.emailAddress || "Account"} 
+            onClick={() => setActive({ session: session.id })} 
+            className={session.id === user.primaryEmailAddress?.linkedTo?.[0]?.id ? "bg-slate-100" : ""}
+          />
+        ))}
+        <MenuItem icon={UserPlus} label="Add another account" onClick={() => { openSignIn({ appearance: { layout: { showOptionalFields: false } } }); onClose(); }} />
 
         <hr className="my-2 border-border mx-2" />
 

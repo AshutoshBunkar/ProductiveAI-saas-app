@@ -7,12 +7,15 @@ import SubscriptionSettings from "./components/SubscriptionSettings";
 import CategorySettings from "./components/CategorySettings";
 import AISettings from "./components/AISettings";
 import OtherSettings from "./components/OtherSettings";
+import NotificationSettings from "./components/NotificationSettings";
+import { Bell } from "lucide-react";
 
 const tabs = [
   { id: "profile", label: "Profile", icon: User },
   { id: "subscription", label: "Subscription", icon: CreditCard },
   { id: "categories", label: "Categories", icon: Layers },
   { id: "ai", label: "AI Models", icon: Bot },
+  { id: "notifications", label: "Notifications", icon: Bell },
   { id: "other", label: "Preferences", icon: SettingsIcon },
 ];
 
@@ -31,6 +34,8 @@ export default function SettingsClient({ initialSettings, initialCategories }: {
         return <CategorySettings categories={categories} setCategories={setCategories} />;
       case "ai":
         return <AISettings settings={settings} setSettings={setSettings} />;
+      case "notifications":
+        return <NotificationSettings settings={settings} setSettings={setSettings} />;
       case "other":
         return <OtherSettings settings={settings} setSettings={setSettings} />;
       default:

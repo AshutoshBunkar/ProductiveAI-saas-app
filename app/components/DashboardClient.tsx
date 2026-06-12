@@ -47,6 +47,13 @@ export type DashboardData = {
     total: number;
     recent: { id: number; title: string; updatedAt: Date }[];
   };
+  spaces: {
+    total: number;
+  };
+  aiUsage: {
+    used: number;
+    max: number;
+  };
   whiteboards: {
     total: number;
     activeSessions: number;
@@ -155,7 +162,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               <div className="min-w-0 space-y-5">
                 <WelcomeBanner />
 
-                <section className="grid gap-4 lg:grid-cols-3">
+                <section className="grid gap-4 lg:grid-cols-5">
                   <OverviewCard
                     title="Tasks overview"
                     value={data.tasks.total.toString()}
@@ -175,13 +182,31 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                     progressClass="bg-rose-500"
                   />
                   <OverviewCard
-                    title="Whiteboards overview"
+                    title="Whiteboards"
                     value={data.whiteboards.total.toString()}
                     detail={`${data.whiteboards.activeSessions} active sessions`}
                     icon={PenTool}
                     iconClass="bg-orange-100 text-orange-700"
                     progress={data.whiteboards.total > 0 ? 100 : 0}
                     progressClass="bg-orange-500"
+                  />
+                  <OverviewCard
+                    title="Spaces"
+                    value={data.spaces.total.toString()}
+                    detail={`Organized content`}
+                    icon={FolderOpen}
+                    iconClass="bg-cyan-100 text-cyan-700"
+                    progress={data.spaces.total > 0 ? 100 : 0}
+                    progressClass="bg-cyan-500"
+                  />
+                  <OverviewCard
+                    title="AI Usage"
+                    value={`${data.aiUsage.used}`}
+                    detail={`of ${data.aiUsage.max} monthly credits`}
+                    icon={Bot}
+                    iconClass="bg-violet-100 text-violet-700"
+                    progress={data.aiUsage.max > 0 ? Math.round((data.aiUsage.used / data.aiUsage.max) * 100) : 0}
+                    progressClass="bg-violet-500"
                   />
                 </section>
 

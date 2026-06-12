@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { getGeneratedApps } from "@/features/ai-apps/actions";
+import { getDynamicSidebarData } from "./sidebar-actions";
 import UserProfileSidebar from "./UserProfileSidebar";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -101,12 +102,7 @@ const navigationItems: NavigationItem[] = [
   },
 ];
 
-// ─── Productivity Items (Mocked) ──────────────────────────────────────────────
-const productivityItems = [
-  { label: "Favorites", icon: Star, href: "/favorites" },
-  { label: "Recent Pages", icon: Clock, href: "/recent/pages" },
-  { label: "Recent Spaces", icon: LayoutGrid, href: "/recent/spaces" },
-];
+// ─── Workspace Items ──────────────────────────────────────────────────────────
 
 const workspaceItems = [
   { label: "Invite Members", icon: UserPlus, href: "/invite" },
@@ -120,19 +116,38 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [pinnedApps, setPinnedApps] = useState<any[]>([]);
+  const [workspaces, setWorkspaces] = useState<any[]>([]);
+  const [dynamicSidebarData, setDynamicSidebarData] = useState<{
+    recentPages: any[];
+    favoritePages: any[];
+    recentSpaces: any[];
+  }>({ recentPages: [], favoritePages: [], recentSpaces: [] });
   const pathname = usePathname();
   
   const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
   const workspaceDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    async function fetchPinnedApps() {
-      const res = await getGeneratedApps();
-      if (res.success && res.apps) {
-        setPinnedApps(res.apps.filter(app => app.isPinned));
+    async function fetchData() {
+      const [resApps, resSidebar, resWorkspaces] = await Promise.all([
+        getGeneratedApps(),
+        getDynamicSidebarData(),
+        fetch("/api/workspaces").then(res => res.json()).catch(() => [])
+      ]);
+      
+      if (resApps.success && resApps.apps) {
+        setPinnedApps(resApps.apps.filter((app: any) => app.isPinned));
+      }
+      
+      if (resSidebar.success && resSidebar.data) {
+        setDynamicSidebarData(resSidebar.data);
+      }
+      
+      if (Array.isArray(resWorkspaces)) {
+        setWorkspaces(resWorkspaces);
       }
     }
-    fetchPinnedApps();
+    fetchData();
   }, [pathname]);
 
   // Close workspace dropdown when clicking outside
@@ -215,22 +230,29 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Workspaces
                 </div>
-                <button className="flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium text-slate-900 bg-secondary/50">
-                  <div className="flex items-center gap-2">
-                    <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white">Z</div>
-                    ZSpace Team
-                  </div>
-                  <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                </button>
-                <button className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900">
-                  <div className="grid h-5 w-5 place-items-center rounded border border-dashed border-slate-300 text-[10px]">P</div>
-                  Personal Workspace
-                </button>
+                {workspaces.map((ws: any, idx: number) => (
+                  <button key={ws.id} className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium ${idx === 0 ? "text-slate-900 bg-secondary/50" : "text-slate-600 transition hover:bg-secondary hover:text-slate-900"}`}>
+                    <div className="flex items-center gap-2">
+                      <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white font-bold">{ws.name.charAt(0).toUpperCase()}</div>
+                      {ws.name}
+                    </div>
+                    {idx === 0 && <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                  </button>
+                ))}
+                {workspaces.length === 0 && (
+                  <button className="flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium text-slate-900 bg-secondary/50">
+                    <div className="flex items-center gap-2">
+                      <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white font-bold">Z</div>
+                      ZSpace Team
+                    </div>
+                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  </button>
+                )}
                 <hr className="my-1 border-border" />
-                <button className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900">
+                <Link href="/workspaces/create" className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900" onClick={() => setIsWorkspaceDropdownOpen(false)}>
                   <Plus className="h-4 w-4" />
                   Create new workspace
-                </button>
+                </Link>
               </div>
             )}
           </div>
@@ -283,35 +305,89 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             {/* Productivity Section */}
-            <div className="space-y-0.5">
-              {!isCollapsed && (
-                <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  <span>Productivity</span>
-                </div>
-              )}
-              {productivityItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                const sharedClass = [
-                  "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
-                  isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
-                  isCollapsed ? "md:justify-center md:px-0" : "",
-                ].join(" ");
-                return (
-                  <Link key={item.label} href={item.href} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
-                    <Icon className="h-[18px] w-[18px] shrink-0 text-slate-400" />
-                    <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
-                      {item.label}
-                    </span>
-                    {isCollapsed && (
-                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
-                        {item.label}
-                      </span>
+            {(dynamicSidebarData.favoritePages.length > 0 || dynamicSidebarData.recentPages.length > 0 || dynamicSidebarData.recentSpaces.length > 0) && (
+              <div className="space-y-4 pt-2">
+                
+                {dynamicSidebarData.favoritePages.length > 0 && (
+                  <div className="space-y-0.5">
+                    {!isCollapsed && (
+                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <span>Favorites</span>
+                      </div>
                     )}
-                  </Link>
-                );
-              })}
-            </div>
+                    {dynamicSidebarData.favoritePages.map((item) => {
+                      const isActive = pathname === `/notes/${item.id}`;
+                      const sharedClass = [
+                        "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+                        isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                        isCollapsed ? "md:justify-center md:px-0" : "",
+                      ].join(" ");
+                      return (
+                        <Link key={`fav-${item.id}`} href={`/notes/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                          <Star className="h-[18px] w-[18px] shrink-0 text-amber-400 fill-amber-400" />
+                          <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                            {item.title}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {dynamicSidebarData.recentPages.length > 0 && (
+                  <div className="space-y-0.5">
+                    {!isCollapsed && (
+                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <span>Recent Pages</span>
+                      </div>
+                    )}
+                    {dynamicSidebarData.recentPages.map((item) => {
+                      const isActive = pathname === `/notes/${item.id}`;
+                      const sharedClass = [
+                        "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+                        isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                        isCollapsed ? "md:justify-center md:px-0" : "",
+                      ].join(" ");
+                      return (
+                        <Link key={`rec-${item.id}`} href={`/notes/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                          <FileText className="h-[18px] w-[18px] shrink-0 text-slate-400" />
+                          <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                            {item.title}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {dynamicSidebarData.recentSpaces.length > 0 && (
+                  <div className="space-y-0.5">
+                    {!isCollapsed && (
+                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <span>Recent Spaces</span>
+                      </div>
+                    )}
+                    {dynamicSidebarData.recentSpaces.map((item) => {
+                      const isActive = pathname === `/spaces/${item.id}`;
+                      const sharedClass = [
+                        "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+                        isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                        isCollapsed ? "md:justify-center md:px-0" : "",
+                      ].join(" ");
+                      return (
+                        <Link key={`spc-${item.id}`} href={`/spaces/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                          <FolderOpen className="h-[18px] w-[18px] shrink-0" style={{ color: item.color }} />
+                          <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
+                            {item.name}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+              </div>
+            )}
 
             {/* Workspace Section */}
             <div className="space-y-0.5">
