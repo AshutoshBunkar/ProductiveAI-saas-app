@@ -33,6 +33,7 @@ import {
 import { getGeneratedApps } from "@/features/ai-apps/actions";
 import { getDynamicSidebarData } from "./sidebar-actions";
 import UserProfileSidebar from "./UserProfileSidebar";
+import CreateWorkspaceModal from "./CreateWorkspaceModal";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -105,8 +106,6 @@ const navigationItems: NavigationItem[] = [
 // ─── Workspace Items ──────────────────────────────────────────────────────────
 
 const workspaceItems = [
-  { label: "Invite Members", icon: UserPlus, href: "/invite" },
-  { label: "Members List", icon: Users, href: "/members" },
   { label: "Workspace Settings", icon: Settings2, href: "/workspace-settings" },
 ];
 
@@ -117,6 +116,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [pinnedApps, setPinnedApps] = useState<any[]>([]);
   const [workspaces, setWorkspaces] = useState<any[]>([]);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [dynamicSidebarData, setDynamicSidebarData] = useState<{
     recentPages: any[];
     favoritePages: any[];
@@ -143,12 +144,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         setDynamicSidebarData(resSidebar.data);
       }
       
-      if (Array.isArray(resWorkspaces)) {
-        setWorkspaces(resWorkspaces);
+      if (resWorkspaces && Array.isArray(resWorkspaces.workspaces)) {
+        setWorkspaces(resWorkspaces.workspaces);
+        setActiveWorkspaceId(resWorkspaces.activeWorkspaceId);
       }
     }
     fetchData();
   }, [pathname]);
+
+  const handleSwitchWorkspace = async (workspaceId: number) => {
+    if (workspaceId === activeWorkspaceId) {
+      setIsWorkspaceDropdownOpen(false);
+      return;
+    }
+    
+    try {
+      const res = await fetch("/api/workspaces/active", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId }),
+      });
+      if (res.ok) {
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   // Close workspace dropdown when clicking outside
   useEffect(() => {
@@ -211,10 +233,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {!isCollapsed && (
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      ZSpace Team
+                      {workspaces.find(w => w.id === activeWorkspaceId)?.name || "Select Workspace"}
                     </p>
                     <p className="truncate text-xs font-medium text-slate-500">
-                      Free Plan
+                      {workspaces.find(w => w.id === activeWorkspaceId)?.role === "owner" ? "Owner" : "Member"}
                     </p>
                   </div>
                 )}
@@ -230,29 +252,37 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Workspaces
                 </div>
-                {workspaces.map((ws: any, idx: number) => (
-                  <button key={ws.id} className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium ${idx === 0 ? "text-slate-900 bg-secondary/50" : "text-slate-600 transition hover:bg-secondary hover:text-slate-900"}`}>
-                    <div className="flex items-center gap-2">
-                      <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white font-bold">{ws.name.charAt(0).toUpperCase()}</div>
-                      {ws.name}
-                    </div>
-                    {idx === 0 && <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                <div className="max-h-48 overflow-y-auto">
+                  {workspaces.map((ws: any) => {
+                    const isActive = ws.id === activeWorkspaceId;
+                    return (
+                      <button 
+                        key={ws.id} 
+                        onClick={() => handleSwitchWorkspace(ws.id)}
+                        className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium ${isActive ? "text-slate-900 bg-secondary/50" : "text-slate-600 transition hover:bg-secondary hover:text-slate-900"}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white font-bold">{ws.name.charAt(0).toUpperCase()}</div>
+                          {ws.name}
+                        </div>
+                        {isActive && <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                
+                <div className="mt-1 border-t border-border p-1">
+                  <button 
+                    onClick={() => {
+                      setIsWorkspaceDropdownOpen(false);
+                      setIsCreateModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Create new workspace
                   </button>
-                ))}
-                {workspaces.length === 0 && (
-                  <button className="flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium text-slate-900 bg-secondary/50">
-                    <div className="flex items-center gap-2">
-                      <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white font-bold">Z</div>
-                      ZSpace Team
-                    </div>
-                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  </button>
-                )}
-                <hr className="my-1 border-border" />
-                <Link href="/workspaces/create" className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900" onClick={() => setIsWorkspaceDropdownOpen(false)}>
-                  <Plus className="h-4 w-4" />
-                  Create new workspace
-                </Link>
+                </div>
               </div>
             )}
           </div>
@@ -485,6 +515,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </section>
       </div>
+
+      {isCreateModalOpen && (
+        <CreateWorkspaceModal 
+          onClose={() => setIsCreateModalOpen(false)} 
+          onSuccess={() => {
+            fetch("/api/workspaces").then(res => res.json()).then(data => {
+               if (data && Array.isArray(data.workspaces)) {
+                 setWorkspaces(data.workspaces);
+               }
+            });
+          }} 
+        />
+      )}
     </div>
   );
 }

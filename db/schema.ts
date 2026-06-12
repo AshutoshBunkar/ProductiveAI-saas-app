@@ -25,6 +25,8 @@ export const workspaces = pgTable("workspaces", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
+  description: text("description"),
+  icon: text("icon"),
   logoUrl: text("logo_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -77,6 +79,7 @@ export const userSettings = pgTable("user_settings", {
     .notNull()
     .unique()
     .references(() => users.id, { onDelete: "cascade" }),
+  activeWorkspaceId: integer("active_workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
   subscriptionPlan: text("subscription_plan").notNull().default("free"),
   subscriptionStatus: text("subscription_status").notNull().default("active"),
   subscriptionRenewalDate: timestamp("subscription_renewal_date"),
@@ -233,6 +236,8 @@ export const boards = pgTable(
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    workspaceId: integer("workspace_id")
+      .references(() => workspaces.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     color: text("color").notNull().default("#6366f1"),
     createdAt: timestamp("created_at").defaultNow().notNull(),

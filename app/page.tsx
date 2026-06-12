@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { users, tasks, pages, conversations, generatedApps, boards, userSettings, spaces } from "@/db/schema";
+import { users, tasks, pages, conversations, generatedApps, boards, userSettings, spaces, workspaceMembers } from "@/db/schema";
 import { eq, desc, and, or, gte, sql } from "drizzle-orm";
 import { DashboardClient, type DashboardData } from "./components/DashboardClient";
 
@@ -25,8 +25,24 @@ export default async function HomePage() {
     where: eq(userSettings.userId, dbUser.id),
   });
 
+  // Active Workspace
+  let activeWorkspaceId = dbUserSettings?.activeWorkspaceId;
+  const userWorkspaces = await db
+    .select({ workspaceId: workspaceMembers.workspaceId })
+    .from(workspaceMembers)
+    .where(eq(workspaceMembers.userId, dbUser.id));
+  
+  if (!activeWorkspaceId && userWorkspaces.length > 0) {
+    activeWorkspaceId = userWorkspaces[0].workspaceId;
+  }
+
   // Fetch Tasks metrics
-  const userTasks = await db.select().from(tasks).where(eq(tasks.userId, dbUser.id));
+  const userTasks = await db.select().from(tasks).where(
+    and(
+      eq(tasks.userId, dbUser.id),
+      activeWorkspaceId ? eq(tasks.workspaceId, activeWorkspaceId) : undefined
+    )
+  );
   
   const totalTasks = userTasks.length;
   const completedTasks = userTasks.filter((t) => t.status === "completed").length;
@@ -45,7 +61,12 @@ export default async function HomePage() {
   const tasksProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   // Fetch Notes and Whiteboards
-  const userPages = await db.select().from(pages).where(eq(pages.userId, dbUser.id)).orderBy(desc(pages.updatedAt));
+  const userPages = await db.select().from(pages).where(
+    and(
+      eq(pages.userId, dbUser.id),
+      activeWorkspaceId ? eq(pages.workspaceId, activeWorkspaceId) : undefined
+    )
+  ).orderBy(desc(pages.updatedAt));
   const notesList = userPages.filter((p) => p.type === "Note" || p.type === "Blank Page");
   const whiteboardList = userPages.filter((p) => p.type === "Whiteboard");
 
@@ -61,8 +82,19 @@ export default async function HomePage() {
     updatedAt: w.updatedAt,
   }));
 
-  const userBoards = await db.select().from(boards).where(eq(boards.userId, dbUser.id));
-  const userSpaces = await db.select().from(spaces).where(eq(spaces.userId, dbUser.id));
+  const userBoards = await db.select().from(boards).where(
+    and(
+      eq(boards.userId, dbUser.id),
+      activeWorkspaceId ? eq(boards.workspaceId, activeWorkspaceId) : undefined
+    )
+  );
+  
+  const userSpaces = await db.select().from(spaces).where(
+    and(
+      eq(spaces.userId, dbUser.id),
+      activeWorkspaceId ? eq(spaces.workspaceId, activeWorkspaceId) : undefined
+    )
+  );
 
   // Upcoming Calendar Items
   const upcomingCalendarItems: DashboardData["upcomingCalendar"] = [];

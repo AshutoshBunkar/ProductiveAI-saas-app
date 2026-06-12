@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
-import { users, workspaces, workspaceMembers } from "@/db/schema";
+import { users, workspaces, workspaceMembers, userSettings } from "@/db/schema";
 
 export async function GET(req: Request) {
   try {
@@ -18,6 +18,8 @@ export async function GET(req: Request) {
         id: workspaces.id,
         name: workspaces.name,
         slug: workspaces.slug,
+        description: workspaces.description,
+        icon: workspaces.icon,
         logoUrl: workspaces.logoUrl,
         role: workspaceMembers.role,
       })
@@ -25,7 +27,15 @@ export async function GET(req: Request) {
       .innerJoin(workspaces, eq(workspaceMembers.workspaceId, workspaces.id))
       .where(eq(workspaceMembers.userId, dbUser.id));
 
-    return NextResponse.json(userWorkspaces);
+    const [dbUserSettings] = await db.select({ activeWorkspaceId: userSettings.activeWorkspaceId })
+      .from(userSettings)
+      .where(eq(userSettings.userId, dbUser.id))
+      .limit(1);
+
+    return NextResponse.json({
+      workspaces: userWorkspaces,
+      activeWorkspaceId: dbUserSettings?.activeWorkspaceId || (userWorkspaces.length > 0 ? userWorkspaces[0].id : null)
+    });
   } catch (error) {
     console.error("[WORKSPACES_GET]", error);
     return new NextResponse("Internal Error", { status: 500 });
@@ -38,7 +48,7 @@ export async function POST(req: Request) {
     if (!clerkUser) return new NextResponse("Unauthorized", { status: 401 });
 
     const body = await req.json();
-    const { name, slug, logoUrl } = body;
+    const { name, slug, description, icon, logoUrl } = body;
 
     if (!name || !slug) return new NextResponse("Name and slug are required", { status: 400 });
 
@@ -49,6 +59,8 @@ export async function POST(req: Request) {
     const [newWorkspace] = await db.insert(workspaces).values({
       name,
       slug,
+      description: description || null,
+      icon: icon || "briefcase",
       logoUrl: logoUrl || null,
     }).returning();
 
