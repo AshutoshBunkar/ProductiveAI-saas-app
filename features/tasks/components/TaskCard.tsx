@@ -49,14 +49,14 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
   const [showDetail, setShowDetail] = useState(false);
 
   const priorityCfg = PRIORITY_CONFIG[task.priority];
-  const dueDateStatus = getDueDateStatus(task.dueDate);
+  const dueDateStatus = getDueDateStatus(task.dueDate ?? null);
   const dueDateColor = getDueDateColorClass(dueDateStatus);
-  const formattedDate = formatDueDate(task.dueDate);
+  const formattedDate = formatDueDate(task.dueDate ?? null);
   const commentCount = useCommentCount(task.id);
 
   const handleDelete = async () => {
     setMenuOpen(false);
-    await deleteTask(task.id, task.columnId);
+    await deleteTask(task.id, task.columnId!);
   };
 
   const handleDuplicate = async () => {

@@ -243,10 +243,13 @@ export const useBoardStore = create<BoardState>()(
 
     createTask: async (payload) => {
       const task = await apiCreateTask(payload);
-      set((s) => {
-        if (!s.tasks[payload.columnId]) s.tasks[payload.columnId] = [];
-        s.tasks[payload.columnId].push(task);
-      });
+      const colId = task.columnId ?? payload.columnId;
+      if (colId) {
+        set((s) => {
+          if (!s.tasks[colId]) s.tasks[colId] = [];
+          s.tasks[colId].push(task);
+        });
+      }
     },
 
     updateTask: async (taskId, columnId, payload) => {
@@ -273,7 +276,7 @@ export const useBoardStore = create<BoardState>()(
 
     duplicateTask: async (task) => {
       const dup = await apiCreateTask({
-        columnId: task.columnId,
+        columnId: task.columnId ?? undefined,
         title: `${task.title} (copy)`,
         description: task.description ?? undefined,
         priority: task.priority,
@@ -282,10 +285,13 @@ export const useBoardStore = create<BoardState>()(
         linkedNoteId: task.linkedNoteId,
         labelIds: task.labels.map((l) => l.id),
       });
-      set((s) => {
-        if (!s.tasks[task.columnId]) s.tasks[task.columnId] = [];
-        s.tasks[task.columnId].push(dup);
-      });
+      const colId = dup.columnId ?? task.columnId;
+      if (colId) {
+        set((s) => {
+          if (!s.tasks[colId]) s.tasks[colId] = [];
+          s.tasks[colId].push(dup);
+        });
+      }
     },
 
     moveTask: async (taskId, fromColumnId, toColumnId, newPosition) => {

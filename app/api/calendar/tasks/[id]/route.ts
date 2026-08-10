@@ -30,6 +30,10 @@ function normalizeTask(t: typeof tasks.$inferSelect) {
     reminderDate: t.reminderDate ?? undefined,
     reminderTime: t.reminderTime ?? undefined,
     dueDate: t.dueDate ?? undefined,
+    columnId: t.columnId ?? undefined,
+    position: t.position ?? undefined,
+    calendarSync: t.calendarSync,
+    linkedNoteId: t.linkedNoteId ?? undefined,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt ? t.updatedAt.toISOString() : t.createdAt.toISOString(),
   };
@@ -41,11 +45,14 @@ const updateTaskSchema = z.object({
   categorySlug: z.string().optional(),
   priority: z.enum(["low", "medium", "high", "urgent"] as const).optional(),
   color: z.string().optional().nullable(),
-  status: z.enum(["draft", "scheduled", "completed", "cancelled"] as const).optional(),
+  status: z.enum(["draft", "scheduled", "in_progress", "completed", "cancelled"] as const).optional(),
   scheduledDate: z.string().optional().nullable(),
   reminderDate: z.string().optional().nullable(),
   reminderTime: z.string().optional().nullable(),
   dueDate: z.string().optional().nullable(),
+  calendarSync: z.boolean().optional(),
+  columnId: z.number().int().optional().nullable(),
+  linkedNoteId: z.number().int().optional().nullable(),
 });
 
 // ─── PUT /api/calendar/tasks/[id] ────────────────────────────────────────────
@@ -104,6 +111,9 @@ export async function PUT(
     if (patch.priority !== undefined) updateSet.priority = patch.priority;
     if (patch.color !== undefined) updateSet.color = patch.color;
     if (patch.status !== undefined) updateSet.status = patch.status;
+    if (patch.calendarSync !== undefined) updateSet.calendarSync = patch.calendarSync;
+    if (patch.columnId !== undefined) updateSet.columnId = patch.columnId;
+    if (patch.linkedNoteId !== undefined) updateSet.linkedNoteId = patch.linkedNoteId;
     if ("scheduledDate" in patch) updateSet.scheduledDate = patch.scheduledDate ?? null;
     if ("reminderDate" in patch) updateSet.reminderDate = patch.reminderDate ?? null;
     if ("reminderTime" in patch) updateSet.reminderTime = patch.reminderTime || null;

@@ -44,16 +44,23 @@ export const reorderColumnsSchema = z.object({
 
 // ─── Task Validators ──────────────────────────────────────────────────────────
 
-const priorityEnum = z.enum(["low", "medium", "high"]);
+const priorityEnum = z.enum(["low", "medium", "high", "urgent"]);
+const statusEnum = z.enum(["draft", "scheduled", "in_progress", "completed", "cancelled"]);
 
 export const createTaskSchema = z.object({
-  columnId: z.number().int().positive(),
+  columnId: z.number().int().positive().nullable().optional(),
   title: z
     .string()
     .min(1, "Task title is required")
     .max(200, "Maximum 200 characters"),
-  description: z.string().max(2000).optional(),
+  description: z.string().max(2000).nullable().optional(),
   priority: priorityEnum.default("medium"),
+  status: statusEnum.default("draft"),
+  color: z.string().nullable().optional(),
+  categorySlug: z.string().default("work"),
+  scheduledDate: z.string().nullable().optional(),
+  reminderDate: z.string().nullable().optional(),
+  reminderTime: z.string().nullable().optional(),
   dueDate: z.string().nullable().optional(),
   calendarSync: z.boolean().default(false),
   linkedNoteId: z.number().int().nullable().optional(),
@@ -61,9 +68,16 @@ export const createTaskSchema = z.object({
 });
 
 export const updateTaskSchema = z.object({
+  columnId: z.number().int().positive().nullable().optional(),
   title: z.string().min(1).max(200).optional(),
   description: z.string().max(2000).nullable().optional(),
   priority: priorityEnum.optional(),
+  status: statusEnum.optional(),
+  color: z.string().nullable().optional(),
+  categorySlug: z.string().optional(),
+  scheduledDate: z.string().nullable().optional(),
+  reminderDate: z.string().nullable().optional(),
+  reminderTime: z.string().nullable().optional(),
   dueDate: z.string().nullable().optional(),
   calendarSync: z.boolean().optional(),
   linkedNoteId: z.number().int().nullable().optional(),

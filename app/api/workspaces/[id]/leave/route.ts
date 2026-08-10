@@ -4,12 +4,13 @@ import { db } from "@/db";
 import { eq, and } from "drizzle-orm";
 import { users, workspaceMembers } from "@/db/schema";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const clerkUser = await currentUser();
     if (!clerkUser) return new NextResponse("Unauthorized", { status: 401 });
 
-    const workspaceId = parseInt(params.id);
+    const { id } = await params;
+    const workspaceId = parseInt(id);
     if (isNaN(workspaceId)) return new NextResponse("Invalid ID", { status: 400 });
 
     const [dbUser] = await db.select({ id: users.id }).from(users).where(eq(users.clerkId, clerkUser.id)).limit(1);

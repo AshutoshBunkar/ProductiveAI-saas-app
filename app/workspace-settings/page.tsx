@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { UserPlus, Settings2, Trash2, ShieldAlert } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { UserPlus, Settings2, Trash2, ShieldAlert, X } from "lucide-react";
+
 import AppShell from "@/app/components/AppShell";
 
 export default function WorkspaceSettingsPage() {
   const { user } = useUser();
-  const router = useRouter();
+  
   const [workspace, setWorkspace] = useState<any>(null);
   const [members, setMembers] = useState<any[]>([]);
   const [invites, setInvites] = useState<any[]>([]);
@@ -302,9 +302,11 @@ export default function WorkspaceSettingsPage() {
                 Delete Workspace
               </button>
             )}
+            </div>
           </div>
         </div>
       </div>
     </AppShell>
   );
 }
+

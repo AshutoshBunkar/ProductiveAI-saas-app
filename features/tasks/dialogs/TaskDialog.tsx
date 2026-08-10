@@ -90,7 +90,7 @@ export default function TaskDialog(props: Props) {
       if (mode === "create") {
         await createTask(payload);
       } else {
-        await updateTask(task!.id, task!.columnId, payload);
+        await updateTask(task!.id, task!.columnId!, payload);
       }
       reset();
       setSelectedLabelIds([]);

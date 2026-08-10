@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
-import { db, boardTasks, taskLabels, users } from "@/db";
+import { db, tasks, taskLabels, users } from "@/db";
 import { createTaskSchema } from "@/features/tasks/validators";
 
 async function getDbUserId(): Promise<number | null> {
@@ -25,16 +25,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   }
 
-  // Count existing tasks in the column to set position
-  const colTasks = await db.query.boardTasks.findMany({
-    where: eq(boardTasks.columnId, parsed.data.columnId),
-    columns: { id: true },
-  });
+  // Count existing tasks in the column to set position if columnId is provided
+  let position = 0;
+  if (parsed.data.columnId) {
+    const colTasks = await db.query.tasks.findMany({
+      where: eq(tasks.columnId, parsed.data.columnId),
+      columns: { id: true },
+    });
+    position = colTasks.length;
+  }
 
   const { labelIds, ...taskData } = parsed.data;
   const [task] = await db
-    .insert(boardTasks)
-    .values({ ...taskData, position: colTasks.length })
+    .insert(tasks)
+    .values({ ...taskData, userId, position })
     .returning();
 
   if (labelIds && labelIds.length > 0) {
@@ -44,8 +48,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Return task with labels attached
-  const taskWithLabels = await db.query.boardTasks.findFirst({
-    where: eq(boardTasks.id, task.id),
+  const taskWithLabels = await db.query.tasks.findFirst({
+    where: eq(tasks.id, task.id),
     with: { taskLabels: { with: { label: true } } },
   });
 

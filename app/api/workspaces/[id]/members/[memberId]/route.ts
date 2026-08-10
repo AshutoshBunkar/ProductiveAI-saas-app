@@ -4,13 +4,14 @@ import { db } from "@/db";
 import { eq, and } from "drizzle-orm";
 import { users, workspaceMembers } from "@/db/schema";
 
-export async function PUT(req: Request, { params }: { params: { id: string, memberId: string } }) {
+export async function PUT(req: Request, { params }: { params: Promise<{ id: string, memberId: string }> }) {
   try {
     const clerkUser = await currentUser();
     if (!clerkUser) return new NextResponse("Unauthorized", { status: 401 });
 
-    const workspaceId = parseInt(params.id);
-    const targetUserId = parseInt(params.memberId);
+    const { id, memberId } = await params;
+    const workspaceId = parseInt(id);
+    const targetUserId = parseInt(memberId);
     if (isNaN(workspaceId) || isNaN(targetUserId)) return new NextResponse("Invalid ID", { status: 400 });
 
     const body = await req.json();
@@ -45,13 +46,14 @@ export async function PUT(req: Request, { params }: { params: { id: string, memb
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string, memberId: string } }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string, memberId: string }> }) {
   try {
     const clerkUser = await currentUser();
     if (!clerkUser) return new NextResponse("Unauthorized", { status: 401 });
 
-    const workspaceId = parseInt(params.id);
-    const targetUserId = parseInt(params.memberId);
+    const { id, memberId } = await params;
+    const workspaceId = parseInt(id);
+    const targetUserId = parseInt(memberId);
     if (isNaN(workspaceId) || isNaN(targetUserId)) return new NextResponse("Invalid ID", { status: 400 });
 
     const [dbUser] = await db.select({ id: users.id }).from(users).where(eq(users.clerkId, clerkUser.id)).limit(1);

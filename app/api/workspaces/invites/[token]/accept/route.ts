@@ -4,12 +4,12 @@ import { db } from "@/db";
 import { eq, and } from "drizzle-orm";
 import { users, workspaceMembers, workspaceInvites } from "@/db/schema";
 
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     const clerkUser = await currentUser();
     if (!clerkUser) return new NextResponse("Unauthorized", { status: 401 });
 
-    const { token } = params;
+    const { token } = await params;
     if (!token) return new NextResponse("Token required", { status: 400 });
 
     const [dbUser] = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.clerkId, clerkUser.id)).limit(1);

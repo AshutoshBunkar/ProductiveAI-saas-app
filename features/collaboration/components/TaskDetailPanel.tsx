@@ -56,7 +56,7 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
 
   const priorityCfg = PRIORITY_CONFIG[task.priority];
   const pLabel = PRIORITY_LABELS[task.priority];
-  const dueDate = formatDueDate(task.dueDate);
+  const dueDate = formatDueDate(task.dueDate ?? null);
   const taskLabels = labels.filter((l) => task.labels.some((tl) => tl.id === l.id));
 
   return (

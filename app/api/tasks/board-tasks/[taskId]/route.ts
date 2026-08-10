@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
-import { db, boardTasks, taskLabels, users } from "@/db";
+import { and, eq } from "drizzle-orm";
+import { db, tasks, taskLabels, users } from "@/db";
 import { updateTaskSchema } from "@/features/tasks/validators";
 
 async function getDbUserId(): Promise<number | null> {
@@ -35,9 +35,9 @@ export async function PATCH(
 
   if (Object.keys(taskData).length > 0) {
     await db
-      .update(boardTasks)
+      .update(tasks)
       .set({ ...taskData, updatedAt: new Date() })
-      .where(eq(boardTasks.id, id));
+      .where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
   }
 
   if (labelIds !== undefined) {
@@ -49,8 +49,8 @@ export async function PATCH(
     }
   }
 
-  const updated = await db.query.boardTasks.findFirst({
-    where: eq(boardTasks.id, id),
+  const updated = await db.query.tasks.findFirst({
+    where: and(eq(tasks.id, id), eq(tasks.userId, userId)),
     with: { taskLabels: { with: { label: true } } },
   });
 
@@ -74,6 +74,6 @@ export async function DELETE(
   const { taskId } = await params;
   const id = parseInt(taskId, 10);
 
-  await db.delete(boardTasks).where(eq(boardTasks.id, id));
+  await db.delete(tasks).where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
   return NextResponse.json({ success: true });
 }

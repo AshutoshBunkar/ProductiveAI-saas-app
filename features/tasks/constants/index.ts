@@ -33,6 +33,13 @@ export const PRIORITY_CONFIG: Record<
     border: "border-red-200",
     dot: "bg-red-500",
   },
+  urgent: {
+    label: "Urgent",
+    color: "text-rose-700",
+    bg: "bg-rose-100",
+    border: "border-rose-300",
+    dot: "bg-rose-600",
+  },
 };
 
 // ─── Board Color Palette ──────────────────────────────────────────────────────

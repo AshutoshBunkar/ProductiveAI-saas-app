@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
-import { db, boardTasks, users } from "@/db";
+import { and, eq } from "drizzle-orm";
+import { db, tasks, users } from "@/db";
 import { moveTaskSchema } from "@/features/tasks/validators";
 
 async function getDbUserId(): Promise<number | null> {
@@ -28,9 +28,9 @@ export async function PUT(req: NextRequest) {
   const { taskId, targetColumnId, newPosition } = parsed.data;
 
   await db
-    .update(boardTasks)
+    .update(tasks)
     .set({ columnId: targetColumnId, position: newPosition, updatedAt: new Date() })
-    .where(eq(boardTasks.id, taskId));
+    .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)));
 
   return NextResponse.json({ success: true });
 }

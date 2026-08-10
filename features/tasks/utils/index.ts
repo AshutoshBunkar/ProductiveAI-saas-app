@@ -128,7 +128,7 @@ export function computeBoardStats(
   const inProgress = allTasks.length - completed;
 
   const overdue = allTasks.filter(
-    (t) => getDueDateStatus(t.dueDate) === "overdue"
+    (t) => getDueDateStatus(t.dueDate ?? null) === "overdue"
   ).length;
 
   const total = allTasks.length;

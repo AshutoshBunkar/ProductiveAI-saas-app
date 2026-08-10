@@ -21,6 +21,10 @@ export interface Task {
   reminderDate?: string;
   reminderTime?: string; // "HH:MM"
   dueDate?: string;
+  columnId?: number | null;
+  position?: number | null;
+  calendarSync?: boolean;
+  linkedNoteId?: number | null;
   createdAt: string;
   updatedAt: string;
 }

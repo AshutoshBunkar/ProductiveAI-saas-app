@@ -1,6 +1,7 @@
-// ─── Kanban Domain Types ──────────────────────────────────────────────────────
+// ─── Task Domain Types (Unified Canonical Model) ──────────────────────────────
 
-export type Priority = "low" | "medium" | "high";
+export type Priority = "low" | "medium" | "high" | "urgent";
+export type TaskStatus = "draft" | "scheduled" | "in_progress" | "completed" | "cancelled";
 
 export interface Label {
   id: number;
@@ -25,20 +26,31 @@ export interface Column {
   createdAt: string;
 }
 
-export interface BoardTask {
+export interface Task {
   id: number;
-  columnId: number;
+  userId: number;
+  workspaceId?: number | null;
   title: string;
-  description: string | null;
+  description?: string | null;
   priority: Priority;
-  dueDate: string | null;
-  position: number;
+  status: TaskStatus;
+  color?: string | null;
+  dueDate?: string | null;
+  categorySlug?: string;
+  scheduledDate?: string | null;
+  reminderDate?: string | null;
+  reminderTime?: string | null;
+  columnId?: number | null;
+  position?: number | null;
   calendarSync: boolean;
-  linkedNoteId: number | null;
+  linkedNoteId?: number | null;
   createdAt: string;
   updatedAt: string;
   labels: Label[];
 }
+
+// Alias for Kanban components
+export type BoardTask = Task;
 
 // ─── API Response Types ───────────────────────────────────────────────────────
 
@@ -49,7 +61,7 @@ export interface BoardWithStats extends Board {
 }
 
 export interface ColumnWithTasks extends Column {
-  tasks: BoardTask[];
+  tasks: Task[];
 }
 
 export interface BoardDetail {
@@ -84,21 +96,34 @@ export interface ReorderColumnsPayload {
 }
 
 export interface CreateTaskPayload {
-  columnId: number;
+  columnId?: number | null;
   title: string;
-  description?: string;
+  description?: string | null;
   priority?: Priority;
+  status?: TaskStatus;
+  color?: string | null;
   dueDate?: string | null;
+  categorySlug?: string;
+  scheduledDate?: string | null;
+  reminderDate?: string | null;
+  reminderTime?: string | null;
   calendarSync?: boolean;
   linkedNoteId?: number | null;
   labelIds?: number[];
 }
 
 export interface UpdateTaskPayload {
+  columnId?: number | null;
   title?: string;
-  description?: string;
+  description?: string | null;
   priority?: Priority;
+  status?: TaskStatus;
+  color?: string | null;
   dueDate?: string | null;
+  categorySlug?: string;
+  scheduledDate?: string | null;
+  reminderDate?: string | null;
+  reminderTime?: string | null;
   calendarSync?: boolean;
   linkedNoteId?: number | null;
   labelIds?: number[];
