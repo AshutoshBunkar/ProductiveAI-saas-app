@@ -196,3 +196,6 @@ This refactoring establishes the foundation required for:
 - **Real Calendar ↔ Kanban Sync:** Tasks created on Kanban boards with `calendarSync = true` or `dueDate` appear automatically on the Calendar.
 - **Notes ↔ Tasks Linking:** `linkedNoteId` references pages seamlessly without duplicate task creation.
 - **Liveblocks Real-Time Threads:** Thread ID `task_{taskId}` now targets a single, deterministic task entity across all views.
+
+
+## Improve assemblyai implementation FrontEnd
