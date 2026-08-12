@@ -58,6 +58,7 @@
     "ai": "^6.0.197",
     "assemblyai": "^4.34.4",
     "date-fns": "^4.4.0",
+    "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "immer": "^11.1.8",
     "lowlight": "^3.3.0",
