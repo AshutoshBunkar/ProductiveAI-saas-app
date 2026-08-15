@@ -66,7 +66,7 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
           <div>
             <h1 className="font-bold text-xl tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent mb-1">AI Assistant</h1>
             <p className="text-sm text-muted-foreground/80 font-medium">
-              Your intelligent partner for maximum productivity
+              Your intelligent partner for maximum productivity. Check Me Out
             </p>
           </div>
         </div>
