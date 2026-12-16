@@ -1,221 +1,78 @@
-# 🚀 Antigravity
+# ZSpace
 
-> **An AI-powered productivity workspace that unifies planning, collaboration, and intelligent automation into a single platform.**
+ZSpace brings notes, tasks, whiteboards and calendar planning into a Next.js workspace. The [dashboard](app/page.tsx) loads a signed-in user's work across spaces, including tasks, pages, boards and conversations.
 
-Antigravity is a modern productivity platform that brings together task management, note-taking, whiteboarding, calendar planning, and AI-powered assistance into one seamless workspace. Instead of switching between multiple applications, users can organize work, collaborate in real time, and leverage AI from a single interface.
+## Explore the workspace
 
-The latest updates focus on refining the workspace experience, improving the sidebar navigation, and upgrading the AI model flow so the product feels faster, cleaner, and more practical to use.
-
----
-
-## ✨ Features
-
-- 📅 Calendar & Scheduling
-- ✅ Kanban Task Management
-- 📝 Rich Notes Editor
-- 🎨 Infinite Whiteboard
-- 🤖 AI Assistant
-- 👥 Real-Time Collaboration
-- 🔔 Reminders & Notifications
-
----
-
-## 🛠 Tech Stack
-
-| Category | Technologies |
+| Area | Try this |
 | --- | --- |
-| Framework | Next.js 15 |
-| Language | TypeScript |
-| Styling | Tailwind CSS, shadcn/ui |
-| Database | PostgreSQL (Neon) |
-| ORM | Drizzle ORM |
-| State | Zustand |
-| Collaboration | Liveblocks |
-| Drag & Drop | DnD Kit |
+| Notes | Capture a project brief and break it into action items. |
+| Tasks | Move a card through the Kanban board as work progresses. |
+| Calendar | Review the schedule alongside the task list. |
+| Whiteboard | Sketch a workflow and test collaboration with a second account. |
 
----
+AI and collaboration features depend on external services. Configure each integration before testing it.
 
-## 🚀 Getting Started
+## Run locally
+
+Use Node.js 22, npm, a Clerk development application and an isolated Neon PostgreSQL database.
 
 ```bash
-git clone <repository-url>
-cd antigravity
+git clone https://github.com/AshutoshBunkar/ProductiveAI-saas-app.git
+cd ProductiveAI-saas-app
 npm install
+```
+
+### Configure services
+
+Create an untracked `.env` in the project root. Both Next.js and the [Drizzle CLI configuration](drizzle.config.ts) need access to the database URL.
+
+```dotenv
+DATABASE_URL=your_neon_development_connection_string
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+CLERK_SECRET_KEY=your_clerk_secret_key
+LIVEBLOCKS_SECRET_KEY=your_liveblocks_secret_key
+```
+
+The [Liveblocks authorization route](app/api/liveblocks-auth/route.ts) uses the last key. Only the Clerk publishable key belongs in the browser.
+
+### Prepare the database
+
+Check that `DATABASE_URL` points to an empty development database. Review any schema changes before accepting them.
+
+```bash
+npm run db:push
 npm run dev
 ```
 
-Open **http://localhost:3000** in your browser.
+Visit [localhost on port 3000](http://localhost:3000). Sign in and allow the app to sync your user record. Create a test page, reload and confirm it appears in the same workspace.
 
----
+## Code guide
 
-## 🧠 Recent Focus
+| Entry point | Responsibility |
+| --- | --- |
+| [Root layout](app/layout.tsx) | Provides Clerk authentication to the Next.js 16 App Router. |
+| [Dashboard](app/page.tsx) | Checks the session, looks up the user and loads workspace data. |
+| [Database client](db/index.ts) | Connects Drizzle ORM to Neon over HTTP. |
+| [Schema exports](db/schema/index.ts) | Collects table definitions used by the app and Drizzle Kit. |
 
-The most recent commits point to three clear areas of progress:
+## Useful commands
 
-- **Workspace improvements** for a smoother app flow
-- **Sidebar refinements** for cleaner navigation
-- **AI upgrades** to make assistant behavior more useful and consistent
+| Command | Purpose |
+| --- | --- |
+| `npm run db:generate` | Generate migrations from schema changes. |
+| `npm run db:studio` | Inspect the configured database locally. |
+| `npm run build` | Build the Next.js application. |
+| `npm start` | Serve the production build locally. |
 
----
+## Roadmap
 
-## 🔍 Problem Index
+Planned work includes richer AI-assisted task creation, shared workspace controls, comments, mentions, focus sessions and reminders.
 
-A useful addition for this repo is a topic-wise problem tracker for the coding side of the project.
+## Contributing
 
-Suggested structure:
+Open a pull request describing the workflow you changed, how you tested it and any schema or configuration changes. Keep credentials out of commits and screenshots.
 
-- Arrays / Strings
-- Linked List
-- Stack / Queue
-- Trees / BST
-- Graphs
-- Dynamic Programming
-- Greedy
-- Backtracking
-- Sliding Window
-- Binary Search
-
-This makes revision easier and helps turn the repo into a stronger interview-prep log, not just a dump of solutions.
-
----
-
-## 🎯 Project Status
-
-> **Current Stage:** Active Development 🚧
-
-The project is actively evolving with new features, UI improvements, backend enhancements, and AI capabilities being added incrementally.
-
----
-
-## 🗺️ Roadmap
-
-### Phase 1 — Core Workspace
-
-- ✅ Authentication
-- ✅ Dashboard
-- ✅ Sidebar
-- ✅ Calendar
-- ✅ Kanban Board
-- ✅ Rich Notes
-- ✅ Whiteboard
-
-### Phase 2 — AI Workspace
-
-- 🔄 AI Assistant
-- 🔄 AI Template Builder
-- 🔄 AI Task Automation
-- 🔄 Context-Aware AI Actions
-
-### Phase 3 — Collaboration
-
-- 🔄 Live Collaboration
-- 🔄 Shared Workspaces
-- 🔄 Comments & Mentions
-- 🔄 Presence Indicators
-
-### Phase 4 — Productivity
-
-- 🔄 Notifications
-- 🔄 Focus Mode
-- 🔄 Analytics Dashboard
-- 🔄 Smart Reminders
-
----
-
-## 🏛️ Architecture Philosophy
-
-Antigravity follows a modular, feature-oriented architecture. Every productivity module is designed as an independent component while sharing common authentication, state management, and database layers. This makes the platform scalable, maintainable, and easier to extend with new capabilities.
-
----
-
-## 🤖 AI Integrations
-
-Artificial Intelligence is a core part of the platform.
-
-Current and planned capabilities include:
-
-- AI Chat Assistant
-- AI Template Generation
-- AI Task Creation
-- AI Summaries
-- AI Workspace Automation
-- Voice Interaction
-- Smart Search
-- Meeting Notes
-- Personalized Productivity Suggestions
-
----
-
-## 📚 What I Learned
-
-This project has helped strengthen practical experience with:
-
-- Next.js App Router
-- TypeScript
-- Drizzle ORM
-- PostgreSQL
-- Authentication
-- Real-time Collaboration
-- State Management
-- Component-based Architecture
-- AI Integration
-- Modern UI/UX Design
-
----
-
-## 🚀 Future Improvements
-
-- 📱 Mobile App
-- 💻 Desktop App
-- 🌐 Offline Mode
-- 🔒 End-to-End Encryption
-- 🧩 Plugin System
-- 🔌 Public API
-- ⚙️ AI Workflow Builder
-- 📊 Custom Dashboards
-- 👥 Team Workspaces
-- 🔗 GitHub, Google Workspace & Slack Integrations
-
----
-
-## 📂 Project Structure
-
-```text
-app/
-components/
-features/
-hooks/
-lib/
-actions/
-drizzle/
-public/
-types/
-styles/
-```
-
-The project follows a feature-oriented architecture to keep code modular, reusable, and maintainable.
-
----
-
-## 🤝 Contributing
-
-Contributions, ideas, feature requests, and constructive feedback are welcome.
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Commit your changes.
-4. Open a Pull Request.
-
----
-
-## 💡 Vision
-
-The goal of Antigravity is to eliminate the need to juggle multiple productivity tools.
-
-By combining notes, tasks, whiteboards, calendars, collaboration, and AI into one intelligent workspace, Antigravity aims to provide a faster, more connected, and more productive workflow.
-
----
-
-## 📄 License
+## License
 
 MIT License
