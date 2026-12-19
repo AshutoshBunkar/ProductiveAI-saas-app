@@ -1,5 +1,6 @@
 "use client";
 
+import { onCalendar } from "@/features/tasks/taskRules";
 import { useCallback, useState } from "react";
 import { useCalendarStore } from "../store/calendarStore";
 import { taskService } from "../services/taskService";
@@ -46,27 +47,6 @@ export function useTaskActions() {
       setIsSaving(true);
       setError(null);
 
-      const tempId = `temp-${Date.now()}`;
-      const optimistic: Task = {
-        id: tempId,
-        userId: "local",
-        title: formValues.title,
-        description: formValues.description || undefined,
-        categorySlug: formValues.categorySlug,
-        priority: formValues.priority,
-        color: formValues.color || undefined,
-        status: formValues.status,
-        scheduledDate: formValues.scheduledDate || undefined,
-        reminderDate: formValues.reminderDate || undefined,
-        reminderTime: formValues.reminderTime || undefined,
-        dueDate: formValues.dueDate || undefined,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      // Add to store immediately (optimistic)
-      addTask(optimistic);
-
       try {
         const payload: CreateTaskPayload = {
           title: formValues.title,
@@ -82,63 +62,48 @@ export function useTaskActions() {
         };
 
         const created = await taskService.create(payload);
-        // Replace temp with real server task (persisted in DB)
-        removeTask(tempId);
         addTask(created);
         return created;
       } catch {
-        removeTask(tempId);
         setError("Task could not be saved. Please try again.");
         return null;
       } finally {
         setIsSaving(false);
       }
     },
-    [addTask, removeTask, setError]
+    [addTask, setError]
   );
 
   // ── Edit task ──────────────────────────────────────────────────────────────
 
   const editTask = useCallback(
     async (id: string, formValues: TaskFormValues): Promise<boolean> => {
+      if (!tasks.some(t => t.id === id)) return false;
       setIsSaving(true);
       setError(null);
-
-      const original = tasks.find((t) => t.id === id);
-      if (!original) return false;
-
       const patch: UpdateTaskPayload = {
-        title: formValues.title,
-        description: formValues.description || undefined,
-        categorySlug: formValues.categorySlug,
-        priority: formValues.priority,
-        color: formValues.color || undefined,
-        status: formValues.status,
-        scheduledDate: formValues.scheduledDate || undefined,
-        reminderDate: formValues.reminderDate || undefined,
-        reminderTime: formValues.reminderTime || undefined,
-        dueDate: formValues.dueDate || undefined,
+        ...formValues,
+        description: formValues.description || null,
+        scheduledDate: formValues.scheduledDate || null,
+        reminderDate: formValues.reminderDate || null,
+        reminderTime: formValues.reminderTime || null,
+        dueDate: formValues.dueDate || null,
       };
 
-      // Optimistic update
-      updateTask(id, patch);
-
       try {
-        // Don't try to PUT temp tasks (they haven't been persisted yet)
-        if (!id.startsWith("temp-")) {
-          await taskService.update(id, patch);
-        }
+        const saved = await taskService.update(id, patch);
+        if (!onCalendar(saved)) removeTask(id);
+        else updateTask(id, { ...saved, description: saved.description, dueDate: saved.dueDate,
+          scheduledDate: saved.scheduledDate, reminderDate: saved.reminderDate, reminderTime: saved.reminderTime });
         return true;
       } catch {
-        // Revert on API failure
-        updateTask(id, original);
         setError("Failed to save changes. Please try again.");
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [tasks, updateTask, setError]
+    [tasks, updateTask, removeTask, setError]
   );
 
   // ── Delete task ────────────────────────────────────────────────────────────
@@ -152,9 +117,7 @@ export function useTaskActions() {
       removeTask(id);
 
       try {
-        if (!id.startsWith("temp-")) {
-          await taskService.remove(id);
-        }
+        await taskService.remove(id);
         return true;
       } catch {
         // Revert on failure
@@ -176,12 +139,10 @@ export function useTaskActions() {
       scheduleTask(id, date);
 
       try {
-        if (!id.startsWith("temp-")) {
-          await taskService.schedule(id, date);
-        }
+        await taskService.schedule(id, date);
         return true;
       } catch {
-        updateTask(id, original);
+        updateTask(id, { ...original, scheduledDate: original.scheduledDate });
         setError("Failed to schedule task. Please try again.");
         return false;
       }
@@ -196,15 +157,22 @@ export function useTaskActions() {
       const original = tasks.find((t) => t.id === id);
       if (!original) return false;
 
+      if (original.status === "completed") {
+        setError("Reopen the completed task before moving it to drafts.");
+        return false;
+      }
+      if (original.dueDate) {
+        setError("Clear the due date before moving this task to drafts.");
+        return false;
+      }
       unscheduleTask(id);
 
       try {
-        if (!id.startsWith("temp-")) {
-          await taskService.unschedule(id);
-        }
+        const saved = await taskService.unschedule(id);
+        updateTask(id, { ...saved, scheduledDate: undefined });
         return true;
       } catch {
-        updateTask(id, original);
+        updateTask(id, { ...original, scheduledDate: original.scheduledDate });
         setError("Failed to unschedule task. Please try again.");
         return false;
       }
@@ -232,31 +200,16 @@ export function useTaskActions() {
         dueDate: original.dueDate,
       };
 
-      // Optimistic copy
-      const tempId = `temp-${Date.now()}`;
-      const optimistic: Task = {
-        ...original,
-        id: tempId,
-        title: payload.title!,
-        status: "draft",
-        scheduledDate: undefined,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      addTask(optimistic);
-
       try {
         const created = await taskService.create(payload);
-        removeTask(tempId);
         addTask(created);
         return created;
       } catch {
-        removeTask(tempId);
         setError("Task could not be saved. Please try again.");
         return null;
       }
     },
-    [tasks, addTask, removeTask, setError]
+    [tasks, addTask, setError]
   );
 
   return {

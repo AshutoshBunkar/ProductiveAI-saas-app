@@ -39,12 +39,12 @@ export const TaskCard = memo(function TaskCard({
   const dragData: DragData = {
     type: "task",
     task,
-    origin: task.status === "draft" ? "draft-panel" : "calendar",
+    origin: !task.scheduledDate && !task.dueDate ? "draft-panel" : "calendar",
   };
 
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
-      id: `task-${task.id}`,
+      id: `task-${isDragOverlay ? "overlay" : variant}-${task.id}`,
       data: dragData,
       disabled: isDragOverlay,
     });
@@ -66,7 +66,7 @@ export const TaskCard = memo(function TaskCard({
         {...attributes}
         {...listeners}
         className={[
-          "group relative flex h-6 cursor-grab items-center gap-1.5 rounded px-1.5 text-xs font-medium select-none",
+          "group relative flex h-6 shrink-0 cursor-grab items-center gap-1.5 rounded px-1.5 text-xs font-medium select-none",
           "border-l-2 transition-all duration-150",
           category.bgClass,
           category.textClass,
@@ -85,7 +85,7 @@ export const TaskCard = memo(function TaskCard({
           className={["h-1.5 w-1.5 shrink-0 rounded-full", category.dotClass].join(" ")}
         />
         {/* Title */}
-        <span className="min-w-0 flex-1 truncate">{task.title}</span>
+        <span className="min-w-0 flex-1 truncate">{task.status === "completed" && "✓ "}{task.title}</span>
         {/* Reminder icon */}
         {task.reminderDate && (
           <Bell className="h-3 w-3 shrink-0 opacity-60" />
@@ -111,7 +111,7 @@ export const TaskCard = memo(function TaskCard({
             <ActionButton
               icon={Trash2}
               label="Delete"
-              onClick={() => onDelete?.(task.id)}
+              onClick={() => { if (!task.columnId || confirm("Delete this task from both Calendar and Kanban?")) onDelete?.(task.id); }}
               danger
             />
           </div>
@@ -146,7 +146,7 @@ export const TaskCard = memo(function TaskCard({
       {/* Header row */}
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 flex-1 text-sm font-semibold leading-snug line-clamp-2">
-          {task.title}
+          {task.status === "completed" && "✓ "}{task.title}
         </p>
         <span
           className={[
@@ -218,7 +218,7 @@ export const TaskCard = memo(function TaskCard({
           <ActionButton
             icon={Trash2}
             label="Delete"
-            onClick={() => onDelete?.(task.id)}
+            onClick={() => { if (!task.columnId || confirm("Delete this task from both Calendar and Kanban?")) onDelete?.(task.id); }}
             danger
           />
         </div>

@@ -74,7 +74,7 @@ export function TaskDialog({
         categorySlug: task.categorySlug,
         priority: task.priority,
         color: task.color ?? "default",
-        status: task.status === "scheduled" ? "scheduled" : "draft",
+        status: task.status,
         scheduledDate: task.scheduledDate ?? "",
         reminderDate: task.reminderDate ?? "",
         reminderTime: task.reminderTime ?? "",
@@ -292,7 +292,10 @@ export function TaskDialog({
               />
             </div>
 
-            {/* Draft / Scheduled toggle */}
+            {/* Workflow status stays with the board when scheduling. */}
+            {watchedStatus === "in_progress" || watchedStatus === "completed" || watchedStatus === "cancelled" ? (
+              <p className="text-sm capitalize">Status · {watchedStatus.replace("_", " ")}</p>
+            ) : (
             <div>
               <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Status
@@ -307,7 +310,7 @@ export function TaskDialog({
                         key={s}
                         type="button"
                         aria-pressed={field.value === s}
-                        onClick={() => field.onChange(s)}
+                        onClick={() => { field.onChange(s); if (s === "draft") setValue("scheduledDate", ""); }}
                         className={[
                           "flex-1 py-2 text-xs font-semibold capitalize transition",
                           field.value === s
@@ -315,7 +318,7 @@ export function TaskDialog({
                             : "text-muted-foreground hover:bg-secondary",
                         ].join(" ")}
                       >
-                        {s}
+                        {s === "draft" ? "Unscheduled" : s}
                       </button>
                     ))}
                   </div>
@@ -323,6 +326,8 @@ export function TaskDialog({
               />
             </div>
 
+            )}
+            <p className="text-xs text-muted-foreground">The scheduled date sets the calendar day. Without it, the due date is shown.</p>
             {/* Date fields grid */}
             <div className="grid gap-3 sm:grid-cols-2">
               {/* Scheduled date */}
@@ -330,7 +335,12 @@ export function TaskDialog({
                 id="task-scheduled-date"
                 label="Scheduled Date"
                 icon={Calendar}
-                {...register("scheduledDate")}
+                {...register("scheduledDate", {
+                  onChange: event => {
+                    if (watchedStatus === "scheduled" || watchedStatus === "draft")
+                      setValue("status", event.target.value ? "scheduled" : "draft");
+                  },
+                })}
                 error={errors.scheduledDate?.message}
                 required={watchedStatus === "scheduled"}
               />

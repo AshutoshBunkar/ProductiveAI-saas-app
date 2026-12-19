@@ -24,7 +24,9 @@ local.exec(`
   CREATE TABLE board_columns(id, board_id, name, position, created_at);
   CREATE TABLE conversations(id, user_id, workspace_id);
   INSERT INTO conversations VALUES (1,1,20),(2,2,10);
-  CREATE TABLE tasks(id, user_id, workspace_id, column_id);
+  CREATE TABLE tasks(id, user_id, workspace_id, column_id, title, description, priority, status DEFAULT 'draft',
+    color, due_date, category_slug, scheduled_date, reminder_date, reminder_time, position DEFAULT 0,
+    calendar_sync DEFAULT 0, linked_note_id, created_at DEFAULT CURRENT_TIMESTAMP, updated_at DEFAULT CURRENT_TIMESTAMP);
   INSERT INTO users VALUES (1,'owner','A','a',NULL),(2,'editor','B','b',NULL),
     (3,'viewer','C','c',NULL),(4,'outsider','D','d',NULL),(5,'removed','E','e',NULL);
   INSERT INTO user_settings VALUES (1,10),(2,10),(3,10),(4,10),(5,10);
@@ -32,12 +34,18 @@ local.exec(`
   INSERT INTO boards VALUES (1,1,10),(2,1,20),(3,1,NULL),(4,5,NULL);
   INSERT INTO board_members VALUES (1,2,'editor'),(1,3,'viewer'),(1,5,'editor');
   INSERT INTO board_columns(id, board_id) VALUES (11,1),(12,2);
-  INSERT INTO tasks VALUES (100,3,10,11),(101,3,10,NULL),(102,3,20,NULL),(103,1,10,11);
+  INSERT INTO tasks(id,user_id,workspace_id,column_id) VALUES (100,3,10,11),(101,3,10,NULL),(102,3,20,NULL),(103,1,10,11);
 `);
 const db = drizzle(async (sql, params) => {
   const stmt = local.prepare(sql.replace(/\$\d+/g, "?"));
   stmt.setReturnArrays(true);
-  return { rows: stmt.all(...params) };
+  // PostgreSQL returns timestamp-without-time-zone values without the ISO Z suffix.
+  const values = params.map(value => {
+    if (typeof value === "boolean") return Number(value);
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T.*Z$/.test(value)) return value.slice(0, -1);
+    return value;
+  });
+  return { rows: stmt.all(...values) };
 }, { schema });
 
 function load(file, mocks) {
@@ -140,4 +148,116 @@ test("a column reorder with mixed board access is rejected before any updates", 
   const response = await route.PUT({ json: async () => ({ columns: [{ id: 11, position: 1 }, { id: 12, position: 0 }] }) });
   assert.equal(response.status, 403);
   assert.equal(local.prepare("select count(position) as changed from board_columns").get().changed, 0);
+});
+
+const rules = require("../features/tasks/taskRules.ts");
+const validators = require("../features/tasks/validators/index.ts");
+function taskRoute(path, name = "owner") {
+  return load("../app/api/" + path + "/route.ts", {
+    ...mocks, "@/features/tasks/taskRules": rules, "@/features/tasks/validators": validators,
+    "@/db/access": { ...access, currentActor: () => access.actorFor(name) },
+    "@clerk/nextjs/server": { auth: async () => ({ userId: name }) },
+  });
+}
+
+test("drop persists sibling order, status and dates, including after reload", async () => {
+  local.exec("savepoint moves");
+  try {
+    local.exec(`
+      UPDATE board_columns SET name = 'Todo' WHERE id = 11;
+      INSERT INTO board_columns(id,board_id,name) VALUES (13,1,'Done');
+      UPDATE tasks SET scheduled_date = '2027-01-05', due_date = '2027-01-10' WHERE id = 103;
+    `);
+    const move = (column, position, name) => taskRoute("tasks/board-tasks/move", name).PUT({
+      json: async () => ({ taskId: 103, targetColumnId: column, newPosition: position }),
+    });
+    assert.equal((await move(13, 0, "viewer")).status, 403);
+    assert.equal((await move(12, 0)).status, 403);
+    assert.equal((await move(11, 0)).status, 200);
+    const order = () => local.prepare("select id from tasks where column_id=11 order by position, id").all().map(row => row.id);
+    assert.deepEqual(order(), [103, 100]);
+    assert.equal((await move(13, 0, "editor")).status, 200);
+    assert.deepEqual(order(), [100]);
+    const row = local.prepare("select * from tasks where id=103").get();
+    assert.equal(row.status, "completed");
+    assert.equal(row.scheduled_date, "2027-01-05");
+    assert.equal(row.due_date, "2027-01-10");
+    assert.equal((await move(11, 1)).status, 200);
+    assert.deepEqual(order(), [100,103]);
+    assert.equal(local.prepare("select status from tasks where id=103").get().status, "scheduled");
+  } finally {
+    local.exec("rollback to moves; release moves");
+  }
+});
+
+test("calendar rescheduling and explicit clears update one row without reopening a completed task", async () => {
+  local.exec("savepoint dates");
+  try {
+    local.exec("update tasks set status='completed', due_date='2027-01-10', reminder_date='2027-01-08', reminder_time='13:00' where id=103");
+    const route = taskRoute("calendar/tasks/[id]");
+    const update = patch => route.PUT({ json: async () => patch }, { params: Promise.resolve({ id: "103" }) });
+    assert.equal((await update({ scheduledDate: "2027-02-29" })).status, 400);
+    assert.equal((await update({ scheduledDate: "2027-01-07", status: "scheduled" })).status, 200);
+    const result = await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks"));
+    const list = await result.json();
+    assert.deepEqual(list.map(task => task.id), ["103"]);
+    assert.equal(list[0].status, "completed");
+    assert.equal(rules.calendarDate(list[0]), "2027-01-07");
+    assert.equal((await update({ scheduledDate: null, reminderDate: null, reminderTime: null })).status, 200);
+    const row = local.prepare("select * from tasks where id=103").get();
+    assert.equal(row.scheduled_date, null);
+    assert.equal(row.reminder_time, null);
+    assert.equal(row.reminder_date, null);
+    assert.equal(row.due_date, "2027-01-10");
+    assert.equal(row.column_id, 11);
+    assert.equal(row.status, "completed");
+  } finally {
+    local.exec("rollback to dates; release dates");
+  }
+});
+
+test("calendar selection uses one day, respects sync, and leaves custom column status intact", () => {
+  const task = { columnId: 11, status: "in_progress" };
+  assert.equal(rules.onCalendar(task), false);
+  assert.equal(rules.onCalendar({ ...task, calendarSync: true }), true);
+  assert.equal(rules.onCalendar({ ...task, dueDate: "2027-01-01" }), true);
+  assert.equal(rules.onCalendar({ ...task, calendarSync: true, status: "cancelled" }), false);
+  assert.equal(rules.columnStatus("Review", task.status), "in_progress");
+  assert.equal(rules.schedulingStatus(task.status, null), "in_progress");
+  assert.equal(validators.createTaskSchema.parse({ title: "Task", dueDate: "" }).dueDate, null);
+});
+
+test("calendar grid, drafts and upcoming lists agree on scheduling and completion", () => {
+  const store = load("../features/calendar/store/calendarStore.ts", {
+    "@/features/tasks/taskRules": rules,
+    "../utils/dateHelpers": require("../features/calendar/utils/dateHelpers.ts"),
+  });
+  const { getTodayString, getTomorrowString } = require("../features/calendar/utils/dateHelpers.ts");
+  const today = getTodayString();
+  const tomorrow = getTomorrowString();
+  const rows = [
+    { id: "1", columnId: 11, status: "draft" },
+    { id: "2", columnId: 11, status: "draft", calendarSync: true },
+    { id: "3", columnId: 11, status: "in_progress", dueDate: tomorrow, scheduledDate: today },
+    { id: "4", columnId: 11, status: "completed", dueDate: today },
+    { id: "5", status: "draft", dueDate: tomorrow },
+    { id: "6", status: "cancelled", scheduledDate: today },
+  ];
+  const keys = list => list.map(row => row.id);
+  assert.deepEqual(keys(store.selectTasksForDate(rows, today)), ["3", "4"]);
+  assert.deepEqual(keys(store.selectTasksForDate(rows, tomorrow)), ["5"]);
+  assert.deepEqual(keys(store.selectDraftTasks(rows)), ["2"]);
+  assert.deepEqual(keys(store.selectUpcomingGroups(rows).today), ["3"]);
+});
+
+test("board insights use workflow status regardless of column order", () => {
+  const { computeBoardStats } = require("../features/tasks/utils/index.ts");
+  const columns = [{ id: 1, position: 1 }, { id: 2, position: 0 }];
+  const dueDate = "2000-01-01";
+  const rows = {
+    1: [{ status: "in_progress", dueDate }, { status: "draft" }],
+    2: [{ status: "completed", dueDate }],
+  };
+  assert.deepEqual(computeBoardStats(columns, rows),
+    { total: 3, completed: 1, inProgress: 1, overdue: 1, completionPct: 33 });
 });

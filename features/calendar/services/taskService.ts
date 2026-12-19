@@ -62,14 +62,14 @@ export const taskService = {
 
   /** Schedule a draft task (moves to scheduled status) */
   async schedule(id: string, date: string): Promise<Task> {
-    return taskService.update(id, { status: "scheduled", scheduledDate: date });
+    return taskService.update(id, { scheduledDate: date });
   },
 
   /** Unschedule a task (moves back to draft) */
   async unschedule(id: string): Promise<Task> {
     return taskService.update(id, {
-      status: "draft",
-      scheduledDate: undefined,
+      scheduledDate: null,
+      calendarSync: true,
     });
   },
 };

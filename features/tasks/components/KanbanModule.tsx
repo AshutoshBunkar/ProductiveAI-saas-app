@@ -10,6 +10,7 @@ import CollaborationProvider from "../../collaboration/providers/CollaborationPr
 import { getRoomId } from "../../collaboration/utils/roomId";
 
 export default function KanbanModule() {
+  const error = useBoardStore(s => s.error);
   const loadBoards = useBoardStore((s) => s.loadBoards);
   const loadLabels = useBoardStore((s) => s.loadLabels);
   const isLoadingBoards = useBoardStore((s) => s.isLoadingBoards);
@@ -19,6 +20,14 @@ export default function KanbanModule() {
   useEffect(() => {
     loadBoards();
     loadLabels();
+    const refresh = () => {
+      const state = useBoardStore.getState();
+      if (state.activeBoardId && !state.isMoving && !document.querySelector('[role="dialog"]')) {
+        state.loadBoardDetail(state.activeBoardId);
+      }
+    };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
   }, [loadBoards, loadLabels]);
 
   if (isLoadingBoards) {
@@ -45,6 +54,7 @@ export default function KanbanModule() {
         {/* Main board area */}
         <div className="flex flex-1 min-w-0 flex-col">
           <BoardHeader />
+          {error && <p role="alert" className="bg-red-50 px-5 py-2 text-sm text-red-700">{error}</p>}
           <div className="flex flex-1 min-h-0 overflow-hidden">
             <KanbanBoard />
           </div>

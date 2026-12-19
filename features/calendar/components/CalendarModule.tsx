@@ -56,10 +56,15 @@ export default function CalendarModule() {
   );
 
   // ── Load tasks on mount ─────────────────────────────────────────────────────
+  const { loadTasks } = actions;
   useEffect(() => {
-    actions.loadTasks();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    loadTasks();
+    const refresh = () => {
+      if (!document.querySelector('[role="dialog"]')) loadTasks();
+    };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [loadTasks]);
 
   // ── Dialog handlers ─────────────────────────────────────────────────────────
 

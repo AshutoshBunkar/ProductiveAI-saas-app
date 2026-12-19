@@ -49,7 +49,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
   const [showDetail, setShowDetail] = useState(false);
 
   const priorityCfg = PRIORITY_CONFIG[task.priority];
-  const dueDateStatus = getDueDateStatus(task.dueDate ?? null);
+  const dueDateStatus = task.status === "completed" || task.status === "cancelled" ? "none" : getDueDateStatus(task.dueDate ?? null);
   const dueDateColor = getDueDateColorClass(dueDateStatus);
   const formattedDate = formatDueDate(task.dueDate ?? null);
   const commentCount = useCommentCount(task.id);
@@ -61,7 +61,11 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
 
   const handleDuplicate = async () => {
     setMenuOpen(false);
-    await duplicateTask(task);
+    try {
+      await duplicateTask(task);
+    } catch {
+      useBoardStore.setState({ error: "Could not duplicate the task. Check your labels and permissions." });
+    }
   };
 
   return (
@@ -78,7 +82,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           className="absolute inset-y-0 left-0 w-[3px] rounded-l-xl"
           style={{
             backgroundColor:
-              task.priority === "high"
+              task.priority === "high" || task.priority === "urgent"
                 ? "#ef4444"
                 : task.priority === "medium"
                 ? "#3b82f6"
@@ -206,6 +210,9 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
             {priorityCfg.label}
           </span>
 
+          {task.scheduledDate && (
+            <span className="text-xs text-slate-600">Scheduled {formatDueDate(task.scheduledDate)}</span>
+          )}
           {/* Due date */}
           {task.dueDate && (
             <span
@@ -215,7 +222,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
               ].join(" ")}
             >
               <Calendar className="h-3 w-3" aria-hidden="true" />
-              {formattedDate}
+              Due {formattedDate}
             </span>
           )}
 
@@ -232,7 +239,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
 
           {/* Integration icons */}
           <div className="flex items-center gap-1.5">
-            {task.calendarSync && (
+            {(task.calendarSync || task.dueDate || task.scheduledDate) && (
               <span
                 title="Synced to calendar"
                 className="grid h-5 w-5 place-items-center rounded-md bg-amber-50 text-amber-600"

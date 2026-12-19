@@ -1,3 +1,4 @@
+import { calendarDate, onCalendar, schedulingStatus } from "@/features/tasks/taskRules";
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
 import type { Task, CalendarView, TaskFilter } from "../types/task";
@@ -52,43 +53,41 @@ interface CalendarActions {
 
 export function selectTasksForDate(tasks: Task[], date: string): Task[] {
   return tasks.filter(
-    (t) => t.scheduledDate === date && t.status !== "cancelled"
+    (t) => onCalendar(t) && calendarDate(t) === date
   );
 }
 
 export function selectDraftTasks(tasks: Task[]): Task[] {
-  return tasks.filter((t) => t.status === "draft");
+  return tasks.filter(t => onCalendar(t) && !calendarDate(t) && t.status !== "completed");
 }
 
 export function selectScheduledTasks(tasks: Task[]): Task[] {
   return tasks.filter(
-    (t) => t.status === "scheduled" && t.scheduledDate != null
+    (t) => onCalendar(t) && !!calendarDate(t)
   );
 }
 
 export function selectUpcomingGroups(tasks: Task[]) {
-  const scheduled = tasks.filter(
-    (t) => t.status === "scheduled" && t.scheduledDate
-  );
+  const scheduled = selectScheduledTasks(tasks).filter(t => t.status !== "completed");
   const today = getTodayString();
   const tomorrow = getTomorrowString();
 
   return {
     today: scheduled
-      .filter((t) => t.scheduledDate === today)
+      .filter((t) => calendarDate(t) === today)
       .sort((a, b) => a.title.localeCompare(b.title)),
     tomorrow: scheduled
-      .filter((t) => t.scheduledDate === tomorrow)
+      .filter((t) => calendarDate(t) === tomorrow)
       .sort((a, b) => a.title.localeCompare(b.title)),
     thisWeek: scheduled
       .filter(
         (t) =>
-          t.scheduledDate !== today &&
-          t.scheduledDate !== tomorrow &&
-          isTaskThisWeek(t.scheduledDate!)
+          calendarDate(t) !== today &&
+          calendarDate(t) !== tomorrow &&
+          calendarDate(t)! > tomorrow && isTaskThisWeek(calendarDate(t)!)
       )
       .sort((a, b) =>
-        (a.scheduledDate ?? "").localeCompare(b.scheduledDate ?? "")
+        calendarDate(a)!.localeCompare(calendarDate(b)!)
       ),
   };
 }
@@ -181,6 +180,7 @@ export const useCalendarStore = create<CalendarStore>()(
           const { view, currentDate } = get();
           if (view === "month") {
             const d = new Date(currentDate);
+            d.setDate(1);
             d.setMonth(d.getMonth() - 1);
             set({ currentDate: d }, false, "goToPrevious");
           } else {
@@ -194,6 +194,7 @@ export const useCalendarStore = create<CalendarStore>()(
           const { view, currentDate } = get();
           if (view === "month") {
             const d = new Date(currentDate);
+            d.setDate(1);
             d.setMonth(d.getMonth() + 1);
             set({ currentDate: d }, false, "goToNext");
           } else {
@@ -215,7 +216,7 @@ export const useCalendarStore = create<CalendarStore>()(
 
         addTask: (task) =>
           set(
-            (state) => ({ tasks: [task, ...state.tasks] }),
+            (state) => ({ tasks: [task, ...state.tasks.filter(t => t.id !== task.id)] }),
             false,
             "addTask"
           ),
@@ -247,7 +248,7 @@ export const useCalendarStore = create<CalendarStore>()(
                 t.id === id
                   ? {
                       ...t,
-                      status: "scheduled" as const,
+                      status: schedulingStatus(t.status, date),
                       scheduledDate: date,
                       updatedAt: new Date().toISOString(),
                     }
@@ -265,7 +266,7 @@ export const useCalendarStore = create<CalendarStore>()(
                 t.id === id
                   ? {
                       ...t,
-                      status: "draft" as const,
+                      status: schedulingStatus(t.status),
                       scheduledDate: undefined,
                       updatedAt: new Date().toISOString(),
                     }

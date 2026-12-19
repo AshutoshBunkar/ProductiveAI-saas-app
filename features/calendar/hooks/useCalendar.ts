@@ -55,7 +55,7 @@ export function useCalendar() {
   const handleMonthSelect = useCallback(
     (m: number) => {
       const d = new Date(currentDate);
-      d.setMonth(m);
+      d.setMonth(m, 1);
       setCurrentDate(d);
     },
     [currentDate, setCurrentDate]

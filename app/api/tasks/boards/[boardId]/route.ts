@@ -26,7 +26,7 @@ export async function GET(
         with: {
           tasks: {
             where: inWorkspace(tasks.workspaceId, actor),
-            orderBy: (t, { asc }) => [asc(t.position)],
+            orderBy: (t, { asc }) => [asc(t.position), asc(t.id)],
             with: {
               taskLabels: {
                 with: { label: true },

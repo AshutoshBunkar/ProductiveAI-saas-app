@@ -7,10 +7,10 @@ export const taskSchema = z
     title: z
       .string()
       .min(1, "Title is required")
-      .max(100, "Title must be 100 characters or less"),
+      .max(200, "Title must be 200 characters or less"),
     description: z
       .string()
-      .max(500, "Description must be 500 characters or less")
+      .max(2000, "Description must be 2000 characters or less")
       .optional()
       .or(z.literal("")),
     categorySlug: z.string().min(1, "Please select a category"),
@@ -18,7 +18,7 @@ export const taskSchema = z
       message: "Please select a priority",
     }),
     color: z.string().optional(),
-    status: z.enum(["draft", "scheduled"]),
+    status: z.enum(["draft", "scheduled", "in_progress", "completed", "cancelled"]),
     scheduledDate: z.string().optional().or(z.literal("")),
     reminderDate: z.string().optional().or(z.literal("")),
     reminderTime: z

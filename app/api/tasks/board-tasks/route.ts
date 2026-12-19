@@ -1,6 +1,7 @@
+import { columnStatus } from "@/features/tasks/taskRules";
 import { currentActor, editableColumns, validLinks } from "@/db/access";
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
 import { db, boardColumns, tasks, taskLabels } from "@/db";
 import { createTaskSchema } from "@/features/tasks/validators";
 
@@ -17,15 +18,17 @@ export async function POST(req: NextRequest) {
   }
 
   const { columnId } = parsed.data;
-  if (!columnId || !await db.query.boardColumns.findFirst({
+  const column = columnId && await db.query.boardColumns.findFirst({
     where: and(eq(boardColumns.id, columnId), editableColumns(actor)),
-  }) || !await validLinks(actor, parsed.data)) return NextResponse.json({ error: "Access denied" }, { status: 403 });
-  const position = await db.$count(tasks, eq(tasks.columnId, columnId));
+  });
+  if (!column || !await validLinks(actor, parsed.data)) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  const [last] = await db.select({ position: max(tasks.position) }).from(tasks).where(eq(tasks.columnId, column.id));
+  const position = (last.position ?? -1) + 1;
 
   const { labelIds, ...taskData } = parsed.data;
   const [task] = await db
     .insert(tasks)
-    .values({ ...taskData, userId: actor.id, workspaceId: actor.workspaceId, position })
+    .values({ ...taskData, status: columnStatus(column.name, taskData.status, taskData.scheduledDate), userId: actor.id, workspaceId: actor.workspaceId, position })
     .returning();
 
   if (labelIds && labelIds.length > 0) {

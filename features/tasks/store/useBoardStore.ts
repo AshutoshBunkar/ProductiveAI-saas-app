@@ -1,5 +1,6 @@
 "use client";
 
+import { moveRows } from "@/features/tasks/taskRules";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import type {
@@ -48,6 +49,7 @@ interface BoardState {
 
   // UI
   activeBoardId: number | null;
+  isMoving: boolean;
   isLoadingBoards: boolean;
   isLoadingBoard: boolean;
   error: string | null;
@@ -109,6 +111,7 @@ export const useBoardStore = create<BoardState>()(
     tasks: {},
     labels: [],
     activeBoardId: null,
+    isMoving: false,
     isLoadingBoards: false,
     isLoadingBoard: false,
     error: null,
@@ -154,15 +157,19 @@ export const useBoardStore = create<BoardState>()(
           s.isLoadingBoard = false;
         });
       } catch (e) {
-        set((s) => { s.error = String(e); s.isLoadingBoard = false; });
+        set((s) => {
+          s.error = String(e);
+          s.isLoadingBoard = false;
+          delete s.columns[boardId];
+          const board = s.boards.find(item => item.id === boardId);
+          if (board) delete board.role;
+        });
       }
     },
 
     setActiveBoard: async (boardId) => {
       set((s) => { s.activeBoardId = boardId; });
-      if (!get().columns[boardId]) {
-        await get().loadBoardDetail(boardId);
-      }
+      await get().loadBoardDetail(boardId);
     },
 
     createBoard: async (payload) => {
@@ -232,14 +239,14 @@ export const useBoardStore = create<BoardState>()(
 
     reorderColumns: async (boardId, activeId, overId) => {
       const current = get().columns[boardId] ?? [];
-      const reordered = reorderItems(current, activeId, overId);
+      const reordered = reorderItems(current, activeId, overId).map((col, position) => ({ ...col, position }));
       // Optimistic update
       set((s) => { s.columns[boardId] = reordered; });
       try {
         await apiReorderColumns(buildPositionMap(reordered));
       } catch {
         // rollback
-        set((s) => { s.columns[boardId] = current; });
+        set((s) => { s.columns[boardId] = current; s.error = "Column order could not be saved."; });
       }
     },
 
@@ -274,7 +281,7 @@ export const useBoardStore = create<BoardState>()(
       try {
         await apiDeleteTask(taskId);
       } catch {
-        set((s) => { s.tasks[columnId] = prev; });
+        set((s) => { s.tasks[columnId] = prev; s.error = "This task could not be deleted."; });
       }
     },
 
@@ -285,6 +292,7 @@ export const useBoardStore = create<BoardState>()(
         description: task.description ?? undefined,
         priority: task.priority,
         dueDate: task.dueDate,
+        scheduledDate: task.scheduledDate,
         calendarSync: task.calendarSync,
         linkedNoteId: task.linkedNoteId,
         labelIds: task.labels.map((l) => l.id),
@@ -299,40 +307,38 @@ export const useBoardStore = create<BoardState>()(
     },
 
     moveTask: async (taskId, fromColumnId, toColumnId, newPosition) => {
-      const fromTasks = [...(get().tasks[fromColumnId] ?? [])];
-      const toTasks = [...(get().tasks[toColumnId] ?? [])];
-      const task = fromTasks.find((t) => t.id === taskId);
-      if (!task) return;
-
-      // Optimistic
-      set((s) => {
-        s.tasks[fromColumnId] = (s.tasks[fromColumnId] ?? []).filter(
-          (t) => t.id !== taskId
-        );
-        const moved = { ...task, columnId: toColumnId };
-        const dest = [...(s.tasks[toColumnId] ?? [])];
-        dest.splice(newPosition, 0, moved);
-        s.tasks[toColumnId] = dest;
+      const { activeBoardId, tasks, columns } = get();
+      if (!activeBoardId || get().isMoving) return;
+      const target = columns[activeBoardId]?.find(col => col.id === toColumnId);
+      const from = tasks[fromColumnId] ?? [];
+      const to = tasks[toColumnId] ?? [];
+      if (!target || !from.some(row => row.id === taskId)) return;
+      const rows = moveRows(fromColumnId === toColumnId ? from : [...from, ...to], taskId, target, newPosition);
+      set(s => {
+        s.isMoving = true;
+        s.error = null;
+        s.tasks[fromColumnId] = rows.filter(row => row.columnId === fromColumnId);
+        s.tasks[toColumnId] = rows.filter(row => row.columnId === toColumnId);
       });
-
       try {
         await apiMoveTask({ taskId, targetColumnId: toColumnId, newPosition });
       } catch {
-        // rollback
-        set((s) => {
-          s.tasks[fromColumnId] = fromTasks;
-          s.tasks[toColumnId] = toTasks;
+        set(s => {
+          s.tasks[fromColumnId] = from;
+          s.tasks[toColumnId] = to;
+          s.error = "Could not save the move. Please try again.";
         });
+      } finally {
+        set({ isMoving: false });
       }
     },
 
     reorderTasksInColumn: async (columnId, activeId, overId) => {
-      const current = get().tasks[columnId] ?? [];
-      const reordered = reorderItems(current, activeId, overId);
-      set((s) => { s.tasks[columnId] = reordered; });
+      const index = get().tasks[columnId]?.findIndex(row => row.id === overId);
+      if (index >= 0) await get().moveTask(activeId, columnId, columnId, index);
     },
 
-    // ── Labels ───────────────────────────────────────────────────────────────
+    // Labels ───────────────────────────────────────────────────────────────
 
     loadLabels: async () => {
       const labels = await fetchLabels();

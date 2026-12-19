@@ -57,7 +57,7 @@ export default function KanbanColumn({ column, tasks, boardId, totalColumns, isO
     opacity: isColumnDragging ? 0.5 : 1,
   };
 
-  const taskIds = tasks.map((t) => `task-${t.id}`);
+  const taskIds = displayTasks.map((t) => `task-${t.id}`);
 
   return (
     <>

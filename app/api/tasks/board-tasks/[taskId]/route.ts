@@ -1,4 +1,4 @@
-import { currentActor, editableTasks, validLinks, canMove } from "@/db/access";
+import { currentActor, editableTasks, validLinks } from "@/db/access";
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, tasks, taskLabels } from "@/db";
@@ -23,12 +23,12 @@ export async function PATCH(
   }
 
   const target = parsed.data.columnId;
-  if (target === null || (target !== undefined && !await canMove(actor, id, target))) return NextResponse.json({ error: "Access denied" }, { status: 403 });
   const existing = await db.query.tasks.findFirst({ where: and(eq(tasks.id, id), editableTasks(actor)) });
-  if (!existing || !await validLinks(actor, parsed.data)) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  if (!existing || (target !== undefined && target !== existing.columnId) || !await validLinks(actor, parsed.data)) return NextResponse.json({ error: "Access denied" }, { status: 403 });
 
   const { labelIds, ...taskData } = parsed.data;
 
+  delete taskData.columnId;
   if (Object.keys(taskData).length > 0) {
     await db
       .update(tasks)

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo, useMemo } from "react";
+import React, { memo, useMemo, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { Plus } from "lucide-react";
 import type { CalendarDay, Task } from "../types/task";
@@ -46,8 +46,9 @@ export const DayCell = memo(function DayCell({
     [tasks, day.dateString]
   );
 
-  const visibleTasks = dayTasks.slice(0, 3);
-  const overflowCount = dayTasks.length - visibleTasks.length;
+  const [expanded, setExpanded] = useState(false);
+  const visibleTasks = expanded ? dayTasks : dayTasks.slice(0, 3);
+  const overflowCount = dayTasks.length - 3;
 
   return (
     <div
@@ -107,7 +108,7 @@ export const DayCell = memo(function DayCell({
       </div>
 
       {/* Task pills */}
-      <div className="flex flex-col gap-0.5 overflow-hidden">
+      <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
         {visibleTasks.map((task) => (
           <TaskCard
             key={task.id}
@@ -121,9 +122,14 @@ export const DayCell = memo(function DayCell({
 
         {/* Overflow badge */}
         {overflowCount > 0 && (
-          <span className="px-1.5 text-[10px] font-medium text-muted-foreground">
-            +{overflowCount} more
-          </span>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={event => { event.stopPropagation(); setExpanded(value => !value); }}
+            className="shrink-0 px-1.5 text-left text-xs font-medium text-primary hover:underline"
+          >
+            {expanded ? "Show less" : `+${overflowCount} more`}
+          </button>
         )}
       </div>
 

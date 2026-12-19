@@ -9,7 +9,6 @@ import { createTaskSchema } from "../validators";
 import { useBoardStore } from "../store/useBoardStore";
 import { PRIORITY_CONFIG } from "../constants";
 import type { BoardTask, Priority } from "../types";
-import { format } from "date-fns";
 
 // Use the schema's output type (with defaults resolved) for the form
 type TaskFormValues = z.output<typeof createTaskSchema>;
@@ -32,7 +31,7 @@ interface EditProps {
 
 type Props = CreateProps | EditProps;
 
-const PRIORITIES: Priority[] = ["low", "medium", "high"];
+const PRIORITIES: Priority[] = ["low", "medium", "high", "urgent"];
 
 export default function TaskDialog(props: Props) {
   const { mode, isOpen, onClose } = props;
@@ -40,6 +39,7 @@ export default function TaskDialog(props: Props) {
   const createTask = useBoardStore((s) => s.createTask);
   const updateTask = useBoardStore((s) => s.updateTask);
 
+  const [saveError, setSaveError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedLabelIds, setSelectedLabelIds] = useState<number[]>([]);
   const [showLabelPicker, setShowLabelPicker] = useState(false);
@@ -62,7 +62,7 @@ export default function TaskDialog(props: Props) {
       title: task?.title ?? "",
       description: task?.description ?? "",
       priority: task?.priority ?? "medium",
-      dueDate: task?.dueDate ?? format(new Date(), "yyyy-MM-dd"),
+      dueDate: task?.dueDate ?? "",
       calendarSync: task?.calendarSync ?? false,
       labelIds: task?.labels.map((l) => l.id) ?? [],
     },
@@ -75,7 +75,7 @@ export default function TaskDialog(props: Props) {
   }, [task]);
 
   const watchedPriority = watch("priority");
-  const watchCalendarSync = watch("calendarSync");
+  const hasCalendarDay = !!(watch("dueDate") || task?.scheduledDate);
 
   const toggleLabel = (id: number) => {
     setSelectedLabelIds((prev) =>
@@ -85,16 +85,28 @@ export default function TaskDialog(props: Props) {
 
   const onSubmit = async (data: TaskFormValues) => {
     setIsSubmitting(true);
+    setSaveError("");
     try {
-      const payload = { ...data, labelIds: selectedLabelIds };
+      // Send only fields owned by this dialog. Schema defaults must not reset
+      // scheduling, workflow state or the category on an existing task.
+      const payload = {
+        title: data.title, description: data.description || null,
+        priority: data.priority, dueDate: data.dueDate || null, calendarSync: data.calendarSync,
+        labelIds: selectedLabelIds,
+      };
       if (mode === "create") {
-        await createTask(payload);
+        await createTask({ ...payload, columnId });
       } else {
-        await updateTask(task!.id, task!.columnId!, payload);
+        const { labelIds, ...fields } = payload;
+        const previous = task!.labels.map(label => label.id);
+        const changed = previous.length !== labelIds.length || previous.some(id => !labelIds.includes(id));
+        await updateTask(task!.id, task!.columnId!, changed ? payload : fields);
       }
       reset();
       setSelectedLabelIds([]);
       onClose();
+    } catch {
+      setSaveError("Could not save this task. Check your access and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -319,21 +331,14 @@ export default function TaskDialog(props: Props) {
                       </span>
                       <div>
                         <p className="text-sm font-medium text-slate-800">Sync with Calendar</p>
-                        <p className="text-xs text-muted-foreground">Create a linked calendar event</p>
+                        <p className="text-xs text-muted-foreground">{hasCalendarDay ? "Dated tasks appear automatically. Keep in drafts if dates are cleared." : "Show this undated task in Calendar drafts."}</p>
                       </div>
                     </div>
                     <div className="relative">
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={field.value}
-                        onChange={field.onChange}
-                        id="task-calendar-sync"
-                        aria-label="Sync with calendar"
-                      />
                       <button
                         type="button"
                         role="switch"
+                        aria-label="Keep undated tasks in Calendar"
                         aria-checked={field.value}
                         onClick={() => field.onChange(!field.value)}
                         className={[
@@ -371,6 +376,7 @@ export default function TaskDialog(props: Props) {
             </div>
           </div>
 
+          {saveError && <p role="alert" className="px-5 text-sm text-red-600">{saveError}</p>}
           {/* Footer */}
           <div className="flex justify-end gap-3 border-t border-border px-5 py-4">
             <button

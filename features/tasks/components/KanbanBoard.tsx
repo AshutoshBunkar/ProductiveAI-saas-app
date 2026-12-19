@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
-  DragOverEvent,
   DragOverlay,
   DragStartEvent,
   KeyboardSensor,
@@ -31,6 +30,7 @@ export default function KanbanBoard() {
   const columns = useBoardStore((s) => s.columns);
   const tasks = useBoardStore((s) => s.tasks);
   const isLoadingBoard = useBoardStore((s) => s.isLoadingBoard);
+  const isMoving = useBoardStore(s => s.isMoving);
   const moveTask = useBoardStore((s) => s.moveTask);
   const reorderColumns = useBoardStore((s) => s.reorderColumns);
   const reorderTasksInColumn = useBoardStore((s) => s.reorderTasksInColumn);
@@ -42,7 +42,6 @@ export default function KanbanBoard() {
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [newColumnName, setNewColumnName] = useState("");
 
-  const dragTypeRef = useRef<"task" | "column" | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -65,12 +64,10 @@ export default function KanbanBoard() {
       if (!data) return;
 
       if (data.type === "task") {
-        dragTypeRef.current = "task";
         const colTasks = tasks[data.columnId] ?? [];
         const task = colTasks.find((t) => t.id === data.taskId);
         if (task) setActiveTask(task);
       } else if (data.type === "column") {
-        dragTypeRef.current = "column";
         const col = cols.find((c) => c.id === data.columnId);
         if (col) setActiveColumn(col);
       }
@@ -78,38 +75,11 @@ export default function KanbanBoard() {
     [tasks, cols]
   );
 
-  const onDragOver = useCallback(
-    ({ active, over }: DragOverEvent) => {
-      if (!over || dragTypeRef.current !== "task") return;
-
-      const activeData = active.data.current;
-      const overData = over.data.current;
-      if (!activeData || !overData) return;
-
-      const fromColId = activeData.columnId as number;
-      const toColId =
-        overData.type === "column"
-          ? (overData.columnId as number)
-          : (overData.columnId as number);
-
-      if (fromColId === toColId) return;
-
-      // Move task across columns
-      const toTasks = tasks[toColId] ?? [];
-      const newPos = overData.type === "task"
-        ? toTasks.findIndex((t) => t.id === overData.taskId)
-        : toTasks.length;
-
-      moveTask(activeData.taskId as number, fromColId, toColId, Math.max(0, newPos));
-    },
-    [tasks, moveTask]
-  );
-
   const onDragEnd = useCallback(
     ({ active, over }: DragEndEvent) => {
       setActiveTask(null);
       setActiveColumn(null);
-      dragTypeRef.current = null;
+
 
       if (!over || active.id === over.id) return;
 
@@ -117,20 +87,22 @@ export default function KanbanBoard() {
       const overData = over.data.current;
       if (!activeData || !overData) return;
 
-      if (activeData.type === "task" && overData.type === "task") {
-        // Reorder within column (same column)
-        if (activeData.columnId === overData.columnId) {
-          reorderTasksInColumn(
-            activeData.columnId as number,
-            activeData.taskId as number,
-            overData.taskId as number
-          );
+      if (activeData.type === "task") {
+        const from = activeData.columnId;
+        const to = overData.columnId;
+        if (!to) return;
+        if (from === to && overData.type === "task") {
+          reorderTasksInColumn(from, activeData.taskId, overData.taskId);
+        } else {
+          const rows = tasks[to] ?? [];
+          const index = rows.findIndex(row => row.id === overData.taskId);
+          moveTask(activeData.taskId, from, to, index < 0 ? rows.length : index);
         }
-      } else if (activeData.type === "column" && overData.type === "column") {
+      } else if (activeData.type === "column" && overData.columnId) {
         reorderColumns(activeBoardId!, activeData.columnId, overData.columnId);
       }
     },
-    [activeBoardId, reorderColumns, reorderTasksInColumn]
+    [activeBoardId, reorderColumns, reorderTasksInColumn, tasks, moveTask]
   );
 
   // ── Add Column ─────────────────────────────────────────────────────────────
@@ -201,10 +173,10 @@ export default function KanbanBoard() {
 
   return (
     <DndContext
-      sensors={sensors}
+      sensors={isMoving ? [] : sensors}
       collisionDetection={closestCorners}
       onDragStart={onDragStart}
-      onDragOver={onDragOver}
+      onDragCancel={() => { setActiveTask(null); setActiveColumn(null); }}
       onDragEnd={onDragEnd}
     >
       <div className="flex flex-1 gap-4 overflow-x-auto p-5 pb-8">

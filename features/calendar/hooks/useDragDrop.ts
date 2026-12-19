@@ -71,7 +71,7 @@ export function useDragDrop() {
         const targetDate = dropData.date;
 
         // Same date — no-op
-        if (task.scheduledDate === targetDate && task.status === "scheduled") {
+        if (task.scheduledDate === targetDate) {
           return;
         }
 
@@ -81,7 +81,7 @@ export function useDragDrop() {
 
       // ── Drop onto the draft panel ──
       if (dropData?.type === "draft") {
-        if (task.status === "draft") return; // already draft
+        if (!task.scheduledDate) return; // already draft
 
         unscheduleTask(taskId);
         return;

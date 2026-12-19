@@ -1,3 +1,4 @@
+import { schedulingStatus } from "@/features/tasks/taskRules";
 import { actorFor, personalTasks, validLinks } from "@/db/access";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
@@ -30,16 +31,16 @@ function normalizeTask(t: typeof tasks.$inferSelect) {
 }
 
 const updateTaskSchema = z.object({
-  title: z.string().min(1).max(100).optional(),
-  description: z.string().max(500).optional().nullable(),
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(2000).optional().nullable(),
   categorySlug: z.string().optional(),
   priority: z.enum(["low", "medium", "high", "urgent"] as const).optional(),
   color: z.string().optional().nullable(),
   status: z.enum(["draft", "scheduled", "in_progress", "completed", "cancelled"] as const).optional(),
-  scheduledDate: z.string().optional().nullable(),
-  reminderDate: z.string().optional().nullable(),
+  scheduledDate: z.iso.date().optional().nullable(),
+  reminderDate: z.iso.date().optional().nullable(),
   reminderTime: z.string().optional().nullable(),
-  dueDate: z.string().optional().nullable(),
+  dueDate: z.iso.date().optional().nullable(),
   calendarSync: z.boolean().optional(),
   columnId: z.never().optional(), // Board moves require the dedicated move endpoint.
   linkedNoteId: z.number().int().optional().nullable(),
@@ -100,7 +101,9 @@ export async function PUT(
     if (patch.categorySlug !== undefined) updateSet.categorySlug = patch.categorySlug;
     if (patch.priority !== undefined) updateSet.priority = patch.priority;
     if (patch.color !== undefined) updateSet.color = patch.color;
-    if (patch.status !== undefined) updateSet.status = patch.status;
+    const date = patch.scheduledDate === undefined ? existing.scheduledDate : patch.scheduledDate;
+    const status = existing.columnId ? existing.status : patch.status ?? existing.status;
+    updateSet.status = schedulingStatus(status, date);
     if (patch.calendarSync !== undefined) updateSet.calendarSync = patch.calendarSync;
     if (!await validLinks(dbUser, patch)) {
       return NextResponse.json({ error: "Invalid page link" }, { status: 403 });

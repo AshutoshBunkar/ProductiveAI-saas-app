@@ -82,7 +82,7 @@ export function filterTasks(
         case "week":
           return isThisWeek(date, { weekStartsOn: 1 });
         case "overdue":
-          return isPast(date) && !isToday(date);
+          return t.status !== "completed" && t.status !== "cancelled" && isPast(date) && !isToday(date);
         default:
           return true;
       }
@@ -117,20 +117,12 @@ export function computeBoardStats(
 ): BoardStats {
   const allTasks = columns.flatMap((c) => tasksByColumn[c.id] ?? []);
 
-  // "Done" is the last column
-  const sorted = [...columns].sort((a, b) => a.position - b.position);
-  const doneColumnId = sorted[sorted.length - 1]?.id;
-
-  const completed = doneColumnId
-    ? (tasksByColumn[doneColumnId] ?? []).length
-    : 0;
-
-  const inProgress = allTasks.length - completed;
-
-  const overdue = allTasks.filter(
-    (t) => getDueDateStatus(t.dueDate ?? null) === "overdue"
+  const completed = allTasks.filter(task => task.status === "completed").length;
+  const inProgress = allTasks.filter(task => task.status === "in_progress").length;
+  const overdue = allTasks.filter(task =>
+    task.status !== "completed" && task.status !== "cancelled" &&
+    getDueDateStatus(task.dueDate ?? null) === "overdue"
   ).length;
-
   const total = allTasks.length;
   const completionPct = total > 0 ? Math.round((completed / total) * 100) : 0;
 

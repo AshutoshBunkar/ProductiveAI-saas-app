@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 // ─── Enums / Union Types ────────────────────────────────────────────────────
 
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
-export type TaskStatus = "draft" | "scheduled" | "completed" | "cancelled";
+export type TaskStatus = "draft" | "scheduled" | "in_progress" | "completed" | "cancelled";
 export type CalendarView = "month" | "week";
 
 // ─── Core Domain Types ──────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ export interface DropData {
 // ─── API Payload Types ──────────────────────────────────────────────────────
 
 export type CreateTaskPayload = Omit<Task, "id" | "userId" | "createdAt" | "updatedAt">;
-export type UpdateTaskPayload = Partial<CreateTaskPayload>;
+export type UpdateTaskPayload = { [K in keyof CreateTaskPayload]?: CreateTaskPayload[K] | null };
 
 // ─── Upcoming Tasks ─────────────────────────────────────────────────────────
 

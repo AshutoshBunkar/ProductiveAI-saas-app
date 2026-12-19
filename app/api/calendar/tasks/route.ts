@@ -1,9 +1,10 @@
+import { schedulingStatus } from "@/features/tasks/taskRules";
 import { actorFor, personalTasks } from "@/db/access";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
 import { tasks } from "@/db/schema";
-import { eq, and, sql, or } from "drizzle-orm";
+import { eq, and, sql, or, isNull, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 
 /** Normalize a DB task row to the frontend Task shape */
@@ -31,16 +32,16 @@ function normalizeTask(t: typeof tasks.$inferSelect) {
 }
 
 const createTaskSchema = z.object({
-  title: z.string().min(1).max(100),
-  description: z.string().max(500).optional().nullable(),
+  title: z.string().min(1).max(200),
+  description: z.string().max(2000).optional().nullable(),
   categorySlug: z.string().default("work"),
   priority: z.enum(["low", "medium", "high", "urgent"] as const).default("medium"),
   color: z.string().optional().nullable(),
   status: z.enum(["draft", "scheduled", "in_progress", "completed", "cancelled"] as const).default("draft"),
-  scheduledDate: z.string().optional().nullable(),
-  reminderDate: z.string().optional().nullable(),
+  scheduledDate: z.iso.date().optional().nullable(),
+  reminderDate: z.iso.date().optional().nullable(),
   reminderTime: z.string().optional().nullable(),
-  dueDate: z.string().optional().nullable(),
+  dueDate: z.iso.date().optional().nullable(),
   calendarSync: z.boolean().optional(),
 });
 
@@ -65,31 +66,23 @@ export async function GET(request: Request) {
     const date = searchParams.get("date");   // "YYYY-MM-DD"
 
     // Build conditions — show calendar tasks OR board tasks with calendarSync = true
-    const conditions = [personalTasks(dbUser)];
+    const conditions = [
+      personalTasks(dbUser), ne(tasks.status, "cancelled"),
+      or(isNull(tasks.columnId), eq(tasks.calendarSync, true), isNotNull(tasks.scheduledDate), isNotNull(tasks.dueDate)),
+    ];
+    const day = sql`coalesce(${tasks.scheduledDate}, ${tasks.dueDate})`;
 
     if (statusFilter) {
-      conditions.push(
-        eq(tasks.status, statusFilter as "draft" | "scheduled" | "in_progress" | "completed" | "cancelled")
-      );
+      const status = createTaskSchema.shape.status.safeParse(statusFilter);
+      if (!status.success) return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+      conditions.push(eq(tasks.status, status.data));
     }
     if (date) {
-      conditions.push(
-        or(eq(tasks.scheduledDate, date), eq(tasks.dueDate, date))!
-      );
+      if (!z.iso.date().safeParse(date).success) return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+      conditions.push(sql`${day} = ${date}::date`);
     } else if (month) {
-      const [year, mon] = month.split("-");
-      conditions.push(
-        or(
-          and(
-            sql`DATE_PART('year', ${tasks.scheduledDate}) = ${Number(year)}`,
-            sql`DATE_PART('month', ${tasks.scheduledDate}) = ${Number(mon)}`
-          ),
-          and(
-            sql`DATE_PART('year', ${tasks.dueDate}) = ${Number(year)}`,
-            sql`DATE_PART('month', ${tasks.dueDate}) = ${Number(mon)}`
-          )
-        )!
-      );
+      if (!z.iso.date().safeParse(month + "-01").success) return NextResponse.json({ error: "Invalid month" }, { status: 400 });
+      conditions.push(sql`to_char(${day}, 'YYYY-MM') = ${month}`);
     }
 
     const result = await db
@@ -148,7 +141,7 @@ export async function POST(request: Request) {
         categorySlug: data.categorySlug,
         priority: data.priority,
         color: data.color ?? "default",
-        status: data.status,
+        status: schedulingStatus(data.status, data.scheduledDate),
         scheduledDate: data.scheduledDate ?? null,
         reminderDate: data.reminderDate ?? null,
         reminderTime: data.reminderTime || null,
