@@ -6,7 +6,6 @@
 
 import { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
-import { fetchBoardMembers } from "../services/collaborationService";
 import { canPerform, ROLE_PERMISSIONS } from "../types";
 import type { BoardMemberRole, BoardAction } from "../types";
 
@@ -16,21 +15,21 @@ export function useBoardPermission(boardId: number | null) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    setRole("viewer");
     if (!boardId || !user) {
       setIsLoading(false);
       return;
     }
-    fetchBoardMembers(boardId)
-      .then((members) => {
-        const me = members.find(
-          (m) =>
-            m.email === user.primaryEmailAddress?.emailAddress ||
-            String(m.userId) === user.id
-        );
-        setRole(me?.role ?? "viewer");
+    const controller = new AbortController();
+    setIsLoading(true);
+    fetch(`/api/collaboration/boards/${boardId}/members`, { signal: controller.signal })
+      .then(response => {
+        const role = response.headers.get("X-Board-Role");
+        if (!controller.signal.aborted && response.ok && (role === "owner" || role === "editor")) setRole(role);
       })
-      .catch(() => setRole("viewer"))
-      .finally(() => setIsLoading(false));
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
+    return () => controller.abort();
   }, [boardId, user]);
 
   /** Check if the current user can perform a specific action */

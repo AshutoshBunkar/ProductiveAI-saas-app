@@ -10,6 +10,7 @@ export interface Label {
 }
 
 export interface Board {
+  role?: "owner" | "editor" | "viewer";
   id: number;
   userId: number;
   name: string;

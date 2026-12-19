@@ -148,7 +148,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     fetchData();
   }, [pathname]);
 
-  const handleSwitchWorkspace = async (workspaceId: number) => {
+  const handleSwitchWorkspace = async (workspaceId: number | null) => {
     if (workspaceId === activeWorkspaceId) {
       setIsWorkspaceDropdownOpen(false);
       return;
@@ -161,7 +161,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ workspaceId }),
       });
       if (res.ok) {
-        window.location.reload();
+        window.location.assign(/^\/(pages-spaces|ai-assistant)\//.test(pathname) ? "/" : window.location.href);
       }
     } catch (err) {
       console.error(err);
@@ -229,10 +229,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {!isCollapsed && (
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      {workspaces.find(w => w.id === activeWorkspaceId)?.name || "Select Workspace"}
+                      {workspaces.find(w => w.id === activeWorkspaceId)?.name || "Personal"}
                     </p>
                     <p className="truncate text-xs font-medium text-slate-500">
-                      {workspaces.find(w => w.id === activeWorkspaceId)?.role === "owner" ? "Owner" : "Member"}
+                      {workspaces.find(w => w.id === activeWorkspaceId)?.role ?? "Private"}
                     </p>
                   </div>
                 )}
@@ -249,11 +249,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   Workspaces
                 </div>
                 <div className="max-h-48 overflow-y-auto">
-                  {workspaces.map((ws: any) => {
+                  {[{ id: null, name: "Personal" }, ...workspaces].map((ws: any) => {
                     const isActive = ws.id === activeWorkspaceId;
                     return (
                       <button 
-                        key={ws.id} 
+                        key={ws.id ?? "personal"}
                         onClick={() => handleSwitchWorkspace(ws.id)}
                         className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium ${isActive ? "text-slate-900 bg-secondary/50" : "text-slate-600 transition hover:bg-secondary hover:text-slate-900"}`}
                       >
@@ -515,13 +515,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {isCreateModalOpen && (
         <CreateWorkspaceModal 
           onClose={() => setIsCreateModalOpen(false)} 
-          onSuccess={() => {
-            fetch("/api/workspaces").then(res => res.json()).then(data => {
-               if (data && Array.isArray(data.workspaces)) {
-                 setWorkspaces(data.workspaces);
-               }
-            });
-          }} 
+          onSuccess={() => window.location.assign("/")}
         />
       )}
     </div>

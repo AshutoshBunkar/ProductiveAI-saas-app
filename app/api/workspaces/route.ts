@@ -34,7 +34,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       workspaces: userWorkspaces,
-      activeWorkspaceId: dbUserSettings?.activeWorkspaceId || (userWorkspaces.length > 0 ? userWorkspaces[0].id : null)
+      activeWorkspaceId: userWorkspaces.find(w => w.id === dbUserSettings?.activeWorkspaceId)?.id ?? null
     });
   } catch (error) {
     console.error("[WORKSPACES_GET]", error);
@@ -71,6 +71,8 @@ export async function POST(req: Request) {
       role: "owner",
     });
 
+    await db.insert(userSettings).values({ userId: dbUser.id, activeWorkspaceId: newWorkspace.id })
+      .onConflictDoUpdate({ target: userSettings.userId, set: { activeWorkspaceId: newWorkspace.id } });
     return NextResponse.json(newWorkspace);
   } catch (error) {
     console.error("[WORKSPACES_POST]", error);

@@ -3,9 +3,9 @@
 // Validates the token, marks it accepted, and adds the user as a board member.
 
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { users, collaborationInvites, boardMembers } from "@/db/schema";
+import { users, boards, workspaceMembers, collaborationInvites, boardMembers } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 
 export async function POST(
@@ -48,13 +48,21 @@ export async function POST(
     return NextResponse.json({ error: "Invite has expired" }, { status: 410 });
   }
 
-  // Verify the accepting user's email matches (or allow any authenticated user for open invites)
-  if (invite.email !== dbUser.email) {
+  const profile = await currentUser();
+  if (!profile?.emailAddresses.some(address =>
+    address.verification?.status === "verified" && address.emailAddress.toLowerCase() === invite.email.toLowerCase()
+  )) {
     return NextResponse.json(
       { error: "This invite was sent to a different email address" },
       { status: 403 }
     );
   }
+
+  const board = await db.query.boards.findFirst({ where: eq(boards.id, invite.boardId) });
+  if (!board) return NextResponse.json({ error: "Board not found" }, { status: 404 });
+  if (board.workspaceId !== null && !await db.query.workspaceMembers.findFirst({
+    where: and(eq(workspaceMembers.userId, dbUser.id), eq(workspaceMembers.workspaceId, board.workspaceId)),
+  })) return NextResponse.json({ error: "Join the board's workspace first" }, { status: 403 });
 
   // Add to board_members (upsert-style: ignore if already exists)
   const [existing] = await db
@@ -63,7 +71,7 @@ export async function POST(
     .where(
       and(
         eq(boardMembers.boardId, invite.boardId),
-        eq(boardMembers.email, dbUser.email)
+        eq(boardMembers.userId, dbUser.id)
       )
     )
     .limit(1);
@@ -72,7 +80,7 @@ export async function POST(
     await db.insert(boardMembers).values({
       boardId: invite.boardId,
       userId: dbUser.id,
-      email: dbUser.email,
+      email: invite.email.toLowerCase(),
       role: invite.role,
     });
   }
@@ -83,5 +91,5 @@ export async function POST(
     .set({ status: "accepted" })
     .where(eq(collaborationInvites.id, invite.id));
 
-  return NextResponse.json({ success: true, boardId: invite.boardId });
+  return NextResponse.json({ success: true, boardId: invite.boardId, workspaceId: board.workspaceId });
 }

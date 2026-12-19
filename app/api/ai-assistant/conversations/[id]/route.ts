@@ -1,17 +1,9 @@
+import { actorFor, inWorkspace } from "@/db/access";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { conversations, messages, users } from "@/db/schema";
+import { conversations, messages } from "@/db/schema";
 import { eq, and, asc } from "drizzle-orm";
-
-async function getDbUser(clerkId: string) {
-  const result = await db
-    .select()
-    .from(users)
-    .where(eq(users.clerkId, clerkId))
-    .limit(1);
-  return result[0] ?? null;
-}
 
 export async function GET(
   request: Request,
@@ -21,7 +13,7 @@ export async function GET(
     const { userId: clerkId } = await auth();
     if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await getDbUser(clerkId);
+    const dbUser = await actorFor(clerkId);
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const { id } = await params;
@@ -33,7 +25,7 @@ export async function GET(
     const convResult = await db
       .select()
       .from(conversations)
-      .where(and(eq(conversations.id, conversationId), eq(conversations.userId, dbUser.id)))
+      .where(and(eq(conversations.id, conversationId), and(eq(conversations.userId, dbUser.id), inWorkspace(conversations.workspaceId, dbUser))))
       .limit(1);
 
     if (convResult.length === 0) {
@@ -61,7 +53,7 @@ export async function DELETE(
     const { userId: clerkId } = await auth();
     if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await getDbUser(clerkId);
+    const dbUser = await actorFor(clerkId);
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const { id } = await params;
@@ -72,7 +64,7 @@ export async function DELETE(
 
     await db
       .delete(conversations)
-      .where(and(eq(conversations.id, conversationId), eq(conversations.userId, dbUser.id)));
+      .where(and(eq(conversations.id, conversationId), and(eq(conversations.userId, dbUser.id), inWorkspace(conversations.workspaceId, dbUser))));
 
     return NextResponse.json({ success: true });
   } catch (error) {

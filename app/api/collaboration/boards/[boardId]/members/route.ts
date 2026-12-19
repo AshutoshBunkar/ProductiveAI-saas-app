@@ -1,3 +1,4 @@
+import { actorFor, boardRole } from "@/db/access";
 // ─── Board Members Route ──────────────────────────────────────────────────────
 // GET  /api/collaboration/boards/[boardId]/members  → list members
 // POST /api/collaboration/boards/[boardId]/members  → invite by email
@@ -5,35 +6,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { users, boards, boardMembers, collaborationInvites } from "@/db/schema";
+import { users, boardMembers, collaborationInvites } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-async function getDbUser(clerkId: string) {
-  const [user] = await db.select().from(users).where(eq(users.clerkId, clerkId)).limit(1);
-  return user ?? null;
-}
-
-async function checkBoardAccess(boardId: number, dbUserId: number, dbUserEmail: string) {
-  // Check ownership
-  const [board] = await db.select().from(boards).where(eq(boards.id, boardId)).limit(1);
-  if (!board) return { board: null, member: null, isOwner: false, isMember: false };
-
-  if (board.userId === dbUserId) return { board, member: null, isOwner: true, isMember: true };
-
-  // Check membership
-  const [member] = await db
-    .select()
-    .from(boardMembers)
-    .where(and(eq(boardMembers.boardId, boardId), eq(boardMembers.email, dbUserEmail)))
-    .limit(1);
-
-  return { board, member: member ?? null, isOwner: false, isMember: !!member };
-}
-
-// ─── GET — List Members ───────────────────────────────────────────────────────
 
 export async function GET(
   _req: NextRequest,
@@ -42,15 +19,15 @@ export async function GET(
   const { userId: clerkId } = await auth();
   if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const dbUser = await getDbUser(clerkId);
+  const dbUser = await actorFor(clerkId);
   if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 401 });
 
   const { boardId: boardIdStr } = await params;
-  const boardId = parseInt(boardIdStr, 10);
+  const boardId = Number(boardIdStr);
   if (isNaN(boardId)) return NextResponse.json({ error: "Invalid board ID" }, { status: 400 });
 
-  const { isMember, isOwner } = await checkBoardAccess(boardId, dbUser.id, dbUser.email);
-  if (!isMember && !isOwner) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  const role = await boardRole(dbUser, boardId);
+  if (!role) return NextResponse.json({ error: "Access denied" }, { status: 403 });
 
   // Get all members, joining user info for display
   const members = await db
@@ -69,7 +46,7 @@ export async function GET(
     .leftJoin(users, eq(boardMembers.userId, users.id))
     .where(eq(boardMembers.boardId, boardId));
 
-  return NextResponse.json(members);
+  return NextResponse.json(members, { headers: { "X-Board-Role": role } });
 }
 
 // ─── POST — Invite Member ─────────────────────────────────────────────────────
@@ -81,25 +58,24 @@ export async function POST(
   const { userId: clerkId } = await auth();
   if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const dbUser = await getDbUser(clerkId);
+  const dbUser = await actorFor(clerkId);
   if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 401 });
 
   const { boardId: boardIdStr } = await params;
-  const boardId = parseInt(boardIdStr, 10);
+  const boardId = Number(boardIdStr);
   if (isNaN(boardId)) return NextResponse.json({ error: "Invalid board ID" }, { status: 400 });
 
-  const { isOwner, isMember, member } = await checkBoardAccess(boardId, dbUser.id, dbUser.email);
-  if (!isOwner && !isMember) return NextResponse.json({ error: "Access denied" }, { status: 403 });
-
-  // Only owners and editors can invite
-  if (!isOwner && member?.role === "viewer") {
-    return NextResponse.json({ error: "Viewers cannot invite members" }, { status: 403 });
+  const caller = await boardRole(dbUser, boardId);
+  if (caller !== "owner" && caller !== "editor") {
+    return NextResponse.json({ error: "Access denied" }, { status: 403 });
   }
-
   const body = await req.json();
+  if (body.role !== undefined && !["editor", "viewer"].includes(body.role)) {
+    return NextResponse.json({ error: "Invalid role" }, { status: 400 });
+  }
   const { email, role = "editor" } = body as { email: string; role?: "editor" | "viewer" };
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
   }
 

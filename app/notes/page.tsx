@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import LocalWorkspace from '@/app/components/LocalWorkspace';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -15,6 +16,14 @@ import { NotesEditor } from '@/features/notes/components/editor/NotesEditor';
 import { useNotesStore } from '@/features/notes/store';
 
 export default function NotesPage() {
+  return (
+    <LocalWorkspace area="notes" persist={useNotesStore.persist}>
+      <NotesContent />
+    </LocalWorkspace>
+  );
+}
+
+function NotesContent() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 

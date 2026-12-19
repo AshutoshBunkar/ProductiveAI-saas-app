@@ -1,20 +1,10 @@
+import { actorFor, personalTasks, validLinks } from "@/db/access";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { tasks, users } from "@/db/schema";
+import { tasks } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-async function getDbUser(clerkId: string) {
-  const result = await db
-    .select()
-    .from(users)
-    .where(eq(users.clerkId, clerkId))
-    .limit(1);
-  return result[0] ?? null;
-}
 
 function normalizeTask(t: typeof tasks.$inferSelect) {
   return {
@@ -51,7 +41,7 @@ const updateTaskSchema = z.object({
   reminderTime: z.string().optional().nullable(),
   dueDate: z.string().optional().nullable(),
   calendarSync: z.boolean().optional(),
-  columnId: z.number().int().optional().nullable(),
+  columnId: z.never().optional(), // Board moves require the dedicated move endpoint.
   linkedNoteId: z.number().int().optional().nullable(),
 });
 
@@ -67,7 +57,7 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const dbUser = await getDbUser(clerkId);
+    const dbUser = await actorFor(clerkId);
     if (!dbUser) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
@@ -83,7 +73,7 @@ export async function PUT(
     const [existing] = await db
       .select()
       .from(tasks)
-      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)))
+      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)))
       .limit(1);
 
     if (!existing) {
@@ -112,7 +102,9 @@ export async function PUT(
     if (patch.color !== undefined) updateSet.color = patch.color;
     if (patch.status !== undefined) updateSet.status = patch.status;
     if (patch.calendarSync !== undefined) updateSet.calendarSync = patch.calendarSync;
-    if (patch.columnId !== undefined) updateSet.columnId = patch.columnId;
+    if (!await validLinks(dbUser, patch)) {
+      return NextResponse.json({ error: "Invalid page link" }, { status: 403 });
+    }
     if (patch.linkedNoteId !== undefined) updateSet.linkedNoteId = patch.linkedNoteId;
     if ("scheduledDate" in patch) updateSet.scheduledDate = patch.scheduledDate ?? null;
     if ("reminderDate" in patch) updateSet.reminderDate = patch.reminderDate ?? null;
@@ -122,7 +114,7 @@ export async function PUT(
     const [updated] = await db
       .update(tasks)
       .set(updateSet)
-      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)))
+      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)))
       .returning();
 
     return NextResponse.json(normalizeTask(updated));
@@ -147,7 +139,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const dbUser = await getDbUser(clerkId);
+    const dbUser = await actorFor(clerkId);
     if (!dbUser) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
@@ -163,7 +155,7 @@ export async function DELETE(
     const [existing] = await db
       .select()
       .from(tasks)
-      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)))
+      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)))
       .limit(1);
 
     if (!existing) {
@@ -172,7 +164,7 @@ export async function DELETE(
 
     await db
       .delete(tasks)
-      .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)));
+      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)));
 
     return NextResponse.json({ success: true });
   } catch (error) {

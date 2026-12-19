@@ -1,37 +1,31 @@
+import { currentActor, boardScope, boardRole, inWorkspace } from "@/db/access";
 import { NextRequest, NextResponse } from "next/server";
-import { currentUser } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
-import { db, boards, users } from "@/db";
+import { db, boards, tasks } from "@/db";
 import { updateBoardSchema } from "@/features/tasks/validators";
 
-async function getDbUserId(): Promise<number | null> {
-  const clerkUser = await currentUser();
-  if (!clerkUser) return null;
-  const dbUser = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkUser.id),
-    columns: { id: true },
-  });
-  return dbUser?.id ?? null;
-}
 
 // GET /api/tasks/boards/[boardId] — fetch board detail with columns + tasks + labels
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ boardId: string }> }
 ) {
-  const userId = await getDbUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { boardId } = await params;
-  const id = parseInt(boardId, 10);
+  const id = Number(boardId);
 
+  const role = await boardRole(actor, id);
+  if (!role) return NextResponse.json({ error: "Access denied" }, { status: 403 });
   const board = await db.query.boards.findFirst({
-    where: and(eq(boards.id, id), eq(boards.userId, userId)),
+    where: and(eq(boards.id, id), boardScope(actor)),
     with: {
       columns: {
         orderBy: (c, { asc }) => [asc(c.position)],
         with: {
           tasks: {
+            where: inWorkspace(tasks.workspaceId, actor),
             orderBy: (t, { asc }) => [asc(t.position)],
             with: {
               taskLabels: {
@@ -58,7 +52,7 @@ export async function GET(
     })),
   }));
 
-  return NextResponse.json({ board, columns });
+  return NextResponse.json({ board: { ...board, role }, columns });
 }
 
 // PATCH /api/tasks/boards/[boardId] — rename / recolor board
@@ -66,11 +60,11 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ boardId: string }> }
 ) {
-  const userId = await getDbUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { boardId } = await params;
-  const id = parseInt(boardId, 10);
+  const id = Number(boardId);
 
   const body = await req.json();
   const parsed = updateBoardSchema.safeParse(body);
@@ -81,7 +75,7 @@ export async function PATCH(
   const [updated] = await db
     .update(boards)
     .set({ ...parsed.data, updatedAt: new Date() })
-    .where(and(eq(boards.id, id), eq(boards.userId, userId)))
+    .where(and(eq(boards.id, id), boardScope(actor, "owner")))
     .returning();
 
   if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -94,15 +88,16 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ boardId: string }> }
 ) {
-  const userId = await getDbUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { boardId } = await params;
-  const id = parseInt(boardId, 10);
+  const id = Number(boardId);
 
-  await db
+  const [removed] = await db
     .delete(boards)
-    .where(and(eq(boards.id, id), eq(boards.userId, userId)));
+    .where(and(eq(boards.id, id), boardScope(actor, "owner"))).returning({ id: boards.id });
+  if (!removed) return NextResponse.json({ error: "Access denied" }, { status: 403 });
 
   return NextResponse.json({ success: true });
 }

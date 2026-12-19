@@ -1,20 +1,10 @@
+import { actorFor, personalTasks } from "@/db/access";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { tasks, users } from "@/db/schema";
+import { tasks } from "@/db/schema";
 import { eq, and, sql, or } from "drizzle-orm";
 import { z } from "zod";
-
-// ─── Shared Helpers ───────────────────────────────────────────────────────────
-
-async function getDbUser(clerkId: string) {
-  const result = await db
-    .select()
-    .from(users)
-    .where(eq(users.clerkId, clerkId))
-    .limit(1);
-  return result[0] ?? null;
-}
 
 /** Normalize a DB task row to the frontend Task shape */
 function normalizeTask(t: typeof tasks.$inferSelect) {
@@ -60,12 +50,11 @@ export async function GET(request: Request) {
   try {
     const { userId: clerkId } = await auth();
 
-    // Not signed in → return empty array
     if (!clerkId) {
-      return NextResponse.json([]);
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const dbUser = await getDbUser(clerkId);
+    const dbUser = await actorFor(clerkId);
     if (!dbUser) {
       return NextResponse.json([]);
     }
@@ -76,7 +65,7 @@ export async function GET(request: Request) {
     const date = searchParams.get("date");   // "YYYY-MM-DD"
 
     // Build conditions — show calendar tasks OR board tasks with calendarSync = true
-    const conditions = [eq(tasks.userId, dbUser.id)];
+    const conditions = [personalTasks(dbUser)];
 
     if (statusFilter) {
       conditions.push(
@@ -128,7 +117,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const dbUser = await getDbUser(clerkId);
+    const dbUser = await actorFor(clerkId);
     if (!dbUser) {
       return NextResponse.json(
         { error: "User not found. Please visit /sync-user first." },
@@ -153,6 +142,7 @@ export async function POST(request: Request) {
       .insert(tasks)
       .values({
         userId: dbUser.id,
+        workspaceId: dbUser.workspaceId,
         title: data.title,
         description: data.description ?? null,
         categorySlug: data.categorySlug,

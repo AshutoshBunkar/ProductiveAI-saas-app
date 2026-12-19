@@ -1,6 +1,11 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-export default clerkMiddleware();
+const publicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)", "/api(.*)"]);
+
+export default clerkMiddleware(async (auth, request) => {
+  // API handlers return their own JSON or text errors instead of login redirects.
+  if (!publicRoute(request)) await auth.protect();
+});
 
 export const config = {
   matcher: [

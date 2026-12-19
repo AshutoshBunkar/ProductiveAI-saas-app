@@ -1,21 +1,10 @@
+import { currentActor, inWorkspace, personalTasks, boardScope } from "@/db/access";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, tool } from "ai";
 import { z } from "zod";
-import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { users, messages as dbMessages, tasks, boards } from "@/db/schema";
+import { conversations, messages as dbMessages, tasks, boards } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-async function getDbUser(clerkId: string) {
-  const result = await db
-    .select()
-    .from(users)
-    .where(eq(users.clerkId, clerkId))
-    .limit(1);
-  return result[0] ?? null;
-}
 
 export const maxDuration = 30; // 30 seconds
 
@@ -43,29 +32,25 @@ const deleteBoardSchema = z.object({
 // ─── POST /api/ai-assistant/chat ──────────────────────────────────────────────
 
 export async function POST(req: Request) {
+  const dbUser = await currentActor();
+  if (!dbUser) return new Response("Unauthorized", { status: 401 });
   const { messages, conversationId } = await req.json();
+  if (!Array.isArray(messages) || !messages.length) return new Response("Messages required", { status: 400 });
+  if (conversationId != null) {
+    const id = Number(conversationId);
+    if (!Number.isSafeInteger(id) || id <= 0 || String(id) !== String(conversationId)) {
+      return new Response("Invalid conversation", { status: 400 });
+    }
+    const conversation = await db.query.conversations.findFirst({
+      where: and(eq(conversations.id, id), eq(conversations.userId, dbUser.id), inWorkspace(conversations.workspaceId, dbUser)),
+      columns: { id: true },
+    });
+    if (!conversation) return new Response("Conversation not found", { status: 404 });
+  }
 
   const google = createGoogleGenerativeAI({
     apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY,
   });
-
-  const authResult = await auth().catch(() => ({ userId: null }));
-  const clerkId = authResult?.userId;
-
-  let dbUser = null;
-  if (clerkId) {
-    dbUser = await getDbUser(clerkId);
-  }
-  
-  if (!dbUser) {
-    // Fallback for testing to bypass strict clerk issues
-    const firstUser = await db.select().from(users).limit(1);
-    if (firstUser.length > 0) {
-      dbUser = firstUser[0];
-    } else {
-      return new Response("Unauthorized", { status: 401 });
-    }
-  }
 
   // Save the latest user message to the DB
   const latestMessage = messages[messages.length - 1];
@@ -104,6 +89,7 @@ If you use a tool to create or delete something, inform the user about the resul
             .insert(tasks)
             .values({
               userId: dbUser.id,
+              workspaceId: dbUser.workspaceId,
               title,
               description: description || null,
               priority: priority || "medium",
@@ -119,9 +105,9 @@ If you use a tool to create or delete something, inform the user about the resul
         // @ts-expect-error Vercel AI SDK TS inference issue
         execute: async (args: z.infer<typeof deleteTaskSchema>) => {
           const { taskId } = args;
-          await db
-            .delete(tasks)
-            .where(and(eq(tasks.id, taskId), eq(tasks.userId, dbUser.id)));
+          const [deleted] = await db.delete(tasks)
+            .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true))).returning({ id: tasks.id });
+          if (!deleted) return { success: false, message: "Not found or access denied" };
           return { success: true, message: "Task deleted successfully" };
         },
       }),
@@ -135,6 +121,7 @@ If you use a tool to create or delete something, inform the user about the resul
             .insert(boards)
             .values({
               userId: dbUser.id,
+              workspaceId: dbUser.workspaceId,
               name,
             })
             .returning({ id: boards.id });
@@ -147,9 +134,9 @@ If you use a tool to create or delete something, inform the user about the resul
         // @ts-expect-error Vercel AI SDK TS inference issue
         execute: async (args: z.infer<typeof deleteBoardSchema>) => {
           const { boardId } = args;
-          await db
-            .delete(boards)
-            .where(and(eq(boards.id, boardId), eq(boards.userId, dbUser.id)));
+          const [deleted] = await db.delete(boards)
+            .where(and(eq(boards.id, boardId), boardScope(dbUser, "owner"))).returning({ id: boards.id });
+          if (!deleted) return { success: false, message: "Not found or access denied" };
           return { success: true, message: "Board deleted successfully" };
         },
       }),

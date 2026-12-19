@@ -1,29 +1,20 @@
+import { currentActor, editableTasks, validLinks, canMove } from "@/db/access";
 import { NextRequest, NextResponse } from "next/server";
-import { currentUser } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
-import { db, tasks, taskLabels, users } from "@/db";
+import { db, tasks, taskLabels } from "@/db";
 import { updateTaskSchema } from "@/features/tasks/validators";
 
-async function getDbUserId(): Promise<number | null> {
-  const clerkUser = await currentUser();
-  if (!clerkUser) return null;
-  const dbUser = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkUser.id),
-    columns: { id: true },
-  });
-  return dbUser?.id ?? null;
-}
 
 // PATCH /api/tasks/board-tasks/[taskId]
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ taskId: string }> }
 ) {
-  const userId = await getDbUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { taskId } = await params;
-  const id = parseInt(taskId, 10);
+  const id = Number(taskId);
 
   const body = await req.json();
   const parsed = updateTaskSchema.safeParse(body);
@@ -31,13 +22,18 @@ export async function PATCH(
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   }
 
+  const target = parsed.data.columnId;
+  if (target === null || (target !== undefined && !await canMove(actor, id, target))) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  const existing = await db.query.tasks.findFirst({ where: and(eq(tasks.id, id), editableTasks(actor)) });
+  if (!existing || !await validLinks(actor, parsed.data)) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+
   const { labelIds, ...taskData } = parsed.data;
 
   if (Object.keys(taskData).length > 0) {
     await db
       .update(tasks)
       .set({ ...taskData, updatedAt: new Date() })
-      .where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
+      .where(and(eq(tasks.id, id), editableTasks(actor)));
   }
 
   if (labelIds !== undefined) {
@@ -50,7 +46,7 @@ export async function PATCH(
   }
 
   const updated = await db.query.tasks.findFirst({
-    where: and(eq(tasks.id, id), eq(tasks.userId, userId)),
+    where: and(eq(tasks.id, id), editableTasks(actor)),
     with: { taskLabels: { with: { label: true } } },
   });
 
@@ -68,12 +64,13 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ taskId: string }> }
 ) {
-  const userId = await getDbUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { taskId } = await params;
-  const id = parseInt(taskId, 10);
+  const id = Number(taskId);
 
-  await db.delete(tasks).where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
+  const [removed] = await db.delete(tasks).where(and(eq(tasks.id, id), editableTasks(actor))).returning();
+  if (!removed) return NextResponse.json({ error: "Access denied" }, { status: 403 });
   return NextResponse.json({ success: true });
 }

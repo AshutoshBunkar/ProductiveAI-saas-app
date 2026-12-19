@@ -17,7 +17,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const body = await req.json();
     const { email, role } = body;
 
-    if (!email) return new NextResponse("Email required", { status: 400 });
+    if (typeof email !== "string" || !email.trim()) return new NextResponse("Email required", { status: 400 });
 
     const [dbUser] = await db.select({ id: users.id }).from(users).where(eq(users.clerkId, clerkUser.id)).limit(1);
     if (!dbUser) return new NextResponse("User not found", { status: 404 });
@@ -33,13 +33,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return new NextResponse("Forbidden: Only owners and admins can invite", { status: 403 });
     }
 
+    if (role !== undefined && role !== "member" && !(role === "admin" && membership.role === "owner")) {
+      return new NextResponse("Invalid invite role", { status: 403 });
+    }
     const token = crypto.randomBytes(32).toString("hex");
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiry
 
     const [invite] = await db.insert(workspaceInvites).values({
       workspaceId,
-      email,
+      email: email.trim().toLowerCase(),
       role: role || "member",
       token,
       expiresAt,
@@ -74,7 +77,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, dbUser.id)))
       .limit(1);
 
-    if (!membership) return new NextResponse("Forbidden", { status: 403 });
+    if (!membership || membership.role === "member") return new NextResponse("Forbidden", { status: 403 });
 
     const invites = await db
       .select()

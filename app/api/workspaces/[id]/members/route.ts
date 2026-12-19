@@ -39,7 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       .innerJoin(users, eq(workspaceMembers.userId, users.id))
       .where(eq(workspaceMembers.workspaceId, workspaceId));
 
-    return NextResponse.json(members);
+    return NextResponse.json(members.map(member => ({ ...member, isSelf: member.userId === dbUser.id })));
   } catch (error) {
     console.error("[WORKSPACE_MEMBERS_GET]", error);
     return new NextResponse("Internal Error", { status: 500 });

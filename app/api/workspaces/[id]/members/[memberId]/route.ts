@@ -32,6 +32,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return new NextResponse("Forbidden: Only owners can manage roles", { status: 403 });
     }
 
+    if (targetUserId === dbUser.id && role !== "owner") {
+      return new NextResponse("Another owner must change your role", { status: 403 });
+    }
+
     // Update role
     const [updated] = await db
       .update(workspaceMembers)
@@ -86,6 +90,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       }
     }
 
+    if (targetUserId === dbUser.id) return new NextResponse("Use the leave workspace action", { status: 403 });
     await db.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, targetUserId)));
 
     return new NextResponse(null, { status: 204 });

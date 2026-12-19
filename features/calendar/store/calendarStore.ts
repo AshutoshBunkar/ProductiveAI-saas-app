@@ -290,10 +290,8 @@ export const useCalendarStore = create<CalendarStore>()(
           set({ filters: defaultFilters }, false, "clearFilters"),
       }),
       {
-        name: "antigravity-calendar",
-        // Only persist tasks + view preference; dates are always fresh on load
+        name: "antigravity-calendar-preferences",
         partialize: (state) => ({
-          tasks: state.tasks,
           view: state.view,
         }),
       }

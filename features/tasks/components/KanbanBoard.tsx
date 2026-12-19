@@ -176,6 +176,29 @@ export default function KanbanBoard() {
     );
   }
 
+  if (!board.role) return <p className="p-5">Unable to load board permissions.</p>;
+  if (board.role === "viewer") {
+    return (
+      <div className="flex flex-1 flex-col overflow-hidden p-5">
+        <p className="mb-3 text-sm text-muted-foreground">View only</p>
+        <div className="flex gap-4 overflow-auto">
+          {cols.map(column => (
+            <section key={column.id} className="w-[300px] shrink-0 rounded-xl bg-secondary/40 p-3">
+              <h3 className="mb-3 font-semibold">{column.name}</h3>
+              {(tasks[column.id] ?? []).map(task => (
+                <article key={task.id} className="mb-2 break-words rounded-lg border bg-card p-3">
+                  <h4 className="font-medium">{task.title}</h4>
+                  <p className="text-sm text-muted-foreground">{task.description}</p>
+                  <p className="mt-2 text-xs capitalize">{task.priority} priority {task.dueDate}</p>
+                </article>
+              ))}
+            </section>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DndContext
       sensors={sensors}

@@ -10,9 +10,6 @@ import type { TaskFormValues } from "../validators/taskSchema";
 //
 // Bridges the Zustand store with the API layer.
 // All mutations are optimistic: store updated immediately, API syncs in background.
-// On API failure: mutations are kept locally (localStorage persistence covers it).
-// loadTasks: silently merges server tasks into store without clearing local ones.
-
 export function useTaskActions() {
   const addTask = useCalendarStore((s) => s.addTask);
   const updateTask = useCalendarStore((s) => s.updateTask);
@@ -27,23 +24,20 @@ export function useTaskActions() {
   const [isSaving, setIsSaving] = useState(false);
 
   // ── Load all tasks ─────────────────────────────────────────────────────────
-  // Silently merges server tasks. API failure is non-fatal (tasks in localStorage).
 
   const loadTasks = useCallback(async () => {
     setLoading(true);
     try {
       const fetched = await taskService.getAll();
-      // Merge: server tasks take precedence over local temp tasks
-      // Keep local temp tasks (id starts with "temp-") that haven't synced yet
-      const tempTasks = tasks.filter((t) => t.id.startsWith("temp-"));
-      setTasks([...fetched, ...tempTasks]);
+      setTasks(fetched);
+      setError(null);
     } catch {
-      // API unavailable — silently continue with localStorage tasks
-      // Don't show an error banner; tasks already visible from localStorage
+      setTasks([]);
+      setError("Unable to load tasks. Please sign in or retry.");
     } finally {
       setLoading(false);
     }
-  }, [setLoading, setTasks, tasks]);
+  }, [setLoading, setTasks, setError]);
 
   // ── Create task ────────────────────────────────────────────────────────────
 
@@ -93,9 +87,9 @@ export function useTaskActions() {
         addTask(created);
         return created;
       } catch {
-        // API failed — keep optimistic task in store (localStorage persists it)
-        // Return the optimistic task so the dialog can close
-        return optimistic;
+        removeTask(tempId);
+        setError("Task could not be saved. Please try again.");
+        return null;
       } finally {
         setIsSaving(false);
       }
@@ -257,11 +251,12 @@ export function useTaskActions() {
         addTask(created);
         return created;
       } catch {
-        // Keep optimistic duplicate in store
-        return optimistic;
+        removeTask(tempId);
+        setError("Task could not be saved. Please try again.");
+        return null;
       }
     },
-    [tasks, addTask, removeTask]
+    [tasks, addTask, removeTask, setError]
   );
 
   return {

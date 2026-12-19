@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
-import { users, userSettings, workspaces, workspaceMembers } from "@/db/schema";
+import { users, userSettings, workspaceMembers } from "@/db/schema";
 import { and } from "drizzle-orm";
 
 export async function PUT(req: Request) {
@@ -13,7 +13,7 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const { workspaceId } = body;
 
-    if (!workspaceId) return new NextResponse("Workspace ID required", { status: 400 });
+    if (workspaceId !== null && (!Number.isSafeInteger(workspaceId) || workspaceId <= 0)) return new NextResponse("Workspace ID required", { status: 400 });
 
     const [dbUser] = await db
       .select({ id: users.id })
@@ -24,7 +24,7 @@ export async function PUT(req: Request) {
     if (!dbUser) return new NextResponse("User not found", { status: 404 });
 
     // Verify user is a member of this workspace
-    const [membership] = await db
+    const [membership] = workspaceId === null ? [] : await db
       .select({ id: workspaceMembers.id })
       .from(workspaceMembers)
       .where(
@@ -35,28 +35,12 @@ export async function PUT(req: Request) {
       )
       .limit(1);
 
-    if (!membership) {
+    if (workspaceId !== null && !membership) {
       return new NextResponse("Forbidden: You are not a member of this workspace", { status: 403 });
     }
 
-    // Upsert userSettings
-    const [settings] = await db
-      .select({ id: userSettings.id })
-      .from(userSettings)
-      .where(eq(userSettings.userId, dbUser.id))
-      .limit(1);
-
-    if (settings) {
-      await db
-        .update(userSettings)
-        .set({ activeWorkspaceId: workspaceId, updatedAt: new Date() })
-        .where(eq(userSettings.userId, dbUser.id));
-    } else {
-      await db.insert(userSettings).values({
-        userId: dbUser.id,
-        activeWorkspaceId: workspaceId,
-      });
-    }
+    await db.insert(userSettings).values({ userId: dbUser.id, activeWorkspaceId: workspaceId })
+      .onConflictDoUpdate({ target: userSettings.userId, set: { activeWorkspaceId: workspaceId, updatedAt: new Date() } });
 
     return NextResponse.json({ success: true, activeWorkspaceId: workspaceId });
   } catch (error) {

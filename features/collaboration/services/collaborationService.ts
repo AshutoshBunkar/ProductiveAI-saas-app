@@ -50,7 +50,9 @@ export async function removeBoardMember(boardId: number, memberId: number): Prom
 
 // ─── Invites ──────────────────────────────────────────────────────────────────
 
-export async function acceptInvite(token: string): Promise<void> {
+export async function acceptInvite(token: string): Promise<{ boardId: number; workspaceId: number | null }> {
   const res = await fetch(`/api/collaboration/invites/${token}`, { method: "POST" });
-  if (!res.ok) throw new Error("Failed to accept invite");
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? "Failed to accept invite");
+  return data;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, XCircle, Loader2, Users } from "lucide-react";
 import { acceptInvite } from "@/features/collaboration/services/collaborationService";
@@ -15,36 +15,37 @@ export default function InviteAcceptor({ token }: Props) {
   const [boardId, setBoardId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
+  const pending = useRef<{ token: string; result: ReturnType<typeof acceptInvite> } | null>(null);
+  const [workspaceId, setWorkspaceId] = useState<number | null>(null);
+
   useEffect(() => {
-    acceptInvite(token)
-      .then(async () => {
-        // The API returns { success, boardId }
-        const res = await fetch(`/api/collaboration/invites/${token}`, { method: "POST" });
-        const data = await res.json();
-        if (data.boardId) setBoardId(data.boardId);
-        setStatus("success");
-      })
-      .catch((e) => {
-        setErrorMsg(e.message);
-        setStatus("error");
-      });
+    let active = true;
+    if (pending.current?.token !== token) pending.current = { token, result: acceptInvite(token) };
+    pending.current.result.then(data => {
+      if (!active) return;
+      setBoardId(data.boardId);
+      setWorkspaceId(data.workspaceId);
+      setStatus("success");
+    }).catch(error => {
+      if (!active) return;
+      setErrorMsg(error.message);
+      setStatus("error");
+    });
+    return () => { active = false; };
   }, [token]);
 
-  // Re-invoke acceptInvite properly:
-  useEffect(() => {
-    fetch(`/api/collaboration/invites/${token}`, { method: "POST" })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Failed to accept invite");
-        setBoardId(data.boardId ?? null);
-        setStatus("success");
-      })
-      .catch((e: Error) => {
-        setErrorMsg(e.message);
-        setStatus("error");
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  async function openBoard() {
+    const response = await fetch("/api/workspaces/active", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workspaceId }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setErrorMsg("Unable to switch workspace. Open the board from Tasks.");
+      setStatus("error");
+      return;
+    }
+    window.location.assign(`/tasks?board=${boardId}`);
+  }
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-xl text-center">
@@ -69,7 +70,7 @@ export default function InviteAcceptor({ token }: Props) {
           </p>
           <button
             type="button"
-            onClick={() => router.push(boardId ? `/tasks?board=${boardId}` : "/tasks")}
+            onClick={openBoard}
             className="mt-5 h-10 w-full rounded-xl bg-primary text-sm font-semibold text-white transition hover:bg-primary/90"
           >
             Open Board

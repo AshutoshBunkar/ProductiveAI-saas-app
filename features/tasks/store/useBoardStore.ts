@@ -122,9 +122,11 @@ export const useBoardStore = create<BoardState>()(
         const boards = await fetchBoards();
         set((s) => {
           s.boards = boards;
-          if (boards.length > 0 && !s.activeBoardId) {
-            s.activeBoardId = boards[0].id;
-          }
+          const requested = Number(new URLSearchParams(window.location.search).get("board"));
+          s.activeBoardId = boards.find(b => b.id === requested)?.id
+            ?? boards.find(b => b.id === s.activeBoardId)?.id ?? boards[0]?.id ?? null;
+          s.columns = {};
+          s.tasks = {};
           s.isLoadingBoards = false;
         });
         // Load the active board detail
@@ -138,8 +140,10 @@ export const useBoardStore = create<BoardState>()(
     loadBoardDetail: async (boardId) => {
       set((s) => { s.isLoadingBoard = true; });
       try {
-        const { columns } = await fetchBoardDetail(boardId);
+        const { board, columns } = await fetchBoardDetail(boardId);
         set((s) => {
+          const item = s.boards.find(b => b.id === boardId);
+          if (item) item.role = board.role;
           s.columns[boardId] = columns.map((c) => ({
             id: c.id, boardId: c.boardId, name: c.name,
             position: c.position, createdAt: c.createdAt,
@@ -164,7 +168,7 @@ export const useBoardStore = create<BoardState>()(
     createBoard: async (payload) => {
       const { board, columns } = await apiCreateBoard(payload);
       set((s) => {
-        s.boards.push(board);
+        s.boards.push({ ...board, role: "owner" });
         s.columns[board.id] = columns;
         columns.forEach((c) => { s.tasks[c.id] = []; });
         s.activeBoardId = board.id;
@@ -175,7 +179,7 @@ export const useBoardStore = create<BoardState>()(
       const updated = await apiUpdateBoard(boardId, payload);
       set((s) => {
         const idx = s.boards.findIndex((b) => b.id === boardId);
-        if (idx !== -1) s.boards[idx] = updated;
+        if (idx !== -1) s.boards[idx] = { ...updated, role: "owner" };
       });
     },
 

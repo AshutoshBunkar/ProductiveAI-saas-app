@@ -112,7 +112,7 @@ export default function MemberList({
   const self = useSelf();
   const [removingId, setRemovingId] = useState<number | null>(null);
 
-  const canManage = currentUserRole === "owner" || currentUserRole === "editor";
+  const canManage = currentUserRole === "owner";
 
   const getActivity = (member: CollaboratorDisplay) => {
     const live = others.find(

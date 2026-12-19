@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import LocalWorkspace from '@/app/components/LocalWorkspace';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -15,6 +16,14 @@ import WhiteboardCanvas from '@/features/whiteboard/components/WhiteboardCanvas'
 import { useWhiteboardStore } from '@/features/whiteboard/store';
 
 export default function WhiteboardPage() {
+  return (
+    <LocalWorkspace area="whiteboard" persist={useWhiteboardStore.persist}>
+      <WhiteboardContent />
+    </LocalWorkspace>
+  );
+}
+
+function WhiteboardContent() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);

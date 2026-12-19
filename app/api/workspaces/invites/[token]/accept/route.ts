@@ -23,6 +23,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       .limit(1);
 
     if (!invite) return new NextResponse("Invalid or expired invite", { status: 404 });
+    if (invite.role === "owner" || !clerkUser.emailAddresses.some(address =>
+      address.verification?.status === "verified" && address.emailAddress.toLowerCase() === invite.email.toLowerCase()
+    )) return new NextResponse("Invite requires the verified recipient account", { status: 403 });
     if (new Date() > new Date(invite.expiresAt)) {
       await db.update(workspaceInvites).set({ status: "expired" }).where(eq(workspaceInvites.id, invite.id));
       return new NextResponse("Invite expired", { status: 400 });

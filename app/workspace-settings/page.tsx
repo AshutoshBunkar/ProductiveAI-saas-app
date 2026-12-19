@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useUser } from "@clerk/nextjs";
 import { UserPlus, Settings2, Trash2, ShieldAlert, X } from "lucide-react";
 
 import AppShell from "@/app/components/AppShell";
 
 export default function WorkspaceSettingsPage() {
-  const { user } = useUser();
   
   const [workspace, setWorkspace] = useState<any>(null);
   const [members, setMembers] = useState<any[]>([]);
@@ -65,7 +63,7 @@ export default function WorkspaceSettingsPage() {
       
       setInvites([...invites, invite]);
       setInviteEmail("");
-      setMessage(`Invited ${inviteEmail}. Invite URL: ${invite.inviteUrl}`);
+      setMessage(`Share this link with ${inviteEmail} — ${invite.inviteUrl}`);
     } catch (err: any) {
       setMessage(`Error: ${err.message}`);
     } finally {
@@ -145,7 +143,7 @@ export default function WorkspaceSettingsPage() {
   }
 
   if (!workspace) {
-    return <AppShell><div className="p-8 max-w-4xl mx-auto text-center text-slate-500 min-h-[400px] flex items-center justify-center">No active workspace found.</div></AppShell>;
+    return <AppShell><div className="p-8 max-w-4xl mx-auto text-center text-slate-500 min-h-[400px] flex items-center justify-center">You’re in Personal. Choose or create a workspace in the sidebar to manage its members.</div></AppShell>;
   }
 
   const isOwner = workspace.role === "owner";
@@ -191,7 +189,7 @@ export default function WorkspaceSettingsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      {isAdmin && member.userId !== user?.id && member.role !== "owner" ? (
+                      {isOwner && !member.isSelf && member.role !== "owner" ? (
                         <select 
                           className="text-sm border border-border rounded-md px-2 py-1 bg-transparent"
                           value={member.role}
@@ -204,7 +202,7 @@ export default function WorkspaceSettingsPage() {
                         <span className="text-sm text-slate-500 capitalize">{member.role}</span>
                       )}
                       
-                      {isAdmin && member.userId !== user?.id && member.role !== "owner" && (
+                      {isAdmin && !member.isSelf && member.role !== "owner" && (
                         <button 
                           onClick={() => handleRemoveMember(member.userId)}
                           className="text-slate-400 hover:text-red-600 transition"
@@ -261,7 +259,7 @@ export default function WorkspaceSettingsPage() {
                   className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 >
                   <option value="member">Member</option>
-                  <option value="admin">Admin</option>
+                  {isOwner && <option value="admin">Admin</option>}
                 </select>
                 
                 <button 

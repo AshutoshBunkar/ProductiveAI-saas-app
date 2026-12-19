@@ -1,23 +1,14 @@
+import { currentActor, editableColumns, validLinks } from "@/db/access";
 import { NextRequest, NextResponse } from "next/server";
-import { currentUser } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
-import { db, tasks, taskLabels, users } from "@/db";
+import { and, eq } from "drizzle-orm";
+import { db, boardColumns, tasks, taskLabels } from "@/db";
 import { createTaskSchema } from "@/features/tasks/validators";
 
-async function getDbUserId(): Promise<number | null> {
-  const clerkUser = await currentUser();
-  if (!clerkUser) return null;
-  const dbUser = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkUser.id),
-    columns: { id: true },
-  });
-  return dbUser?.id ?? null;
-}
 
 // POST /api/tasks/board-tasks — create a task
 export async function POST(req: NextRequest) {
-  const userId = await getDbUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
   const parsed = createTaskSchema.safeParse(body);
@@ -25,20 +16,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   }
 
-  // Count existing tasks in the column to set position if columnId is provided
-  let position = 0;
-  if (parsed.data.columnId) {
-    const colTasks = await db.query.tasks.findMany({
-      where: eq(tasks.columnId, parsed.data.columnId),
-      columns: { id: true },
-    });
-    position = colTasks.length;
-  }
+  const { columnId } = parsed.data;
+  if (!columnId || !await db.query.boardColumns.findFirst({
+    where: and(eq(boardColumns.id, columnId), editableColumns(actor)),
+  }) || !await validLinks(actor, parsed.data)) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  const position = await db.$count(tasks, eq(tasks.columnId, columnId));
 
   const { labelIds, ...taskData } = parsed.data;
   const [task] = await db
     .insert(tasks)
-    .values({ ...taskData, userId, position })
+    .values({ ...taskData, userId: actor.id, workspaceId: actor.workspaceId, position })
     .returning();
 
   if (labelIds && labelIds.length > 0) {

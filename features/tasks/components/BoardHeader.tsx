@@ -171,7 +171,7 @@ export default function BoardHeader() {
             </button>
 
             {/* Settings / ⋯ menu */}
-            <div className="relative">
+            {board?.role === "owner" && <div className="relative">
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
@@ -211,7 +211,7 @@ export default function BoardHeader() {
                   </div>
                 </>
               )}
-            </div>
+            </div>}
           </div>
         </div>
 

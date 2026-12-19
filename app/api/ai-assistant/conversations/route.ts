@@ -1,42 +1,18 @@
+import { currentActor, inWorkspace } from "@/db/access";
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { conversations, users } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
-
-async function getDbUser(clerkId: string) {
-  const result = await db
-    .select()
-    .from(users)
-    .where(eq(users.clerkId, clerkId))
-    .limit(1);
-  return result[0] ?? null;
-}
+import { conversations } from "@/db/schema";
+import { and, desc, eq } from "drizzle-orm";
 
 export async function GET(request: Request) {
   try {
-    const authResult = await auth().catch(() => ({ userId: null }));
-    const clerkId = authResult?.userId;
-
-    let dbUser = null;
-    if (clerkId) {
-      dbUser = await getDbUser(clerkId);
-    }
-    
-    if (!dbUser) {
-      // Fallback for testing to bypass strict clerk issues
-      const firstUser = await db.select().from(users).limit(1);
-      if (firstUser.length > 0) {
-        dbUser = firstUser[0];
-      } else {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-    }
+    const dbUser = await currentActor();
+    if (!dbUser) return new Response("Unauthorized", { status: 401 });
 
     const userConversations = await db
       .select()
       .from(conversations)
-      .where(eq(conversations.userId, dbUser.id))
+      .where(and(eq(conversations.userId, dbUser.id), inWorkspace(conversations.workspaceId, dbUser)))
       .orderBy(desc(conversations.updatedAt));
 
     return NextResponse.json(userConversations);
@@ -48,28 +24,14 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const authResult = await auth().catch(() => ({ userId: null }));
-    const clerkId = authResult?.userId;
-
-    let dbUser = null;
-    if (clerkId) {
-      dbUser = await getDbUser(clerkId);
-    }
-    
-    if (!dbUser) {
-      // Fallback for testing to bypass strict clerk issues
-      const firstUser = await db.select().from(users).limit(1);
-      if (firstUser.length > 0) {
-        dbUser = firstUser[0];
-      } else {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-    }
+    const dbUser = await currentActor();
+    if (!dbUser) return new Response("Unauthorized", { status: 401 });
 
     const [created] = await db
       .insert(conversations)
       .values({
         userId: dbUser.id,
+        workspaceId: dbUser.workspaceId,
         title: "New Chat",
       })
       .returning();

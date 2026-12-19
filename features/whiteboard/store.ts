@@ -110,6 +110,10 @@ export const useWhiteboardStore = create<WhiteboardState & WhiteboardActions>()(
     })),
     {
       name: 'mosaic-whiteboards-v1',
+      skipHydration: true,
+      merge: (saved, current) => ({
+        ...current, whiteboards: [], activeWhiteboardId: null, ...(saved ?? {}),
+      }),
       storage: createJSONStorage(() => localStorage),
     }
   )

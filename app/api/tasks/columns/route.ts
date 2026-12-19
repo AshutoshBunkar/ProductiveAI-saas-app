@@ -1,24 +1,15 @@
+import { currentActor, boardScope } from "@/db/access";
 import { NextRequest, NextResponse } from "next/server";
-import { currentUser } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
-import { db, boardColumns, boards, users } from "@/db";
-import { createColumnSchema, updateColumnSchema, reorderColumnsSchema } from "@/features/tasks/validators";
+import { db, boardColumns, boards } from "@/db";
+import { createColumnSchema } from "@/features/tasks/validators";
 import { MAX_COLUMNS } from "@/features/tasks/constants";
 
-async function getDbUserId(): Promise<number | null> {
-  const clerkUser = await currentUser();
-  if (!clerkUser) return null;
-  const dbUser = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkUser.id),
-    columns: { id: true },
-  });
-  return dbUser?.id ?? null;
-}
 
 // POST /api/tasks/columns — create column in a board
 export async function POST(req: NextRequest) {
-  const userId = await getDbUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
   const parsed = createColumnSchema.safeParse(body);
@@ -26,9 +17,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 422 });
   }
 
-  // Verify board ownership
+  // Verify edit access
   const board = await db.query.boards.findFirst({
-    where: and(eq(boards.id, parsed.data.boardId), eq(boards.userId, userId)),
+    where: and(eq(boards.id, parsed.data.boardId), boardScope(actor, "edit")),
     with: { columns: { columns: { id: true } } },
   });
 

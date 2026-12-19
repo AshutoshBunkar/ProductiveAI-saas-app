@@ -144,6 +144,10 @@ export const useNotesStore = create<NotesState & NotesActions>()(
     })),
     {
       name: 'mosaic-notes-v1',
+      skipHydration: true,
+      merge: (saved, current) => ({
+        ...current, notes: [], activeNoteId: null, ...(saved ?? {}),
+      }),
       storage: createJSONStorage(() => localStorage),
     }
   )

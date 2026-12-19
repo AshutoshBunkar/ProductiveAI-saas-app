@@ -1,30 +1,20 @@
 "use server";
 
-import { currentUser } from "@clerk/nextjs/server";
+import { currentActor, inWorkspace } from "@/db/access";
 import { eq, desc, and } from "drizzle-orm";
-import { db, spaces, pages, users } from "@/db";
-
-// Helper: resolve Clerk user -> DB user id
-async function getDbUserId(): Promise<number | null> {
-  const clerkUser = await currentUser();
-  if (!clerkUser) return null;
-  const dbUser = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkUser.id),
-    columns: { id: true },
-  });
-  return dbUser?.id ?? null;
-}
+import { db, spaces, pages } from "@/db";
 
 // Spaces Actions
 export async function getSpaces() {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   return await db.query.spaces.findMany({
-    where: eq(spaces.userId, userId),
+    where: and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor)),
     orderBy: [desc(spaces.updatedAt)],
     with: {
       pages: {
+        where: and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor)),
         columns: { id: true }
       }
     }
@@ -32,11 +22,12 @@ export async function getSpaces() {
 }
 
 export async function createSpace(data: { name: string; description?: string; color: string }) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const [newSpace] = await db.insert(spaces).values({
-    userId,
+    userId: actor.id,
+    workspaceId: actor.workspaceId,
     name: data.name,
     description: data.description,
     color: data.color,
@@ -46,12 +37,12 @@ export async function createSpace(data: { name: string; description?: string; co
 }
 
 export async function toggleSpaceFavorite(spaceId: number, isFavorite: boolean) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const [updated] = await db.update(spaces)
     .set({ isFavorite })
-    .where(and(eq(spaces.id, spaceId), eq(spaces.userId, userId)))
+    .where(and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))))
     .returning();
 
   return updated;
@@ -59,17 +50,17 @@ export async function toggleSpaceFavorite(spaceId: number, isFavorite: boolean) 
 
 // Pages Actions
 export async function getSpaceWithPages(spaceId: number) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const space = await db.query.spaces.findFirst({
-    where: and(eq(spaces.id, spaceId), eq(spaces.userId, userId)),
+    where: and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))),
   });
 
   if (!space) throw new Error("Space not found");
 
   const spacePages = await db.query.pages.findMany({
-    where: and(eq(pages.spaceId, spaceId), eq(pages.userId, userId)),
+    where: and(eq(pages.spaceId, spaceId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))),
     orderBy: [desc(pages.updatedAt)],
     with: {
       user: {
@@ -82,11 +73,15 @@ export async function getSpaceWithPages(spaceId: number) {
 }
 
 export async function createPage(data: { spaceId: number; title: string; type: string }) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
+
+  const parent = and(eq(spaces.id, data.spaceId), eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor));
+  if (!await db.query.spaces.findFirst({ where: parent })) throw new Error("Space not found");
 
   const [newPage] = await db.insert(pages).values({
-    userId,
+    userId: actor.id,
+    workspaceId: actor.workspaceId,
     spaceId: data.spaceId,
     title: data.title,
     type: data.type,
@@ -94,48 +89,48 @@ export async function createPage(data: { spaceId: number; title: string; type: s
   }).returning();
 
   // Update space updatedAt
-  await db.update(spaces).set({ updatedAt: new Date() }).where(eq(spaces.id, data.spaceId));
+  await db.update(spaces).set({ updatedAt: new Date() }).where(parent);
 
   return newPage;
 }
 
 export async function togglePageFavorite(pageId: number, isFavorite: boolean) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const [updated] = await db.update(pages)
     .set({ isFavorite })
-    .where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))))
     .returning();
 
   return updated;
 }
 
 export async function updatePageContent(pageId: number, content: any) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const [updated] = await db.update(pages)
     .set({ content, updatedAt: new Date() })
-    .where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))))
     .returning();
 
   return updated;
 }
 
 export async function getPage(pageId: number) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const page = await db.query.pages.findFirst({
-    where: and(eq(pages.id, pageId), eq(pages.userId, userId)),
+    where: and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))),
     with: {
       space: true,
-      user: true,
+      user: { columns: { name: true, imageUrl: true } },
     }
   });
 
-  if (!page) throw new Error("Page not found");
+  if (!page || page.space.userId !== actor.id || page.space.workspaceId !== actor.workspaceId) throw new Error("Page not found");
 
   return page;
 }
@@ -143,107 +138,111 @@ export async function getPage(pageId: number) {
 // --- New Actions for Pages & Spaces ---
 
 export async function deleteSpace(spaceId: number) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   // Drizzle cascade will handle pages if configured, otherwise we just delete
   await db.delete(spaces)
-    .where(and(eq(spaces.id, spaceId), eq(spaces.userId, userId)));
+    .where(and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))));
 }
 
 export async function deletePage(pageId: number) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   await db.delete(pages)
-    .where(and(eq(pages.id, pageId), eq(pages.userId, userId)));
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))));
 }
 
 export async function archiveSpace(spaceId: number, isArchived: boolean) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   return await db.update(spaces)
     .set({ isArchived, updatedAt: new Date() })
-    .where(and(eq(spaces.id, spaceId), eq(spaces.userId, userId)))
+    .where(and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))))
     .returning();
 }
 
 export async function archivePage(pageId: number, isArchived: boolean) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   return await db.update(pages)
     .set({ isArchived, updatedAt: new Date() })
-    .where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))))
     .returning();
 }
 
 export async function renameSpace(spaceId: number, name: string) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   return await db.update(spaces)
     .set({ name, updatedAt: new Date() })
-    .where(and(eq(spaces.id, spaceId), eq(spaces.userId, userId)))
+    .where(and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))))
     .returning();
 }
 
 export async function renamePage(pageId: number, title: string) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   return await db.update(pages)
     .set({ title, updatedAt: new Date() })
-    .where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))))
     .returning();
 }
 
 export async function updateSpaceColor(spaceId: number, color: string) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   return await db.update(spaces)
     .set({ color, updatedAt: new Date() })
-    .where(and(eq(spaces.id, spaceId), eq(spaces.userId, userId)))
+    .where(and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))))
     .returning();
 }
 
 export async function updatePageColor(pageId: number, color: string) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   return await db.update(pages)
     .set({ color, updatedAt: new Date() })
-    .where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))))
     .returning();
 }
 
 export async function movePage(pageId: number, targetSpaceId: number) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
+  if (!await db.query.spaces.findFirst({
+    where: and(eq(spaces.id, targetSpaceId), eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor)),
+  })) throw new Error("Space not found");
   return await db.update(pages)
     .set({ spaceId: targetSpaceId, updatedAt: new Date() })
-    .where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))))
     .returning();
 }
 
 export async function duplicateSpace(spaceId: number) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const existingSpace = await db.query.spaces.findFirst({
-    where: and(eq(spaces.id, spaceId), eq(spaces.userId, userId)),
+    where: and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))),
     with: {
-      pages: true,
+      pages: { where: and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor)) },
     }
   });
 
   if (!existingSpace) throw new Error("Space not found");
 
   const [newSpace] = await db.insert(spaces).values({
-    userId,
+    userId: actor.id,
+    workspaceId: actor.workspaceId,
     name: existingSpace.name + " (Copy)",
     description: existingSpace.description,
     color: existingSpace.color,
@@ -252,7 +251,8 @@ export async function duplicateSpace(spaceId: number) {
 
   if (existingSpace.pages.length > 0) {
     const newPages = existingSpace.pages.map(p => ({
-      userId,
+      userId: actor.id,
+      workspaceId: actor.workspaceId,
       spaceId: newSpace.id,
       title: p.title,
       type: p.type,
@@ -266,17 +266,18 @@ export async function duplicateSpace(spaceId: number) {
 }
 
 export async function duplicatePage(pageId: number) {
-  const userId = await getDbUserId();
-  if (!userId) throw new Error("Unauthorized");
+  const actor = await currentActor();
+  if (!actor) throw new Error("Unauthorized");
 
   const existingPage = await db.query.pages.findFirst({
-    where: and(eq(pages.id, pageId), eq(pages.userId, userId)),
+    where: and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))),
   });
 
   if (!existingPage) throw new Error("Page not found");
 
   const [newPage] = await db.insert(pages).values({
-    userId,
+    userId: actor.id,
+    workspaceId: actor.workspaceId,
     spaceId: existingPage.spaceId,
     title: existingPage.title + " (Copy)",
     type: existingPage.type,
