@@ -8,7 +8,8 @@ const { drizzle } = require("drizzle-orm/pg-proxy");
 // Load the real schema and policy functions without creating a Neon client.
 function compile(path) {
   return ts.transpileModule(readFileSync(path, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: path,
+    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
 }
 require.extensions[".ts"] = (mod, path) => mod._compile(compile(path), path);
@@ -36,9 +37,9 @@ local.exec(`
   INSERT INTO board_columns(id, board_id) VALUES (11,1),(12,2);
   INSERT INTO tasks(id,user_id,workspace_id,column_id) VALUES (100,3,10,11),(101,3,10,NULL),(102,3,20,NULL),(103,1,10,11);
 `);
-const db = drizzle(async (sql, params) => {
+const db = drizzle(async (sql, params, method) => {
   const stmt = local.prepare(sql.replace(/\$\d+/g, "?"));
-  stmt.setReturnArrays(true);
+  stmt.setReturnArrays(method !== "execute");
   // PostgreSQL returns timestamp-without-time-zone values without the ISO Z suffix.
   const values = params.map(value => {
     if (typeof value === "boolean") return Number(value);
@@ -260,4 +261,45 @@ test("board insights use workflow status regardless of column order", () => {
   };
   assert.deepEqual(computeBoardStats(columns, rows),
     { total: 3, completed: 1, inProgress: 1, overdue: 1, completionPct: 33 });
+});
+
+test("dashboard loads only the selected workspace and authorized metadata", async () => {
+  local.exec("savepoint dashboard");
+  try {
+    local.exec(`
+      ALTER TABLE boards ADD COLUMN name;
+      ALTER TABLE boards ADD COLUMN updated_at;
+      CREATE TABLE workspaces(id, name);
+      INSERT INTO workspaces VALUES (10,'Classes'),(20,'Projects');
+      INSERT INTO workspace_members VALUES (1,20);
+      CREATE TABLE spaces(id,user_id,workspace_id,name,updated_at,is_archived);
+      CREATE TABLE pages(id,space_id,user_id,workspace_id,title,updated_at,is_archived);
+      INSERT INTO spaces VALUES (1,1,10,'Math',CURRENT_TIMESTAMP,0),(2,1,20,'AI',CURRENT_TIMESTAMP,0),
+        (3,1,10,'Old',CURRENT_TIMESTAMP,1),(4,2,10,'Private',CURRENT_TIMESTAMP,0);
+      INSERT INTO pages VALUES (11,1,1,10,'Quiz',CURRENT_TIMESTAMP,0),(12,2,1,20,'Demo',CURRENT_TIMESTAMP,0),
+        (13,1,1,10,'Archived',CURRENT_TIMESTAMP,1),(14,3,1,10,'Hidden',CURRENT_TIMESTAMP,0);
+    `);
+    const page = load("../app/page.tsx", {
+      ...mocks, "next/navigation": {}, "./components/AppShell": () => null,
+      "./components/DashboardClient": { DashboardClient: () => null },
+      "@clerk/nextjs/server": { auth: async () => ({ userId: "owner" }) },
+    });
+    const read = async () => (await page.default()).props.children.props.data;
+    const a = await read();
+    assert.equal(a.workspaceName, "Classes");
+    assert.deepEqual(a.tasks.map(t => [t.id, t.boardId]), [[103, 1]]);
+    assert.deepEqual(a.boards.map(b => b.id), [1]);
+    assert.deepEqual(a.spaces.map(s => s.id), [1]);
+    assert.deepEqual(a.pages.map(p => p.id), [11]);
+    assert.equal(a.chatCount, 0);
+    local.exec("update user_settings set active_workspace_id=20 where user_id=1");
+    const b = await read();
+    assert.equal(b.workspaceName, "Projects");
+    assert.deepEqual(b.tasks, []);
+    assert.deepEqual(b.boards.map(board => board.id), [2]);
+    assert.deepEqual(b.pages.map(p => p.id), [12]);
+    assert.equal(b.chatCount, 1);
+  } finally {
+    local.exec("rollback to dashboard; release dashboard");
+  }
 });

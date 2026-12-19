@@ -5,7 +5,6 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   Bot,
   CalendarDays,
   ChevronDown,
@@ -502,9 +501,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <div className="min-w-0 text-center">
                 <p className="truncate text-sm font-semibold text-slate-950">ZSpace</p>
               </div>
-              <button aria-label="Notifications" className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-slate-700 shadow-sm transition hover:bg-secondary" type="button">
-                <Bell className="h-5 w-5" />
-              </button>
+              <Link href="/calendar" aria-label="Open calendar" className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-slate-700 shadow-sm transition hover:bg-secondary">
+                <CalendarDays className="h-5 w-5" />
+              </Link>
             </div>
           </header>
 

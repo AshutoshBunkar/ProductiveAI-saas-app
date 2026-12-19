@@ -189,7 +189,7 @@ function SortableTaskCard({ task }: { task: BoardTask }) {
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes}>
+    <div id={`board-task-${task.id}`} ref={setNodeRef} style={style} {...attributes}>
       <TaskCard
         task={task}
         isDragging={isDragging}

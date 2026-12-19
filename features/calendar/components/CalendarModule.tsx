@@ -58,12 +58,31 @@ export default function CalendarModule() {
   // ── Load tasks on mount ─────────────────────────────────────────────────────
   const { loadTasks } = actions;
   useEffect(() => {
-    loadTasks();
+    let active = true;
+    loadTasks().then(() => {
+      if (!active) return;
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("task");
+      const store = useCalendarStore.getState();
+      if (params.get("new") === "task") {
+        setDialogOpen(true);
+      } else if (id) {
+        const task = store.tasks.find(row => row.id === id);
+        if (!task) {
+          if (!store.error) store.setError("Task unavailable in this workspace.");
+          return;
+        }
+        const date = task.scheduledDate ?? task.dueDate;
+        if (date) store.setCurrentDate(new Date(date + "T12:00:00"));
+        setEditingTask(task);
+        setDialogOpen(true);
+      }
+    });
     const refresh = () => {
       if (!document.querySelector('[role="dialog"]')) loadTasks();
     };
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); };
   }, [loadTasks]);
 
   // ── Dialog handlers ─────────────────────────────────────────────────────────
@@ -81,6 +100,8 @@ export default function CalendarModule() {
   }, []);
 
   const closeDialog = useCallback(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("task") || params.has("new")) window.history.replaceState(null, "", "/calendar");
     setDialogOpen(false);
     setEditingTask(null);
     setDefaultDate(undefined);

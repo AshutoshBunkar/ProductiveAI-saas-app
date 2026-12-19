@@ -15,9 +15,16 @@ import { NotesSidebar } from '@/features/notes/components/NotesSidebar';
 import { NotesEditor } from '@/features/notes/components/editor/NotesEditor';
 import { useNotesStore } from '@/features/notes/store';
 
+function openItem(id: string) {
+  const state = useNotesStore.getState();
+  if (!state.notes.some(item => item.id === id && !item.isDeleted)) return false;
+  state.setActiveNote(id);
+  return true;
+}
+
 export default function NotesPage() {
   return (
-    <LocalWorkspace area="notes" persist={useNotesStore.persist}>
+    <LocalWorkspace openItem={openItem} area="notes" persist={useNotesStore.persist}>
       <NotesContent />
     </LocalWorkspace>
   );

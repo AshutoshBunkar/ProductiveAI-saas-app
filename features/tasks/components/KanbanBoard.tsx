@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -54,6 +54,20 @@ export default function KanbanBoard() {
 
   const board = boards.find((b) => b.id === activeBoardId);
   const cols = activeBoardId ? [...(columns[activeBoardId] ?? [])].sort((a, b) => a.position - b.position) : [];
+  useEffect(() => {
+    if (isLoadingBoard || !board?.role) return;
+    const params = new URLSearchParams(window.location.search);
+    const taskId = Number(params.get("task"));
+    if (!taskId || Number(params.get("board")) !== board.id) return;
+    const card = document.getElementById(`board-task-${taskId}`);
+    if (!card) return;
+    card.scrollIntoView({ block: "center", inline: "nearest" });
+    card.classList.add("ring-2", "ring-indigo-500", "rounded-xl");
+    const clear = () => card.classList.remove("ring-2", "ring-indigo-500", "rounded-xl");
+    const timer = window.setTimeout(clear, 3500);
+    return () => { window.clearTimeout(timer); clear(); };
+  }, [isLoadingBoard, board?.role, board?.id]);
+
   const columnIds = cols.map((c) => `col-${c.id}`);
 
   // ── DnD Handlers ──────────────────────────────────────────────────────────
@@ -158,7 +172,7 @@ export default function KanbanBoard() {
             <section key={column.id} className="w-[300px] shrink-0 rounded-xl bg-secondary/40 p-3">
               <h3 className="mb-3 font-semibold">{column.name}</h3>
               {(tasks[column.id] ?? []).map(task => (
-                <article key={task.id} className="mb-2 break-words rounded-lg border bg-card p-3">
+                <article id={`board-task-${task.id}`} key={task.id} className="mb-2 break-words rounded-lg border bg-card p-3">
                   <h4 className="font-medium">{task.title}</h4>
                   <p className="text-sm text-muted-foreground">{task.description}</p>
                   <p className="mt-2 text-xs capitalize">{task.priority} priority {task.dueDate}</p>

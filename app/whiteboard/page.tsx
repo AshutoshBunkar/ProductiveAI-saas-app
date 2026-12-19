@@ -15,9 +15,16 @@ import { WhiteboardSidebar } from '@/features/whiteboard/components/WhiteboardSi
 import WhiteboardCanvas from '@/features/whiteboard/components/WhiteboardCanvas';
 import { useWhiteboardStore } from '@/features/whiteboard/store';
 
+function openItem(id: string) {
+  const state = useWhiteboardStore.getState();
+  if (!state.whiteboards.some(item => item.id === id)) return false;
+  state.setActiveWhiteboard(id);
+  return true;
+}
+
 export default function WhiteboardPage() {
   return (
-    <LocalWorkspace area="whiteboard" persist={useWhiteboardStore.persist}>
+    <LocalWorkspace openItem={openItem} area="whiteboard" persist={useWhiteboardStore.persist}>
       <WhiteboardContent />
     </LocalWorkspace>
   );
