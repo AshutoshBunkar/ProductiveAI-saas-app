@@ -21,9 +21,9 @@ export default async function EditorPage({ params }: { params: Promise<{ spaceId
         <div className="flex flex-col h-full bg-gray-50/30 p-6 md:p-10 max-w-5xl mx-auto w-full">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 text-sm text-gray-500 mb-2 font-medium">
-            <Link href="/spaces" className="hover:text-purple-600 transition-colors">ALL SPACES</Link>
+            <Link href="/pages-spaces" className="hover:text-purple-600 transition-colors">ALL SPACES</Link>
             <ChevronRight size={14} />
-            <Link href={`/spaces/${spaceId}`} className="hover:text-purple-600 transition-colors" style={{ color: page.space.color }}>
+            <Link href={`/pages-spaces/${spaceId}`} className="hover:text-purple-600 transition-colors" style={{ color: page.space.color }}>
               {page.space.name.toUpperCase()}
             </Link>
             <ChevronRight size={14} />

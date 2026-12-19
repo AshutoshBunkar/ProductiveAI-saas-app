@@ -1,3 +1,4 @@
+import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
@@ -41,6 +42,11 @@ Rules:
 7. Return ONLY valid JSON. Do not include markdown code blocks.`;
 
 export async function POST(req: NextRequest) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: 'Sign in to use this feature.' }, { status: 401 });
+  }
+
   try {
     const { prompt, diagramType } = await req.json();
 

@@ -118,11 +118,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [workspaces, setWorkspaces] = useState<any[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [dynamicSidebarData, setDynamicSidebarData] = useState<{
-    recentPages: any[];
-    favoritePages: any[];
-    recentSpaces: any[];
-  }>({ recentPages: [], favoritePages: [], recentSpaces: [] });
+  const [dynamicSidebarData, setDynamicSidebarData] = useState<NonNullable<Awaited<ReturnType<typeof getDynamicSidebarData>>["data"]>>({ recentPages: [], favoritePages: [], recentSpaces: [] });
   const pathname = usePathname();
   
   const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
@@ -346,14 +342,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     )}
                     {dynamicSidebarData.favoritePages.map((item) => {
-                      const isActive = pathname === `/notes/${item.id}`;
+                      const isActive = pathname === `/pages-spaces/${item.spaceId}/pages/${item.id}`;
                       const sharedClass = [
                         "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
                         isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
-                        <Link key={`fav-${item.id}`} href={`/notes/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                        <Link key={`fav-${item.id}`} href={`/pages-spaces/${item.spaceId}/pages/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
                           <Star className="h-[18px] w-[18px] shrink-0 text-amber-400 fill-amber-400" />
                           <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                             {item.title}
@@ -372,14 +368,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     )}
                     {dynamicSidebarData.recentPages.map((item) => {
-                      const isActive = pathname === `/notes/${item.id}`;
+                      const isActive = pathname === `/pages-spaces/${item.spaceId}/pages/${item.id}`;
                       const sharedClass = [
                         "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
                         isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
-                        <Link key={`rec-${item.id}`} href={`/notes/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                        <Link key={`rec-${item.id}`} href={`/pages-spaces/${item.spaceId}/pages/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
                           <FileText className="h-[18px] w-[18px] shrink-0 text-slate-400" />
                           <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                             {item.title}
@@ -398,14 +394,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                     )}
                     {dynamicSidebarData.recentSpaces.map((item) => {
-                      const isActive = pathname === `/spaces/${item.id}`;
+                      const isActive = pathname === `/pages-spaces/${item.id}`;
                       const sharedClass = [
                         "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
                         isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
-                        <Link key={`spc-${item.id}`} href={`/spaces/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                        <Link key={`spc-${item.id}`} href={`/pages-spaces/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
                           <FolderOpen className="h-[18px] w-[18px] shrink-0" style={{ color: item.color }} />
                           <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                             {item.name}

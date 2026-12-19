@@ -1,3 +1,4 @@
+import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
 /**
@@ -10,6 +11,11 @@ import { NextResponse } from 'next/server';
  * Token expires in 60 s; each recording session must fetch a fresh one.
  */
 export async function GET() {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: 'Sign in to use this feature.' }, { status: 401 });
+  }
+
   const apiKey = process.env.ASSEMBLYAI_API_KEY;
 
   if (!apiKey) {
@@ -31,16 +37,20 @@ export async function GET() {
     );
 
     if (!res.ok) {
-      const body = await res.text();
-      console.error('[assemblyai/token] upstream error:', res.status, body);
+      console.error('[assemblyai/token] upstream error:', res.status);
       return NextResponse.json(
         { error: `AssemblyAI token request failed: ${res.status}` },
         { status: res.status }
       );
     }
 
-    const data = (await res.json()) as { token: string };
-    return NextResponse.json({ token: data.token });
+    const data = await res.json();
+    if (typeof data?.token !== 'string' || !data.token.trim()) {
+      return NextResponse.json({ error: 'Invalid voice token response.' }, { status: 502 });
+    }
+    return NextResponse.json({ token: data.token }, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   } catch (err) {
     console.error('[assemblyai/token] fetch error:', err);
     return NextResponse.json(

@@ -17,14 +17,14 @@ export async function getDynamicSidebarData() {
     if (!dbUser) return { success: false, error: "User not found" };
 
     const recentPagesRaw = await db
-      .select({ id: pages.id, title: pages.title })
+      .select({ id: pages.id, spaceId: pages.spaceId, title: pages.title })
       .from(pages)
       .where(eq(pages.userId, dbUser.id))
       .orderBy(desc(pages.updatedAt))
       .limit(3);
 
     const favoritePagesRaw = await db
-      .select({ id: pages.id, title: pages.title })
+      .select({ id: pages.id, spaceId: pages.spaceId, title: pages.title })
       .from(pages)
       .where(and(eq(pages.userId, dbUser.id), eq(pages.isFavorite, true)))
       .orderBy(desc(pages.updatedAt))
