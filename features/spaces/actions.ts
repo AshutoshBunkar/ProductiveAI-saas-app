@@ -1,8 +1,10 @@
 "use server";
 
 import { currentActor, inWorkspace } from "@/db/access";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, gte, lt, inArray } from "drizzle-orm";
 import { db, spaces, pages } from "@/db";
+
+import { pageTemplate } from "./pageTemplates";
 
 // Spaces Actions
 export async function getSpaces() {
@@ -76,16 +78,17 @@ export async function createPage(data: { spaceId: number; title: string; type: s
   const actor = await currentActor();
   if (!actor) throw new Error("Unauthorized");
 
-  const parent = and(eq(spaces.id, data.spaceId), eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor));
+  if (!data.title.trim()) throw new Error("Title required");
+  const parent = and(eq(spaces.isArchived, false), eq(spaces.id, data.spaceId), eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor));
   if (!await db.query.spaces.findFirst({ where: parent })) throw new Error("Space not found");
 
   const [newPage] = await db.insert(pages).values({
     userId: actor.id,
     workspaceId: actor.workspaceId,
     spaceId: data.spaceId,
-    title: data.title,
+    title: data.title.trim(),
     type: data.type,
-    content: null,
+    content: pageTemplate(data.type),
   }).returning();
 
   // Update space updatedAt
@@ -106,16 +109,26 @@ export async function togglePageFavorite(pageId: number, isFavorite: boolean) {
   return updated;
 }
 
-export async function updatePageContent(pageId: number, content: any) {
+export async function updatePageContent(pageId: number, expected: number, title: string, content: unknown) {
   const actor = await currentActor();
   if (!actor) throw new Error("Unauthorized");
-
+  if (!Number.isSafeInteger(pageId) || pageId < 1 || !Number.isSafeInteger(expected) ||
+      typeof title !== "string" || !title.trim() ||
+      !content || typeof content !== "object" || !("type" in content) || content.type !== "doc") {
+    throw new Error("Invalid page");
+  }
+  const activeSpaces = db.select({ id: spaces.id }).from(spaces).where(and(
+    eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor), eq(spaces.isArchived, false),
+  ));
+  // Postgres defaults may include microseconds. JS Date preserves milliseconds.
   const [updated] = await db.update(pages)
-    .set({ content, updatedAt: new Date() })
-    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))))
-    .returning();
+    .set({ title: title.trim(), content, updatedAt: new Date(Math.max(Date.now(), expected + 1)) })
+    .where(and(eq(pages.id, pageId), eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor),
+      eq(pages.isArchived, false), inArray(pages.spaceId, activeSpaces),
+      gte(pages.updatedAt, new Date(expected)), lt(pages.updatedAt, new Date(expected + 1))))
+    .returning({ updatedAt: pages.updatedAt });
 
-  return updated;
+  return updated?.updatedAt.getTime() ?? null;
 }
 
 export async function getPage(pageId: number) {
@@ -130,7 +143,7 @@ export async function getPage(pageId: number) {
     }
   });
 
-  if (!page || page.space.userId !== actor.id || page.space.workspaceId !== actor.workspaceId) throw new Error("Page not found");
+  if (!page || page.space.userId !== actor.id || page.space.workspaceId !== actor.workspaceId) return null;
 
   return page;
 }
@@ -142,16 +155,16 @@ export async function deleteSpace(spaceId: number) {
   if (!actor) throw new Error("Unauthorized");
 
   // Drizzle cascade will handle pages if configured, otherwise we just delete
-  await db.delete(spaces)
-    .where(and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor))));
+  return db.delete(spaces)
+    .where(and(eq(spaces.id, spaceId), and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor)))).returning({ id: spaces.id });
 }
 
 export async function deletePage(pageId: number) {
   const actor = await currentActor();
   if (!actor) throw new Error("Unauthorized");
 
-  await db.delete(pages)
-    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor))));
+  return db.delete(pages)
+    .where(and(eq(pages.id, pageId), and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor)))).returning({ id: pages.id });
 }
 
 export async function archiveSpace(spaceId: number, isArchived: boolean) {
@@ -219,7 +232,7 @@ export async function movePage(pageId: number, targetSpaceId: number) {
   if (!actor) throw new Error("Unauthorized");
 
   if (!await db.query.spaces.findFirst({
-    where: and(eq(spaces.id, targetSpaceId), eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor)),
+    where: and(eq(spaces.id, targetSpaceId), eq(spaces.isArchived, false), eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor)),
   })) throw new Error("Space not found");
   return await db.update(pages)
     .set({ spaceId: targetSpaceId, updatedAt: new Date() })

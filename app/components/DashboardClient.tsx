@@ -8,6 +8,7 @@ import {
   ArrowUpRight, Bot, CalendarDays, CheckCircle2, ChevronRight, Columns3,
   FileText, FolderOpen, PenTool, Plus, Search, StickyNote,
 } from "lucide-react";
+import { useNotesSync } from "@/features/notes/hooks/useNotesSync";
 import { useNotesStore } from "@/features/notes/store";
 import { useWhiteboardStore } from "@/features/whiteboard/store";
 import {
@@ -96,17 +97,24 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   const [limit, setLimit] = useState(6);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [local, setLocal] = useState<{ notes: RecentItem[] | null; boards: RecentItem[] | null }>();
+  const [local, setLocal] = useState<{ boards: RecentItem[] | null }>();
   const { userId, workspaceId } = data;
+  const notesSync = useNotesSync(userId, workspaceId);
+  const notes = useNotesStore(state => state.notes);
+  const available = notesSync.ready && !["Workspace changed", "Storage unavailable"].includes(notesSync.status);
+  const noteItems: RecentItem[] | undefined = available ? notes.filter(n => !n.isDeleted).map(n => ({
+    id: n.id, type: "Note", title: n.title || "Untitled",
+    href: "/notes?item=" + encodeURIComponent(n.id), timestamp: Date.parse(n.updatedAt),
+  })) : undefined;
 
   useEffect(() => {
-    const read = (area: "notes" | "whiteboard") => {
+    const read = (area: "whiteboard") => {
       try { return localItems(area, localStorage.getItem(localKey(area, userId, workspaceId))); }
       catch { return null; }
     };
     const sync = () => {
       setNow(new Date());
-      setLocal({ notes: read("notes"), boards: read("whiteboard") });
+      setLocal({ boards: read("whiteboard") });
     };
     const refresh = () => { setBusy(false); sync(); router.refresh(); };
     const timer = window.setInterval(() => setNow(new Date()), 30000);
@@ -131,10 +139,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         router.refresh();
         throw new Error();
       }
-      const persist = area === "notes" ? useNotesStore.persist : useWhiteboardStore.persist;
-      persist.setOptions({ name: localKey(area, userId, workspaceId) });
-      await persist.rehydrate();
-      if (!persist.hasHydrated()) throw new Error();
+      if (area === "whiteboard") {
+        const { persist } = useWhiteboardStore;
+        persist.setOptions({ name: localKey(area, userId, workspaceId) });
+        await persist.rehydrate();
+        if (!persist.hasHydrated()) throw new Error();
+      } else if (useNotesStore.persist.getOptions().name !== localKey(area, userId, workspaceId)) {
+        throw new Error();
+      }
       const id = area === "notes" ? useNotesStore.getState().createNote() : useWhiteboardStore.getState().createWhiteboard();
       router.push(`/${area}?item=${encodeURIComponent(id)}`);
     } catch {
@@ -143,12 +155,12 @@ export function DashboardClient({ data }: { data: DashboardData }) {
     }
   }
 
-  const items = recentItems(data, [...(local?.notes ?? []), ...(local?.boards ?? [])]);
+  const items = recentItems(data, [...(noteItems ?? []), ...(local?.boards ?? [])]);
   const results = items.filter(item => (kind === "All" || item.type === kind) &&
     item.title.toLowerCase().includes(query.trim().toLowerCase()));
   const metrics = [
     { name: "Boards", count: data.boards.length, href: "/tasks", icon: Columns3, color: "bg-emerald-50 text-emerald-700" },
-    { name: "Notes", count: local?.notes?.length, href: "/notes", icon: StickyNote, color: "bg-rose-50 text-rose-700" },
+    { name: "Notes", count: noteItems?.length, href: "/notes", icon: StickyNote, color: "bg-rose-50 text-rose-700" },
     { name: "Whiteboards", count: local?.boards?.length, href: "/whiteboard", icon: PenTool, color: "bg-orange-50 text-orange-700" },
     { name: "Spaces", count: data.spaces.length, href: "/pages-spaces", icon: FolderOpen, color: "bg-sky-50 text-sky-700" },
     { name: "Saved chats", count: data.chatCount, href: "/ai-assistant", icon: Bot, color: "bg-violet-50 text-violet-700" },
@@ -164,7 +176,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/calendar?new=task" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"><Plus className="size-4"/>New task</Link>
-            <button className={action} disabled={busy} onClick={() => createLocal("notes")}><StickyNote className="size-4"/>New note</button>
+            <button className={action} disabled={busy || !available} onClick={() => createLocal("notes")}><StickyNote className="size-4"/>New note</button>
             <button className={action} disabled={busy} onClick={() => createLocal("whiteboard")}><PenTool className="size-4"/>New whiteboard</button>
             <Link href="/ai-assistant" className={action}><Bot className="size-4"/>Ask AI</Link>
           </div>
@@ -179,7 +191,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               </Link>
             ))}
           </nav>
-          <p className="mt-2 text-xs text-slate-500">Notes and whiteboards are saved in this browser. {local && (!local.notes || !local.boards) && "Some local items could not be read."}</p>
+          <p className="mt-2 text-xs text-slate-500">Notes · {notesSync.status} {notesSync.status === "Local only" && <button className="underline" onClick={notesSync.retry}>Retry</button>} · Whiteboards are saved in this browser. {local && !local.boards && "Whiteboards could not be read."}</p>
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           {now ? <Agenda data={data} now={now} /> : <div className={panel + " p-6"}>Loading tasks…</div>}

@@ -1,9 +1,10 @@
-import { SignUp } from "@clerk/nextjs";
+import { Suspense } from "react";
+import AuthForm from "@/app/components/AuthForm";
 
 export default function SignUpPage() {
   return (
-    <main style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>
-      <SignUp forceRedirectUrl="/sync-user" signInUrl="/sign-in" />
-    </main>
+    <Suspense fallback={<p role="status">Loading account…</p>}>
+      <AuthForm mode="sign-up" />
+    </Suspense>
   );
 }

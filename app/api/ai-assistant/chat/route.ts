@@ -1,165 +1,143 @@
 import { currentActor, inWorkspace, personalTasks, boardScope } from "@/db/access";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { streamText, tool } from "ai";
+import { streamText, tool, stepCountIs, type ModelMessage } from "ai";
 import { z } from "zod";
 import { db } from "@/db";
-import { conversations, messages as dbMessages, tasks, boards } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { conversations, messages, tasks, boards } from "@/db/schema";
+import { eq, and, desc, sql } from "drizzle-orm";
+import { DEFAULT_COLUMNS } from "@/features/tasks/constants";
 
-export const maxDuration = 30; // 30 seconds
+export const maxDuration = 60;
 
-// ─── Tool Schemas ──────────────────────────────────────────────────────────────
-
-const createTaskSchema = z.object({
-  title: z.string().describe("The title of the task"),
-  description: z.string().optional().describe("Task description"),
-  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
-  dueDate: z.string().optional().describe("Due date in YYYY-MM-DD format"),
+const id = z.number().int().positive().max(2147483647);
+const requestSchema = z.object({
+  conversationId: z.union([id, z.string().regex(/^[1-9]\d{0,9}$/).transform(Number).pipe(id)]).optional(),
+  timeZone: z.string().max(100).default("UTC"),
+  messages: z.array(z.unknown()).min(1),
 });
-
-const deleteTaskSchema = z.object({
-  taskId: z.number().describe("The ID of the task to delete"),
-});
-
-const createBoardSchema = z.object({
-  name: z.string().describe("The name of the board"),
-});
-
-const deleteBoardSchema = z.object({
-  boardId: z.number().describe("The ID of the board to delete"),
-});
-
-// ─── POST /api/ai-assistant/chat ──────────────────────────────────────────────
+const promptSchema = z.object({
+  role: z.literal("user"),
+  text: z.string().optional(),
+  parts: z.array(z.object({ type: z.literal("text"), text: z.string() })).optional(),
+}).transform(m => m.parts?.map(p => p.text).join("") ?? m.text ?? "")
+  .pipe(z.string().trim().min(1).max(8000));
 
 export async function POST(req: Request) {
-  const dbUser = await currentActor();
-  if (!dbUser) return new Response("Unauthorized", { status: 401 });
-  const { messages, conversationId } = await req.json();
-  if (!Array.isArray(messages) || !messages.length) return new Response("Messages required", { status: 400 });
-  if (conversationId != null) {
-    const id = Number(conversationId);
-    if (!Number.isSafeInteger(id) || id <= 0 || String(id) !== String(conversationId)) {
-      return new Response("Invalid conversation", { status: 400 });
-    }
-    const conversation = await db.query.conversations.findFirst({
-      where: and(eq(conversations.id, id), eq(conversations.userId, dbUser.id), inWorkspace(conversations.workspaceId, dbUser)),
-      columns: { id: true },
-    });
-    if (!conversation) return new Response("Conversation not found", { status: 404 });
+  const actor = await currentActor();
+  if (!actor) return new Response("Unauthorized", { status: 401 });
+  const parsed = requestSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return new Response("Invalid request", { status: 400 });
+  const { conversationId, timeZone } = parsed.data;
+  const prompt = promptSchema.safeParse(parsed.data.messages.at(-1));
+  if (!prompt.success) return new Response("Enter 1 to 8000 characters.", { status: 400 });
+  let today;
+  try {
+    today = new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date());
+  } catch {
+    return new Response("Invalid time zone", { status: 400 });
   }
 
-  const google = createGoogleGenerativeAI({
-    apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-  });
-
-  // Save the latest user message to the DB
-  const latestMessage = messages[messages.length - 1];
-  if (latestMessage.role === "user" && conversationId) {
-    await db.insert(dbMessages).values({
-      conversationId: parseInt(conversationId),
-      role: "user",
-      content: latestMessage.text || latestMessage.content || latestMessage.parts?.filter((p: any) => p.type === 'text').map((p: any) => p.text).join('') || "",
+  const scope = and(eq(conversations.userId, actor.id), inWorkspace(conversations.workspaceId, actor));
+  if (conversationId) {
+    const existing = await db.query.conversations.findFirst({
+      where: and(eq(conversations.id, conversationId), scope), columns: { id: true },
     });
+    if (!existing) return new Response("Conversation not found", { status: 404 });
   }
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  if (!apiKey) return new Response("Gemini is not configured.", { status: 503 });
+  const google = createGoogleGenerativeAI({ apiKey });
+  const title = prompt.data.replace(/\s+/g, " ").slice(0, 64);
+  const owner = { userId: actor.id, workspaceId: actor.workspaceId };
+  const chatId = conversationId ?? (await db.insert(conversations).values({ ...owner, title })
+    .returning({ id: conversations.id }))[0].id;
 
-  const coreMessages = messages.map((m: any) => ({
-    role: m.role === "assistant" || m.role === "user" || m.role === "system" ? m.role : "user",
-    content: m.content || m.text || m.parts?.filter((p: any) => p.type === "text").map((p: any) => p.text).join("") || "",
-  }));
+  // Only the latest prompt comes from the browser. Never replay client-supplied system or tool messages.
+  const history = await db.select({ role: messages.role, content: messages.content }).from(messages)
+    .where(eq(messages.conversationId, chatId)).orderBy(desc(messages.id)).limit(24);
+  const context: ModelMessage[] = [];
+  for (const row of history.reverse()) {
+    if (row.role === "user" || row.role === "assistant") context.push({ role: row.role, content: row.content });
+  }
+  context.push({ role: "user", content: prompt.data });
+  await db.batch([
+    db.insert(messages).values({ conversationId: chatId, role: "user", content: prompt.data }),
+    db.update(conversations).set({ updatedAt: new Date(), ...(!history.length && { title }) })
+      .where(and(eq(conversations.id, chatId), scope)),
+  ]);
 
+  // Destructive tools require an explicit command matching the exact resource and ID.
+  const deletion = /^delete (task|board) #?([1-9]\d{0,9})$/i.exec(prompt.data);
   const result = streamText({
-    model: google("gemini-2.5-flash"),
-    system: `You are the AI Assistant for a productivity app. You act as a central command center.
-You can help users manage tasks, calendars, kanban boards, notes, and templates.
-You must only access and modify data belonging to the current user (which is handled securely via tools).
-If a user asks you to perform an action but does not provide enough information (e.g. "Create a task" without a title), ask them for the missing details.
-Always respond in a helpful, friendly, and concise manner.
-Use markdown formatting where appropriate.
-If you use a tool to create or delete something, inform the user about the result.
-`,
-    messages: coreMessages,
+    model: google(process.env.GEMINI_MODEL || "gemini-3.5-flash"),
+    system: `You are ZSpace's productivity assistant. Today is ${today}. Use concise Markdown.
+Only create tasks and boards when requested. Ask for missing names. For deletion require the exact command
+"delete task #123" or "delete board #123". Report success only after a successful tool result.
+You cannot read notes, browse the web, or deliver reminders. Ask users to paste material to summarize.`,
+    messages: context,
+    stopWhen: stepCountIs(2),
+    prepareStep: ({ stepNumber }) => stepNumber ? { toolChoice: "none" } : {},
     tools: {
       createTask: tool({
-        description: "Create a new task for the user",
-        parameters: createTaskSchema,
-        // @ts-expect-error Vercel AI SDK TS inference issue
-        execute: async (args: z.infer<typeof createTaskSchema>) => {
-          const { title, description, priority, dueDate } = args;
-          const [newTask] = await db
-            .insert(tasks)
-            .values({
-              userId: dbUser.id,
-              workspaceId: dbUser.workspaceId,
-              title,
-              description: description || null,
-              priority: priority || "medium",
-              dueDate: dueDate || null,
-            })
-            .returning({ id: tasks.id });
-          return { success: true, taskId: newTask.id };
-        },
-      }),
-      deleteTask: tool({
-        description: "Delete a specific task by ID",
-        parameters: deleteTaskSchema,
-        // @ts-expect-error Vercel AI SDK TS inference issue
-        execute: async (args: z.infer<typeof deleteTaskSchema>) => {
-          const { taskId } = args;
-          const [deleted] = await db.delete(tasks)
-            .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true))).returning({ id: tasks.id });
-          if (!deleted) return { success: false, message: "Not found or access denied" };
-          return { success: true, message: "Task deleted successfully" };
+        description: "Create a personal task, optionally scheduled for a date",
+        inputSchema: z.object({
+          title: z.string().trim().min(1).max(200),
+          description: z.string().max(2000).optional(),
+          priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+          dueDate: z.iso.date().optional(),
+        }),
+        execute: async ({ title, description, priority, dueDate }) => {
+          const [task] = await db.insert(tasks).values({
+            ...owner, title, description, priority: priority ?? "medium", dueDate,
+            scheduledDate: dueDate, status: dueDate ? "scheduled" : "draft",
+          }).returning({ id: tasks.id });
+          return { success: true, taskId: task.id };
         },
       }),
       createBoard: tool({
-        description: "Create a new Kanban board",
-        parameters: createBoardSchema,
-        // @ts-expect-error Vercel AI SDK TS inference issue
-        execute: async (args: z.infer<typeof createBoardSchema>) => {
-          const { name } = args;
-          const [newBoard] = await db
-            .insert(boards)
-            .values({
-              userId: dbUser.id,
-              workspaceId: dbUser.workspaceId,
-              name,
-            })
-            .returning({ id: boards.id });
-          return { success: true, boardId: newBoard.id };
+        description: "Create a Kanban board with default columns",
+        inputSchema: z.object({ name: z.string().trim().min(1).max(50) }),
+        execute: async ({ name }) => {
+          // One PostgreSQL statement so column creation cannot leave a partial board.
+          const result = await db.execute<{ board_id: number }>(sql`
+            with created as (
+              insert into boards (user_id, workspace_id, name)
+              values (${actor.id}, ${actor.workspaceId}, ${name}) returning id
+            )
+            insert into board_columns (board_id, name, position)
+            select id, lane.name, lane.position from created cross join (values
+              ${sql.join(DEFAULT_COLUMNS.map((label, i) => sql`(${label}::text, ${i}::integer)`), sql`, `)}
+            ) as lane(name, position) returning board_id
+          `);
+          return { success: true, boardId: result.rows[0].board_id };
+        },
+      }),
+      deleteTask: tool({
+        description: "Delete a task by explicit command",
+        inputSchema: z.object({ taskId: id }),
+        execute: async ({ taskId }) => {
+          if (deletion?.[1].toLowerCase() !== "task" || Number(deletion[2]) !== taskId) return { success: false };
+          const rows = await db.delete(tasks).where(and(eq(tasks.id, taskId), personalTasks(actor, true))).returning({ id: tasks.id });
+          return { success: rows.length === 1 };
         },
       }),
       deleteBoard: tool({
-        description: "Delete a Kanban board by ID",
-        parameters: deleteBoardSchema,
-        // @ts-expect-error Vercel AI SDK TS inference issue
-        execute: async (args: z.infer<typeof deleteBoardSchema>) => {
-          const { boardId } = args;
-          const [deleted] = await db.delete(boards)
-            .where(and(eq(boards.id, boardId), boardScope(dbUser, "owner"))).returning({ id: boards.id });
-          if (!deleted) return { success: false, message: "Not found or access denied" };
-          return { success: true, message: "Board deleted successfully" };
+        description: "Delete an owned board by explicit command",
+        inputSchema: z.object({ boardId: id }),
+        execute: async ({ boardId }) => {
+          if (deletion?.[1].toLowerCase() !== "board" || Number(deletion[2]) !== boardId) return { success: false };
+          const rows = await db.delete(boards).where(and(eq(boards.id, boardId), boardScope(actor, "owner"))).returning({ id: boards.id });
+          return { success: rows.length === 1 };
         },
       }),
-      // Expand with more tools for notes, templates, calendar as needed
     },
-    onFinish: async ({ text, toolCalls, toolResults }) => {
-      // Save AI response to DB
-      if (conversationId) {
-        // If there's text response, save it
-        if (text) {
-          await db.insert(dbMessages).values({
-            conversationId: parseInt(conversationId),
-            role: "assistant",
-            content: text,
-          });
-        }
-        
-        // If tools were called and returned results, we can format them or rely on client state
-        // For strictness, you can also store tool results in DB if your message schema supports JSON,
-        // but here we just store the final text response.
-      }
+    onFinish: async ({ steps }) => {
+      const content = steps.map(step => step.text).join("\n").trim();
+      if (content) await db.insert(messages).values({ conversationId: chatId, role: "assistant", content });
     },
   });
-
-  return result.toUIMessageStreamResponse();
+  return result.toUIMessageStreamResponse({
+    headers: { "X-Conversation-Id": String(chatId) },
+    onError: () => "Gemini could not finish. Check your workspace before repeating an action.",
+  });
 }

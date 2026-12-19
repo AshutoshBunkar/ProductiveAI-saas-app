@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import type { Note, NoteColor } from './types';
 
-function generateId(): string {
+export function generateId(): string {
   return `note_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
@@ -16,10 +16,7 @@ const DEFAULT_CONTENT = JSON.stringify({
   content: [{ type: 'paragraph' }],
 });
 
-interface NotesState {
-  notes: Note[];
-  activeNoteId: string | null;
-}
+type NotesState = import("./sync").Snapshot;
 
 interface NotesActions {
   createNote: () => string;
@@ -36,6 +33,7 @@ interface NotesActions {
 export const useNotesStore = create<NotesState & NotesActions>()(
   persist(
     immer((set) => ({
+      revisions: {}, pending: {},
       notes: [],
       activeNoteId: null,
 
@@ -43,6 +41,7 @@ export const useNotesStore = create<NotesState & NotesActions>()(
         const id = generateId();
         const ts = now();
         set((state) => {
+          state.pending[id] = true;
           state.notes.unshift({
             id,
             title: 'Untitled',
@@ -64,6 +63,7 @@ export const useNotesStore = create<NotesState & NotesActions>()(
           if (!note) return;
           if (patch.title !== undefined) note.title = patch.title;
           if (patch.content !== undefined) note.content = patch.content;
+          state.pending[id] = true;
           note.updatedAt = now();
         });
       },
@@ -73,6 +73,7 @@ export const useNotesStore = create<NotesState & NotesActions>()(
           const note = state.notes.find((n) => n.id === id);
           if (!note) return;
           note.isDeleted = true;
+          state.pending[id] = true;
           note.updatedAt = now();
           if (state.activeNoteId === id) {
             const next = state.notes.find((n) => !n.isDeleted && n.id !== id);
@@ -86,12 +87,14 @@ export const useNotesStore = create<NotesState & NotesActions>()(
           const note = state.notes.find((n) => n.id === id);
           if (!note) return;
           note.isDeleted = false;
+          state.pending[id] = true;
           note.updatedAt = now();
         });
       },
 
       permanentlyDeleteNote(id) {
         set((state) => {
+          state.pending[id] = true;
           state.notes = state.notes.filter((n) => n.id !== id);
           if (state.activeNoteId === id) state.activeNoteId = null;
         });
@@ -102,6 +105,7 @@ export const useNotesStore = create<NotesState & NotesActions>()(
           const note = state.notes.find((n) => n.id === id);
           if (!note) return;
           note.isPinned = pinned;
+          state.pending[id] = true;
           note.updatedAt = now();
         });
       },
@@ -122,6 +126,7 @@ export const useNotesStore = create<NotesState & NotesActions>()(
             updatedAt: ts,
           };
           const idx = state.notes.findIndex((n) => n.id === id);
+          state.pending[newId] = true;
           state.notes.splice(idx + 1, 0, copy);
           state.activeNoteId = newId;
         });
@@ -132,6 +137,7 @@ export const useNotesStore = create<NotesState & NotesActions>()(
           const note = state.notes.find((n) => n.id === id);
           if (!note) return;
           note.color = color;
+          state.pending[id] = true;
           note.updatedAt = now();
         });
       },
@@ -146,7 +152,7 @@ export const useNotesStore = create<NotesState & NotesActions>()(
       name: 'mosaic-notes-v1',
       skipHydration: true,
       merge: (saved, current) => ({
-        ...current, notes: [], activeNoteId: null, ...(saved ?? {}),
+        ...current, revisions: {}, pending: {}, notes: [], activeNoteId: null, ...(saved ?? {}),
       }),
       storage: createJSONStorage(() => localStorage),
     }

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useMemo, useTransition } from "react";
+import React, { useState, useMemo } from "react";
 import { Search, Plus, Folder, Star, Clock, Palette, Edit2, Copy, Archive, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSpaceMutation } from "./useSpaceMutation";
 import { formatDistanceToNow } from "date-fns";
 import { CreateSpaceModal } from "./CreateSpaceModal";
 import { ActionMenu } from "./ActionMenu";
@@ -37,9 +37,8 @@ interface Props {
 type SortOption = "Recently Updated" | "Name A-Z" | "Name Z-A" | "Most Pages" | "Favorites";
 
 export function SpacesList({ initialSpaces }: Props) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [spaces, setSpaces] = useState(initialSpaces);
+  const { run, error, refresh } = useSpaceMutation();
+  const spaces = initialSpaces;
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("All"); // All, Favorites, Archived
   const [sortBy, setSortBy] = useState<SortOption>("Recently Updated");
@@ -49,50 +48,21 @@ export function SpacesList({ initialSpaces }: Props) {
   const [renameModal, setRenameModal] = useState<{ isOpen: boolean; id: number; name: string }>({ isOpen: false, id: 0, name: "" });
   const [colorModal, setColorModal] = useState<{ isOpen: boolean; id: number; color: string }>({ isOpen: false, id: 0, color: "" });
 
-  const refreshData = () => {
-    startTransition(() => {
-      router.refresh();
-      // Since it's a client component with initialData prop, we might need to rely on Next.js revalidating the page.
-      // Assuming parent fetches data and passes it down.
-    });
-  };
-
-  // Optimistic update helper
-  const updateLocalSpace = (id: number, updates: Partial<Space>) => {
-    setSpaces(prev => prev.map(s => s.id === id ? { ...s, ...updates, updatedAt: new Date() } : s));
-  };
-
   const handleRename = async (newName: string) => {
-    updateLocalSpace(renameModal.id, { name: newName });
-    await renameSpace(renameModal.id, newName);
-    refreshData();
+    await run(() => renameSpace(renameModal.id, newName));
   };
 
   const handleColorChange = async (newColor: string) => {
-    updateLocalSpace(colorModal.id, { color: newColor });
-    await updateSpaceColor(colorModal.id, newColor);
-    refreshData();
+    await run(() => updateSpaceColor(colorModal.id, newColor));
   };
 
   const handleToggleFavorite = async (space: Space) => {
-    updateLocalSpace(space.id, { isFavorite: !space.isFavorite });
-    await toggleSpaceFavorite(space.id, !space.isFavorite);
-    refreshData();
+    await run(() => toggleSpaceFavorite(space.id, !space.isFavorite));
   };
 
   const handleArchive = async (space: Space) => {
     const isArchiving = !space.isArchived;
-    if (isArchiving) {
-       // Moving to archive, no confirmation needed
-       updateLocalSpace(space.id, { isArchived: true });
-       await archiveSpace(space.id, true);
-       refreshData();
-    } else {
-       // Restoring
-       updateLocalSpace(space.id, { isArchived: false });
-       await archiveSpace(space.id, false);
-       refreshData();
-    }
+    await run(() => archiveSpace(space.id, isArchiving));
   };
 
   const handleDelete = async (space: Space) => {
@@ -102,17 +72,12 @@ export function SpacesList({ initialSpaces }: Props) {
       : `Are you sure you want to delete "${space.name}"? All its ${space.pages.length} pages will also be deleted.`;
       
     if (window.confirm(msg)) {
-      setSpaces(prev => prev.filter(s => s.id !== space.id));
-      await deleteSpace(space.id);
-      refreshData();
+      await run(() => deleteSpace(space.id));
     }
   };
 
   const handleDuplicate = async (space: Space) => {
-    // Optimistic UI for duplicate is harder, just refresh after
-    await duplicateSpace(space.id);
-    // Reload whole page to get new data
-    window.location.reload(); 
+    await run(() => duplicateSpace(space.id));
   };
 
   // Filtering & Sorting
@@ -153,11 +118,12 @@ export function SpacesList({ initialSpaces }: Props) {
 
   return (
     <div className="flex-1 w-full max-w-7xl mx-auto p-6 md:p-10">
+      {error && <p role="alert" className="p-3 text-red-700">{error}</p>}
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">All Spaces</h1>
-          <p className="text-sm text-gray-500 mt-1">{spaces.filter(s => !s.isArchived).length} active spaces</p>
+          <p className="text-sm text-gray-500 mt-1">{spaces.filter(s => !s.isArchived).length} active spaces · Group pages by project here. Use <Link href="/notes" className="underline">Notes</Link> for quick ideas.</p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="relative flex-1 md:w-72 group">
@@ -220,7 +186,7 @@ export function SpacesList({ initialSpaces }: Props) {
           <Folder className="mx-auto text-gray-300 mb-4" size={48} />
           <h3 className="text-lg font-medium text-gray-900">No spaces found</h3>
           <p className="text-gray-500 mt-1">
-            {search ? "No matching results found." : activeTab === "Archived" ? "No archived spaces." : "Create your first Space to organize projects, notes and knowledge."}
+            {search ? "No matching results found." : activeTab === "Archived" ? "No archived spaces." : "Create your first Space to organize project pages."}
           </p>
         </div>
       ) : (
@@ -276,7 +242,7 @@ export function SpacesList({ initialSpaces }: Props) {
       <CreateSpaceModal 
         isOpen={isCreateModalOpen} 
         onClose={() => setCreateModalOpen(false)} 
-        onSuccess={() => window.location.reload()} 
+        onSuccess={() => { setCreateModalOpen(false); setActiveTab("All"); setSearch(""); refresh(); }}
       />
 
       <RenameModal

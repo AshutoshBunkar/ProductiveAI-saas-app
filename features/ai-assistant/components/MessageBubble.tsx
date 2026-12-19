@@ -1,8 +1,9 @@
 "use client";
 
-import { UIMessage } from "@ai-sdk/react";
+import { isToolUIPart, type UIMessage } from "ai";
 import { cn } from "../lib/utils";
-import { Sparkles, User, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Volume2, Sparkles, User, CheckCircle2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -11,15 +12,14 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ message }: MessageBubbleProps) {
+  const [reading, setReading] = useState(false);
+  useEffect(() => () => {
+    if (reading) window.speechSynthesis.cancel();
+  }, [reading]);
   const isUser = message.role === "user";
 
-  // Check if there are tool invocations (using Vercel AI SDK format)
-  // For standard messages it just renders text
-  // toolInvocations array has objects with `toolName`, `args`, `result` etc.
-
-  const textParts = message.parts?.filter((p: any) => p.type === 'text') || [];
-  const content = textParts.map((p: any) => p.text).join('') || (message as any).text || (message as any).content || '';
-  const toolInvocations = message.parts?.filter((p: any) => p.type === 'tool-invocation').map((p: any) => p.toolInvocation) || (message as any).toolInvocations || [];
+  const content = message.parts.filter(p => p.type === "text").map(p => p.text).join("");
+  const actions = message.parts.filter(isToolUIPart);
 
   return (
     <div
@@ -52,41 +52,41 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           )}
         >
           {content ? (
-            <div className="prose prose-sm dark:prose-invert max-w-none break-words">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            <div className="prose prose-sm dark:prose-invert max-w-none break-words [&_pre]:overflow-auto">
+              <ReactMarkdown components={{ img: () => null }} remarkPlugins={[remarkGfm]}>
                 {content}
               </ReactMarkdown>
             </div>
           ) : (
-            <div className="text-sm italic opacity-70">Processing...</div>
+            <div className="text-sm italic opacity-70">{actions.length ? "Workspace action" : "Waiting for a reply…"}</div>
           )}
         </div>
 
-        {/* Display Tool Actions / Feedback if any */}
-        {toolInvocations && toolInvocations.length > 0 && (
-          <div className="mt-3 space-y-2">
-            {toolInvocations.map((toolCall: any, idx: number) => {
-              if (toolCall.state === "result") {
-                return (
-                  <div key={idx} className="flex items-center gap-2 bg-green-500/10 text-green-600 dark:text-green-400 p-2.5 rounded-lg border border-green-500/20 text-xs font-medium">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>
-                      {toolCall.toolName === "createTask" && "Task created successfully"}
-                      {toolCall.toolName === "deleteTask" && "Task deleted"}
-                      {toolCall.toolName === "createBoard" && "Board created"}
-                      {toolCall.toolName === "deleteBoard" && "Board deleted"}
-                      {!["createTask", "deleteTask", "createBoard", "deleteBoard"].includes(toolCall.toolName) && "Action completed successfully"}
-                    </span>
-                  </div>
-                );
-              }
-              return null;
-            })}
-          </div>
+        {!isUser && content && (
+          <button className="flex items-center gap-1 text-xs text-muted-foreground" onClick={() => {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            if (reading) return setReading(false);
+            const speech = new SpeechSynthesisUtterance(content);
+            speech.onend = speech.onerror = () => setReading(false);
+            setReading(true);
+            window.speechSynthesis.speak(speech);
+          }}>
+            <Volume2 size={14} /> {reading ? "Stop reading" : "Read aloud"}
+          </button>
         )}
+        {actions.map(action => {
+          const done = action.state === "output-available";
+          const success = done && (action.output as { success?: boolean })?.success === true;
+          const failed = action.state === "output-error" || (done && !success);
+          return (
+            <div key={action.toolCallId} className="flex items-center gap-2 text-xs">
+              {success && <CheckCircle2 className="size-4 text-green-600" />}
+              {action.type.slice(5).replace(/([A-Z])/g, " $1")} · {success ? "Completed" : failed ? "Failed" : "Working…"}
+            </div>
+          );
+        })}
       </div>
-
-
     </div>
   );
 }

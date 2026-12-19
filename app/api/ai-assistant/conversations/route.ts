@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { conversations } from "@/db/schema";
 import { and, desc, eq } from "drizzle-orm";
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const dbUser = await currentActor();
     if (!dbUser) return new Response("Unauthorized", { status: 401 });
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST() {
   try {
     const dbUser = await currentActor();
     if (!dbUser) return new Response("Unauthorized", { status: 401 });

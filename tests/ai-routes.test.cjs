@@ -48,3 +48,67 @@ for (const path of voiceRoutes) {
     assert.equal((await bad.GET()).status, 502);
   });
 }
+
+function microphone() {
+  const source = readFileSync("features/ai-assistant/lib/useDictation.ts", "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const state = { sent: [], stopped: false, closed: false, exports: {} };
+  class AudioContext {
+    sampleRate = 16000;
+    audioWorklet = { addModule: async () => {} };
+    async resume() {}
+    async close() { state.closed = true; }
+    createMediaStreamSource() { return {connect() {}}; }
+  }
+  class WebSocket {
+    static OPEN = 1;
+    readyState = 1;
+    constructor(url) { state.url = url; state.ws = this; }
+    send(raw) { state.sent.push(JSON.parse(raw).type); }
+    close() { this.readyState = 3; }
+  }
+  const track = {stop() {state.stopped = true;}};
+  const mediaDevices = {getUserMedia: async () => ({ getTracks: () => [track], getAudioTracks: () => [track] })};
+  runInNewContext(outputText, {
+    exports: state.exports, navigator: {mediaDevices}, window: {AudioContext}, AudioContext,
+    AudioWorkletNode: class {port = {}; connect() {} disconnect() {}},
+    WebSocket, AbortController, URLSearchParams, DOMException, setTimeout, clearTimeout,
+    fetch: async () => Response.json({ token: "temporary" }),
+    require: () => ({
+      useState: value => [value, () => {}], useRef: current => ({current}),
+      useCallback: fn => fn, useEffect: fn => {state.cleanup = fn();},
+    }),
+  });
+  state.emit = data => state.ws.onmessage({data:JSON.stringify(data)});
+  return Object.assign(state, state.exports.useDictation());
+}
+
+test("dictation keeps final words, ignores duplicates and releases the microphone before ending", async () => {
+  const mic = microphone();
+  const words = [];
+  await mic.startRecording(text => words.push(text));
+  assert.match(mic.url, /streaming.assemblyai.com\/v3\/ws\?sample_rate=16000/);
+  mic.emit({type:"Begin"});
+  const first = {type:"Turn",turn_order:1,transcript:"Plan",end_of_turn:true};
+  mic.emit(first);
+  mic.emit(first);
+  mic.emit({type:"Turn",turn_order:2,transcript:"tom",end_of_turn:false});
+  assert.deepEqual(words, ["Plan"]);
+  mic.stopRecording();
+  assert.ok(mic.stopped && mic.closed);
+  mic.emit({type:"Turn",turn_order:2,transcript:"tomorrow",end_of_turn:true});
+  assert.deepEqual(words, ["Plan","tomorrow"]);
+  assert.deepEqual(mic.sent, ["ForceEndpoint","Terminate"]);
+  assert.equal(mic.ws.readyState,3);
+});
+
+test("navigation during microphone permission releases the late stream without opening a socket", async () => {
+  const mic = microphone();
+  const pending = mic.startRecording(() => assert.fail());
+  mic.cleanup();
+  await pending;
+  assert.ok(mic.stopped && mic.closed);
+  assert.equal(mic.ws, undefined);
+});

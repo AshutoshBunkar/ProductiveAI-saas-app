@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useMemo, useTransition } from "react";
+import React, { useState, useMemo } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSpaceMutation } from "./useSpaceMutation";
 import { ChevronRight, FileText, Plus, Search, Star, Edit2, Copy, Palette, Archive, Trash2, FolderOutput } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { CreatePageModal } from "./CreatePageModal";
@@ -33,6 +34,7 @@ type Page = {
 };
 
 type Space = {
+  isArchived: boolean;
   id: number;
   name: string;
   color: string;
@@ -46,80 +48,54 @@ interface Props {
 type SortOption = "Recently Updated" | "Name" | "Template Type" | "Favorites";
 
 export function SpaceDetail({ space, pages: initialPages }: Props) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [pages, setPages] = useState(initialPages);
+  const { run, error } = useSpaceMutation();
+  const pages = initialPages;
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("Recently Updated");
   const [activeTab, setActiveTab] = useState("Active"); // Active, Archived
   
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
-  const [selectedPage, setSelectedPage] = useState<Page | null>(null);
+  const [selection, setSelectedPage] = useState<Page | null>(null);
+  const selectedPage = pages.find(page => page.id === selection?.id);
 
   // Modals state
   const [renameModal, setRenameModal] = useState<{ isOpen: boolean; id: number; title: string }>({ isOpen: false, id: 0, title: "" });
   const [colorModal, setColorModal] = useState<{ isOpen: boolean; id: number; color: string }>({ isOpen: false, id: 0, color: "" });
   const [moveModal, setMoveModal] = useState<{ isOpen: boolean; id: number }>({ isOpen: false, id: 0 });
 
-  const refreshData = () => {
-    startTransition(() => {
-      router.refresh();
-    });
-  };
-
-  const updateLocalPage = (id: number, updates: Partial<Page>) => {
-    setPages(prev => prev.map(p => p.id === id ? { ...p, ...updates, updatedAt: new Date() } : p));
-    if (selectedPage?.id === id) {
-      setSelectedPage(prev => prev ? { ...prev, ...updates, updatedAt: new Date() } : null);
-    }
-  };
-
   const handleRename = async (newTitle: string) => {
-    updateLocalPage(renameModal.id, { title: newTitle });
-    await renamePage(renameModal.id, newTitle);
-    refreshData();
+    await run(() => renamePage(renameModal.id, newTitle));
   };
 
   const handleColorChange = async (newColor: string) => {
-    updateLocalPage(colorModal.id, { color: newColor });
-    await updatePageColor(colorModal.id, newColor);
-    refreshData();
+    await run(() => updatePageColor(colorModal.id, newColor));
   };
 
   const handleToggleFavorite = async (page: Page) => {
-    updateLocalPage(page.id, { isFavorite: !page.isFavorite });
-    await togglePageFavorite(page.id, !page.isFavorite);
-    refreshData();
+    await run(() => togglePageFavorite(page.id, !page.isFavorite));
   };
 
   const handleArchive = async (page: Page) => {
     const isArchiving = !page.isArchived;
-    updateLocalPage(page.id, { isArchived: isArchiving });
-    await archivePage(page.id, isArchiving);
+    await run(() => archivePage(page.id, isArchiving));
     if (selectedPage?.id === page.id) setSelectedPage(null);
-    refreshData();
   };
 
   const handleDelete = async (page: Page) => {
     const isArchived = page.isArchived;
     if (window.confirm(isArchived ? `Are you sure you want to permanently delete "${page.title}"?` : `Are you sure you want to delete "${page.title}"?`)) {
-      setPages(prev => prev.filter(p => p.id !== page.id));
       if (selectedPage?.id === page.id) setSelectedPage(null);
-      await deletePage(page.id);
-      refreshData();
+      await run(() => deletePage(page.id));
     }
   };
 
   const handleDuplicate = async (page: Page) => {
-    await duplicatePage(page.id);
-    window.location.reload();
+    await run(() => duplicatePage(page.id));
   };
 
   const handleMove = async (targetSpaceId: number) => {
-    setPages(prev => prev.filter(p => p.id !== moveModal.id));
     if (selectedPage?.id === moveModal.id) setSelectedPage(null);
-    await movePage(moveModal.id, targetSpaceId);
-    refreshData();
+    await run(() => movePage(moveModal.id, targetSpaceId));
   };
 
   const filteredAndSortedPages = useMemo(() => {
@@ -152,6 +128,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-gray-50/30">
+      {error && <p role="alert" className="p-3 text-red-700">{error}</p>}
       <div className="w-full max-w-7xl mx-auto p-6 md:p-10 flex-1 flex flex-col">
         {/* Breadcrumb & Header */}
         <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -162,7 +139,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
               <span className="text-gray-900" style={{ color: space.color }}>{space.name.toUpperCase()}</span>
             </div>
             <h1 className="text-3xl font-bold text-gray-900">{space.name}</h1>
-            <p className="text-sm text-gray-500 mt-1">{pages.filter(p => !p.isArchived).length} active pages</p>
+            <p className="text-sm text-gray-500 mt-1">{pages.filter(p => !p.isArchived).length} active pages {space.isArchived && "· Archived space"}</p>
           </div>
           
           <div className="flex items-center gap-3 w-full md:w-auto">
@@ -177,6 +154,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
               />
             </div>
             <button
+              disabled={space.isArchived}
               onClick={() => setCreateModalOpen(true)}
               className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-sm font-semibold transition-all shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:-translate-y-0.5 active:translate-y-0 shrink-0"
             >
@@ -260,7 +238,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
                     <td className="py-4 px-6 hidden sm:table-cell">
                       <div className="flex items-center gap-2">
                         {page.user.imageUrl ? (
-                          <img src={page.user.imageUrl} alt="" className="w-6 h-6 rounded-full" />
+                          <Image unoptimized width={24} height={24} src={page.user.imageUrl} alt="" className="w-6 h-6 rounded-full" />
                         ) : (
                           <div className="w-6 h-6 rounded-full bg-purple-100 flex items-center justify-center text-xs text-purple-700 font-medium">
                             {page.user.name?.charAt(0) || "U"}
@@ -336,7 +314,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
                   <span className="text-gray-500">Edited by</span>
                   <div className="flex items-center gap-1.5 font-medium text-gray-900">
                      {selectedPage.user.imageUrl ? (
-                        <img src={selectedPage.user.imageUrl} alt="" className="w-5 h-5 rounded-full" />
+                        <Image unoptimized width={20} height={20} src={selectedPage.user.imageUrl} alt="" className="w-5 h-5 rounded-full" />
                       ) : (
                         <div className="w-5 h-5 rounded-full bg-purple-100 flex items-center justify-center text-[10px] text-purple-700">
                           {selectedPage.user.name?.charAt(0) || "U"}
@@ -400,7 +378,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
       <MovePageModal
         isOpen={moveModal.isOpen}
         onClose={() => setMoveModal(prev => ({ ...prev, isOpen: false }))}
-        pageId={moveModal.id}
+        key={String(moveModal.isOpen)}
         currentSpaceId={space.id}
         onMove={handleMove}
       />

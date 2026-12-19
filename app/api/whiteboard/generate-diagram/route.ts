@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
         { error: 'Gemini API key is not configured' },
@@ -66,9 +66,8 @@ export async function POST(req: NextRequest) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    // Use the latest and fastest flash model
     const model = genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash',
       generationConfig: {
         responseMimeType: 'application/json',
       },
@@ -86,10 +85,10 @@ export async function POST(req: NextRequest) {
 
     const json = JSON.parse(responseText.trim());
     return NextResponse.json(json);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error generating diagram:', error);
     return NextResponse.json(
-      { error: error?.message || 'Failed to generate diagram' },
+      { error: 'Failed to generate diagram' },
       { status: 500 }
     );
   }

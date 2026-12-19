@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 
 // Core
@@ -39,7 +39,7 @@ import { useAutoSave } from '../../hooks/useAutoSave';
 import { NOTE_COLORS } from '../ColorPicker';
 
 import { formatDistanceToNow } from 'date-fns';
-import { CheckCircle2, Clock, FileText, Loader2, Mic, MicOff, Type } from 'lucide-react';
+import { Clock, FileText, Mic, MicOff, Type } from 'lucide-react';
 
 // STT hook
 import { useAssemblyAIStreaming } from '../../hooks/useAssemblyAIStreaming';
@@ -130,10 +130,8 @@ function buildSlashExtension(
 
 export function NotesEditor() {
   const activeNote = useNotesStore(selectActiveNote);
-  const updateNote = useNotesStore((s) => s.updateNote);
-  const { save, saveTitle, saveStatus } = useAutoSave(activeNote?.id ?? null);
+  const { save, saveTitle } = useAutoSave(activeNote?.id ?? null);
 
-  const [titleValue, setTitleValue] = useState(activeNote?.title ?? '');
   const [slashState, setSlashState] = useState<SlashState | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
 
@@ -144,12 +142,11 @@ export function NotesEditor() {
     error: sttError,
     startRecording,
     stopRecording,
-  } = useAssemblyAIStreaming(save);
+  } = useAssemblyAIStreaming(save, activeNote?.id);
 
   const titleRef = useRef<HTMLInputElement>(null);
-  const prevNoteIdRef = useRef<string | null>(null);
 
-  const slashExtension = buildSlashExtension(setSlashState);
+  const slashExtension = buildSlashExtension(next => { setSlashIndex(0); setSlashState(next); });
 
   const editor = useEditor({
     extensions: [
@@ -198,53 +195,30 @@ export function NotesEditor() {
     },
   });
 
-  // Sync editor content when active note changes
-  useEffect(() => {
-    if (!editor || !activeNote) return;
-    if (prevNoteIdRef.current === activeNote.id) return;
+  function handleSlashKey(e: React.KeyboardEvent) {
+    if (!slashState?.active || !editor) return;
 
-    prevNoteIdRef.current = activeNote.id;
-    setTitleValue(activeNote.title);
+    const commands = getSlashCommands(editor);
+    const query = slashState.query.toLowerCase();
+    const filtered = commands.filter(
+      (c) =>
+        c.label.toLowerCase().includes(query) ||
+        c.keywords.some((k) => k.includes(query))
+    );
 
-    const content = safeParseContent(activeNote.content) ?? EMPTY_DOC;
-
-    editor.commands.setContent(content, { emitUpdate: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeNote?.id, editor]);
-
-  // Sync title when switching notes
-  useEffect(() => {
-    if (activeNote) setTitleValue(activeNote.title);
-  }, [activeNote?.id]);
-
-  // Slash commands keyboard handler
-  const handleSlashKey = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (!slashState?.active || !editor) return;
-
-      const commands = getSlashCommands(editor);
-      const query = slashState.query.toLowerCase();
-      const filtered = commands.filter(
-        (c) =>
-          c.label.toLowerCase().includes(query) ||
-          c.keywords.some((k) => k.includes(query))
-      );
-
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSlashIndex((i) => Math.min(i + 1, filtered.length - 1));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSlashIndex((i) => Math.max(i - 1, 0));
-      } else if (e.key === 'Enter' && filtered[slashIndex]) {
-        e.preventDefault();
-        executeSlashCommand(filtered[slashIndex]);
-      } else if (e.key === 'Escape') {
-        setSlashState(null);
-      }
-    },
-    [slashState, slashIndex, editor]
-  );
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSlashIndex((i) => Math.min(i + 1, filtered.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSlashIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === 'Enter' && filtered[slashIndex]) {
+      e.preventDefault();
+      executeSlashCommand(filtered[slashIndex]);
+    } else if (e.key === 'Escape') {
+      setSlashState(null);
+    }
+  }
 
   function executeSlashCommand(item: ReturnType<typeof getSlashCommands>[number]) {
     if (!editor || !slashState) return;
@@ -258,11 +232,6 @@ export function NotesEditor() {
     setSlashState(null);
     setSlashIndex(0);
   }
-
-  // Reset slash index when query changes
-  useEffect(() => {
-    setSlashIndex(0);
-  }, [slashState?.query]);
 
   if (!activeNote) {
     return <EmptyState />;
@@ -298,7 +267,6 @@ export function NotesEditor() {
               <Type className="h-3.5 w-3.5" />
               <span>{wordCount} words</span>
             </div>
-            <SaveStatus status={saveStatus} />
 
             {/* Speak to Note button */}
             {editor && (
@@ -374,11 +342,9 @@ export function NotesEditor() {
           {/* Editable title */}
           <input
             ref={titleRef}
-            value={titleValue}
-            onChange={(e) => {
-              setTitleValue(e.target.value);
-              saveTitle(e.target.value);
-            }}
+            value={activeNote.title}
+            maxLength={4096}
+            onChange={e => saveTitle(e.target.value)}
             placeholder="Untitled"
             className="notes-title-input mb-6 w-full bg-transparent text-4xl font-bold text-slate-900 outline-none placeholder:text-slate-300"
             aria-label="Note title"
@@ -428,35 +394,6 @@ function EmptyState() {
       >
         Create new note
       </button>
-    </div>
-  );
-}
-
-// ─── Save Status Badge ─────────────────────────────────────────────────────────
-
-function SaveStatus({ status }: { status: 'idle' | 'saving' | 'saved' }) {
-  if (status === 'idle') return null;
-
-  return (
-    <div
-      className={[
-        'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all duration-200',
-        status === 'saving'
-          ? 'bg-amber-50 text-amber-700'
-          : 'bg-emerald-50 text-emerald-700',
-      ].join(' ')}
-    >
-      {status === 'saving' ? (
-        <>
-          <Loader2 className="h-3 w-3 animate-spin" />
-          Saving…
-        </>
-      ) : (
-        <>
-          <CheckCircle2 className="h-3 w-3" />
-          Saved
-        </>
-      )}
     </div>
   );
 }

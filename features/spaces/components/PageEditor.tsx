@@ -1,72 +1,73 @@
 "use client";
 
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Placeholder from '@tiptap/extension-placeholder';
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { updatePageContent } from '../actions';
+import { useEditor, EditorContent, type JSONContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Placeholder from "@tiptap/extension-placeholder";
+import { useEffect, useState, useRef } from "react";
+import { updatePageContent } from "../actions";
+import { pageSaver, type SaveState } from "../pageSaver";
 
 interface Props {
   pageId: number;
   initialTitle: string;
-  initialContent: any;
+  initialContent: unknown;
+  initialUpdatedAt: number;
+  archived: boolean;
 }
 
-function useDebounceCallback<T extends (...args: any[]) => any>(callback: T, delay: number) {
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  return useCallback((...args: Parameters<T>) => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      callback(...args);
-    }, delay);
-  }, [callback, delay]);
-}
+export function PageEditor({ pageId, initialTitle, initialContent, initialUpdatedAt, archived }: Props) {
+  const title = useRef(initialTitle);
+  const [status, setStatus] = useState<SaveState>("Saved");
+  const [saver] = useState(() => pageSaver(initialUpdatedAt,
+    (version, draft) => updatePageContent(pageId, version, draft.title, draft.content), setStatus));
 
-export function PageEditor({ pageId, initialTitle, initialContent }: Props) {
-  const [title, setTitle] = useState(initialTitle);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const debouncedSave = useDebounceCallback(async (content: any) => {
-    setIsSaving(true);
-    try {
-      await updatePageContent(pageId, content);
-    } catch (err) {
-      console.error("Failed to save", err);
-    } finally {
-      setIsSaving(false);
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (saver.dirty()) {
+        event.preventDefault();
+        event.returnValue = true;
+      }
     }
-  }, 1000);
+    function flush() { if (document.hidden) void saver.flush(); }
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("visibilitychange", flush);
+      void saver.flush();
+    };
+  }, [saver]);
 
   const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Placeholder.configure({
-        placeholder: "Start typing your page content here...",
-      }),
-    ],
-    content: initialContent || '',
-    onUpdate: ({ editor }) => {
-      debouncedSave(editor.getJSON());
-    },
+    immediatelyRender: false,
+    editable: !archived,
+    extensions: [StarterKit, Placeholder.configure({ placeholder: "Start typing your page content here..." })],
+    content: (initialContent as JSONContent | null) ?? "",
+    onUpdate: ({ editor }) => saver.change({ title: title.current, content: editor.getJSON() }),
+    onBlur: () => { void saver.flush(); },
     editorProps: {
-      attributes: {
-        class: 'prose prose-purple max-w-none focus:outline-none min-h-[500px]',
-      },
+      attributes: { class: "prose prose-purple max-w-none focus:outline-none min-h-[500px]" },
     },
   });
 
   return (
     <div className="flex-1 overflow-y-auto bg-white rounded-2xl shadow-sm border border-gray-100 mt-4 p-8">
       <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="w-full text-4xl font-bold text-gray-900 border-none focus:outline-none focus:ring-0 placeholder-gray-300 mb-8"
-        placeholder="Page Title"
-        readOnly // For now we keep title editing separate or disabled if it's not hooked up to a save action
+        aria-label="Page title"
+        defaultValue={initialTitle}
+        onChange={event => {
+          title.current = event.target.value;
+          if (editor) saver.change({ title: title.current, content: editor.getJSON() });
+        }}
+        onBlur={() => void saver.flush()}
+        className="w-full text-4xl font-bold text-gray-900 border-none focus:outline-none mb-4"
+        placeholder="Page title"
+        readOnly={archived || !editor}
       />
-      <div className="flex items-center text-xs text-gray-400 mb-8 border-b border-gray-100 pb-4">
-        {isSaving ? "Saving..." : "All changes saved"}
+      <div role="status" className="text-sm text-gray-600 mb-8 border-b border-gray-100 pb-4">
+        {archived ? "Archived · Read only" : status}
+        {status === "Save failed" && <button onClick={() => void saver.flush()} className="ml-2 underline">Retry</button>}
+        {status === "Page changed" && " · Your edits are unsaved. Copy them before reloading the latest version."}
       </div>
       <EditorContent editor={editor} />
     </div>

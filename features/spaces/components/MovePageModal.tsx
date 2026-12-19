@@ -7,21 +7,23 @@ import { getSpaces } from "../actions";
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  pageId: number;
   currentSpaceId: number;
   onMove: (targetSpaceId: number) => Promise<void>;
 }
 
-export function MovePageModal({ isOpen, onClose, pageId, currentSpaceId, onMove }: Props) {
+export function MovePageModal({ isOpen, onClose, currentSpaceId, onMove }: Props) {
   const [spaces, setSpaces] = useState<{ id: number; name: string; color: string }[]>([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [targetSpaceId, setTargetSpaceId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      getSpaces().then(data => setSpaces(data.filter(s => s.id !== currentSpaceId)));
-      setTargetSpaceId(null);
-    }
+    if (!isOpen) return;
+    let active = true;
+    getSpaces().then(data => {
+      if (active) setSpaces(data.filter(s => !s.isArchived && s.id !== currentSpaceId));
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
   }, [isOpen, currentSpaceId]);
 
   if (!isOpen) return null;
@@ -54,7 +56,7 @@ export function MovePageModal({ isOpen, onClose, pageId, currentSpaceId, onMove 
             <label className="block text-sm font-medium text-gray-700 mb-2">Select Target Space</label>
             {spaces.length === 0 ? (
               <div className="text-center py-8 text-gray-500 text-sm border border-dashed border-gray-200 rounded-lg">
-                No other spaces available.
+                {failed ? "Could not load spaces. Reopen to retry." : "No other spaces available."}
               </div>
             ) : (
               <div className="space-y-2">

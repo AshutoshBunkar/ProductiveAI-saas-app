@@ -17,8 +17,8 @@ export async function GET(
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const { id } = await params;
-    const conversationId = parseInt(id, 10);
-    if (isNaN(conversationId)) {
+    const conversationId = Number(id);
+    if (!/^[1-9]\d{0,9}$/.test(id) || conversationId > 2147483647) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
 
@@ -36,7 +36,7 @@ export async function GET(
       .select()
       .from(messages)
       .where(eq(messages.conversationId, conversationId))
-      .orderBy(asc(messages.createdAt));
+      .orderBy(asc(messages.createdAt), asc(messages.id));
 
     return NextResponse.json({ conversation: convResult[0], messages: msgs });
   } catch (error) {
@@ -57,14 +57,16 @@ export async function DELETE(
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const { id } = await params;
-    const conversationId = parseInt(id, 10);
-    if (isNaN(conversationId)) {
+    const conversationId = Number(id);
+    if (!/^[1-9]\d{0,9}$/.test(id) || conversationId > 2147483647) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
 
-    await db
+    const deleted = await db
       .delete(conversations)
-      .where(and(eq(conversations.id, conversationId), and(eq(conversations.userId, dbUser.id), inWorkspace(conversations.workspaceId, dbUser))));
+      .where(and(eq(conversations.id, conversationId), and(eq(conversations.userId, dbUser.id), inWorkspace(conversations.workspaceId, dbUser))))
+      .returning({ id: conversations.id });
+    if (!deleted.length) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -11,14 +11,7 @@ interface Props {
   spaceId: number;
 }
 
-const TEMPLATES = [
-  "Blank Page",
-  "Project Plan",
-  "Meeting Notes",
-  "PRD",
-  "Research Notes",
-  "Task Plan"
-];
+import { TEMPLATES } from "../pageTemplates";
 
 export function CreatePageModal({ isOpen, onClose, spaceId }: Props) {
   const router = useRouter();
@@ -38,8 +31,7 @@ export function CreatePageModal({ isOpen, onClose, spaceId }: Props) {
       setTitle("");
       setType(TEMPLATES[0]);
       onClose();
-      // Navigate to the page maybe? Or just refresh the space page list
-      router.refresh();
+      router.push("/pages-spaces/" + spaceId + "/pages/" + page.id);
     } catch (error) {
       console.error(error);
       alert("Failed to create page");

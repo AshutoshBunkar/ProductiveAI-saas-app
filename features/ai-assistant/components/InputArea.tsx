@@ -3,7 +3,8 @@
 import { useRef, useEffect } from "react";
 import { Button } from "./Button";
 import { SendHorizontal, Loader2 } from "lucide-react";
-import { VoiceAgent } from "./VoiceAgent";
+import { useDictation } from "../lib/useDictation";
+import { Mic, Square } from "lucide-react";
 import { cn } from "../lib/utils";
 
 interface InputAreaProps {
@@ -11,10 +12,13 @@ interface InputAreaProps {
   handleInputChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
   isLoading: boolean;
-  append: (message: any) => void;
+  onTranscribe: (text: string) => void;
 }
 
-export function InputArea({ input, handleInputChange, handleSubmit, isLoading, append }: InputAreaProps) {
+export function InputArea({ input, handleInputChange, handleSubmit, isLoading, onTranscribe }: InputAreaProps) {
+  const { phase, startRecording, stopRecording, livePreview, error } = useDictation();
+  const busy = phase !== "idle";
+  const label = phase === "connecting" ? "Connecting…" : phase === "finishing" ? "Finishing…" : "Listening…";
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -25,20 +29,19 @@ export function InputArea({ input, handleInputChange, handleSubmit, isLoading, a
   }, [input]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      if (input.trim() && !isLoading) {
-        // Trigger submit event
-        const formEvent = new Event("submit", { bubbles: true, cancelable: true });
-        e.currentTarget.form?.dispatchEvent(formEvent);
-      }
+      if (!busy && !isLoading) e.currentTarget.form?.requestSubmit();
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="relative flex items-end gap-3 bg-transparent">
+    <>
+    {busy && <p role="status" className="mb-2 text-sm">{label} {livePreview}</p>}
+    {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+    <form onSubmit={e => busy ? e.preventDefault() : handleSubmit(e)} className="relative flex items-end gap-3 bg-transparent">
       <div className="relative flex-1 bg-background/80 backdrop-blur-xl border border-border/50 shadow-lg rounded-[28px] overflow-hidden focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary/50 transition-all duration-300">
-        <textarea
+        <textarea aria-label="Message" maxLength={8000}
           ref={textareaRef}
           value={input}
           onChange={handleInputChange}
@@ -49,20 +52,28 @@ export function InputArea({ input, handleInputChange, handleSubmit, isLoading, a
           rows={1}
         />
         <div className="absolute right-3 bottom-3">
-          <VoiceAgent onTranscribe={(text) => append({ role: "user", content: text })} disabled={isLoading} />
+          <Button type="button" size="icon" variant="ghost"
+            aria-label={busy ? "Stop dictation" : "Dictate in English with AssemblyAI"}
+            title={busy ? "Stop dictation" : "Dictate in English with AssemblyAI"}
+            disabled={isLoading || phase === "finishing"}
+            onClick={() => busy ? stopRecording() : startRecording(onTranscribe)}>
+            {busy ? <Square className="size-4 text-red-500" /> : <Mic className="size-5" />}
+          </Button>
         </div>
       </div>
       <Button
-        type="submit"
+        type="submit" aria-label="Send message"
         size="icon"
         className={cn(
           "h-[60px] w-[60px] rounded-[28px] shrink-0 transition-all duration-300 shadow-lg hover:scale-105 active:scale-95",
           input.trim() ? "bg-gradient-to-br from-primary to-primary/80 hover:shadow-primary/25" : "bg-muted text-muted-foreground shadow-none"
         )}
-        disabled={!input.trim() || isLoading}
+        disabled={!input.trim() || input.length > 8000 || isLoading || busy}
       >
         {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : <SendHorizontal className="w-6 h-6" />}
       </Button>
     </form>
+    {input.length > 8000 && <p role="alert">Shorten your message to 8000 characters.</p>}
+    </>
   );
 }
