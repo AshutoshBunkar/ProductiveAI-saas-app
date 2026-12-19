@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { immer } from 'zustand/middleware/immer';
+import type { StateStorage } from 'zustand/middleware';
 import type { Whiteboard, IndicatorColor } from './types';
 
 function generateId(): string {
@@ -29,98 +29,80 @@ interface WhiteboardActions {
   createWhiteboard: (name?: string) => string;
   renameWhiteboard: (id: string, name: string) => void;
   deleteWhiteboard: (id: string) => void;
-  updateWhiteboardContent: (id: string, elements: any[], appState: any, files: any) => void;
+  updateWhiteboardContent: (id: string, scene: Pick<Whiteboard, 'elements' | 'appState' | 'files'>) => void;
   setActiveWhiteboard: (id: string | null) => void;
 }
 
+// Keep the warning outside the persisted store so a failed write cannot trigger a write loop.
+export const useStorageError = create<boolean>(() => false);
+const storage: StateStorage = {
+  getItem: name => localStorage.getItem(name),
+  removeItem: name => localStorage.removeItem(name),
+  setItem(name, value) {
+    try {
+      localStorage.setItem(name, value);
+      useStorageError.setState(false);
+    } catch {
+      useStorageError.setState(true);
+    }
+  },
+};
+
 export const useWhiteboardStore = create<WhiteboardState & WhiteboardActions>()(
   persist(
-    immer((set) => ({
+    (set, get) => ({
       whiteboards: [],
       activeWhiteboardId: null,
-
       createWhiteboard(name) {
         const id = generateId();
         const ts = now();
-        // Pick a random indicator color
-        const randomColor = INDICATOR_COLORS[Math.floor(Math.random() * INDICATOR_COLORS.length)].hex;
-        
-        set((state) => {
-          state.whiteboards.unshift({
-            id,
-            name: name?.trim() || 'Untitled Board',
-            elements: [],
-            appState: {},
-            files: {},
-            color: randomColor,
-            createdAt: ts,
-            updatedAt: ts,
-          });
-          state.activeWhiteboardId = id;
-        });
+        const board: Whiteboard = {
+          id, name: name?.trim() || 'Untitled Board', elements: [], appState: {}, files: {},
+          color: INDICATOR_COLORS[get().whiteboards.length % INDICATOR_COLORS.length].hex,
+          createdAt: ts, updatedAt: ts,
+        };
+        set(state => ({ whiteboards: [board, ...state.whiteboards], activeWhiteboardId: id }));
         return id;
       },
-
       renameWhiteboard(id, name) {
-        set((state) => {
-          const board = state.whiteboards.find((b) => b.id === id);
-          if (!board) return;
-          board.name = name.trim() || 'Untitled Board';
-          board.updatedAt = now();
-        });
+        set(state => ({ whiteboards: state.whiteboards.map(board => board.id === id
+          ? { ...board, name: name.trim() || 'Untitled Board', updatedAt: now() } : board) }));
       },
-
       deleteWhiteboard(id) {
-        set((state) => {
-          state.whiteboards = state.whiteboards.filter((b) => b.id !== id);
-          if (state.activeWhiteboardId === id) {
-            const remaining = state.whiteboards.filter((b) => b.id !== id);
-            state.activeWhiteboardId = remaining.length > 0 ? remaining[0].id : null;
-          }
-        });
+        const whiteboards = get().whiteboards.filter(board => board.id !== id);
+        set({ whiteboards, activeWhiteboardId: get().activeWhiteboardId === id
+          ? whiteboards[0]?.id ?? null : get().activeWhiteboardId });
       },
-
-      updateWhiteboardContent(id, elements, appState, files) {
-        set((state) => {
-          const board = state.whiteboards.find((b) => b.id === id);
-          if (!board) return;
-          board.elements = elements;
-          
-          // Save a clean, serializable version of appState (avoiding internal references if any)
-          const serializedAppState: Record<string, any> = {};
-          const keysToSave = ['theme', 'viewBackgroundColor', 'gridSize', 'scrollX', 'scrollY', 'zoom'];
-          if (appState) {
-            keysToSave.forEach((k) => {
-              if (appState[k] !== undefined) {
-                serializedAppState[k] = appState[k];
-              }
-            });
-          }
-          board.appState = serializedAppState;
-          board.files = files || {};
-          board.updatedAt = now();
-        });
+      updateWhiteboardContent(id, scene) {
+        if (!get().whiteboards.some(board => board.id === id)) return;
+        set(state => ({ whiteboards: state.whiteboards.map(board => board.id === id
+          ? { ...board, ...scene, updatedAt: now() } : board) }));
       },
-
       setActiveWhiteboard(id) {
-        set((state) => {
-          state.activeWhiteboardId = id;
-        });
+        if (id !== get().activeWhiteboardId) set({ activeWhiteboardId: id });
       },
-    })),
+    }),
     {
       name: 'mosaic-whiteboards-v1',
       skipHydration: true,
-      merge: (saved, current) => ({
-        ...current, whiteboards: [], activeWhiteboardId: null, ...(saved ?? {}),
-      }),
-      storage: createJSONStorage(() => localStorage),
+      merge(saved, current) {
+        const data = saved as WhiteboardState | undefined;
+        const whiteboards = data?.whiteboards ?? [];
+        if (!Array.isArray(whiteboards) || whiteboards.some(board =>
+          !board || typeof board.id !== "string" || typeof board.name !== "string" ||
+          !Array.isArray(board.elements) || !Number.isFinite(Date.parse(board.updatedAt)))) {
+          throw new Error("Invalid whiteboard storage");
+        }
+        const activeWhiteboardId = whiteboards.find(b => b.id === data?.activeWhiteboardId)?.id
+          ?? whiteboards[0]?.id ?? null;
+        useStorageError.setState(false);
+        return { ...current, whiteboards, activeWhiteboardId };
+      },
+      storage: createJSONStorage(() => storage),
     }
   )
 );
 
-// ─── Selectors ────────────────────────────────────────────────────────────────
-
-export function selectActiveWhiteboard(state: WhiteboardState & WhiteboardActions) {
-  return state.whiteboards.find((b) => b.id === state.activeWhiteboardId) ?? null;
+export function selectActiveWhiteboard(state: WhiteboardState) {
+  return state.whiteboards.find(b => b.id === state.activeWhiteboardId) ?? null;
 }

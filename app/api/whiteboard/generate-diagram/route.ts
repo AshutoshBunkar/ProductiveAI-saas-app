@@ -2,6 +2,8 @@ import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
+import { diagramRequest, diagramSchema } from "@/features/whiteboard/diagram";
+
 const systemPrompt = `You are a professional software architect and visual process designer.
 Your task is to analyze the user's request and generate a structured layout-free diagram.
 You must return a JSON object following this format:
@@ -38,7 +40,7 @@ Rules:
    - Orange (warnings/external): #fed7aa
    - Purple (internal services): #ddd6fe
    - Slate (helpers/outputs): #e2e8f0
-6. Ensure the diagram is logical, containing 5-15 nodes. All nodes should connect properly.
+6. Ensure the diagram is logical, containing 2-15 uniquely identified nodes and 1-30 edges. Connect all nodes. Use existing IDs only, no self loops. Limit node labels to 48 characters and edge labels to 32.
 7. Return ONLY valid JSON. Do not include markdown code blocks.`;
 
 export async function POST(req: NextRequest) {
@@ -47,49 +49,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Sign in to use this feature.' }, { status: 401 });
   }
 
-  try {
-    const { prompt, diagramType } = await req.json();
-
-    if (!prompt) {
-      return NextResponse.json(
-        { error: 'Prompt is required' },
-        { status: 400 }
-      );
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: 'Gemini API key is not configured' },
-        { status: 500 }
-      );
-    }
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash',
-      generationConfig: {
-        responseMimeType: 'application/json',
-      },
-    });
-
-    const result = await model.generateContent([
-      { text: systemPrompt },
-      { text: `Generate a structured diagram of type "${diagramType || 'flowchart'}" for the following prompt: "${prompt}"` },
-    ]);
-
-    const responseText = result.response.text();
-    if (!responseText) {
-      throw new Error('Empty response from AI model');
-    }
-
-    const json = JSON.parse(responseText.trim());
-    return NextResponse.json(json);
-  } catch (error) {
-    console.error('Error generating diagram:', error);
-    return NextResponse.json(
-      { error: 'Failed to generate diagram' },
-      { status: 500 }
-    );
+  const parsed = diagramRequest.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Choose a diagram type and enter 1 to 2000 characters." }, { status: 400 });
   }
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  if (!apiKey) return NextResponse.json({ error: "Gemini is not configured." }, { status: 503 });
+
+  const { prompt, diagramType } = parsed.data;
+  const instructions = {
+    flowchart: "Show decisions as diamonds and label each branch.",
+    process: "Show ordered process steps from start to finish.",
+    mindmap: "Use one central topic and outward branches from parent to child.",
+    architecture: "Show system components and label the data moving between them.",
+  };
+  try {
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+      systemInstruction: systemPrompt + "\n" + instructions[diagramType],
+      generationConfig: { responseMimeType: "application/json" },
+    });
+    const result = await model.generateContent(prompt, { signal: req.signal, timeout: 30000 });
+    const diagram = diagramSchema.safeParse(JSON.parse(result.response.text()));
+    if (diagram.success) return NextResponse.json(diagram.data);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      const limited = error instanceof Error && "status" in error && error.status === 429;
+      return NextResponse.json({ error: limited ? "Gemini quota reached. Try again later." :
+        "Gemini could not generate a diagram. Please try again." }, { status: limited ? 429 : 502 });
+    }
+  }
+  return NextResponse.json({ error: "Gemini returned an incomplete diagram. Try a simpler description." }, { status: 502 });
 }

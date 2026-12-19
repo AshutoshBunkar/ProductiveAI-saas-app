@@ -1,23 +1,23 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import '@excalidraw/excalidraw/index.css';
 import {
   Sparkles,
   Download,
-  CloudLightning,
   Check,
   RefreshCw,
-  Plus,
   Trash2,
   FileText,
-  HelpCircle,
   X,
   Play
 } from 'lucide-react';
-import { useWhiteboardStore, selectActiveWhiteboard } from '../store';
-import type { AIDiagramNode, AIDiagramEdge, AIDiagramResponse } from '../types';
+import { useWhiteboardStore, selectActiveWhiteboard, useStorageError } from '../store';
+import type { Whiteboard } from '../types';
+import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import { diagramRequest, diagramSchema, layoutDiagram } from '../diagram';
+import { createSceneSaver } from '../sceneSaver';
 
 // Dynamically import Excalidraw to prevent SSR window/document issues
 const Excalidraw = dynamic(
@@ -34,428 +34,118 @@ const Excalidraw = dynamic(
 );
 
 export default function WhiteboardCanvas() {
-  const activeBoard = useWhiteboardStore(selectActiveWhiteboard);
-  const updateWhiteboardContent = useWhiteboardStore((s) => s.updateWhiteboardContent);
+  const board = useWhiteboardStore(selectActiveWhiteboard);
+  const failed = useStorageError();
+  useEffect(() => {
+    if (!failed) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [failed]);
+  return (
+    <div className="flex h-full flex-col">
+      {failed && <div role="alert" className="bg-amber-100 p-3 text-sm text-amber-950">
+        Browser storage is full or blocked. Changes are in memory only. Export before leaving.
+        <button className="ml-3 underline" onClick={() => useWhiteboardStore.setState({})}>Retry save</button>
+      </div>}
+      {board ? <BoardEditor key={board.id} activeBoard={board} failed={failed} /> :
+        <div className="m-auto text-center">
+          <p className="mb-4 text-sm">Sketches are saved in this browser for this workspace.</p>
+          <button className="rounded-lg bg-indigo-600 px-4 py-2 text-white"
+            onClick={() => useWhiteboardStore.getState().createWhiteboard()}>Create a whiteboard</button>
+        </div>}
+    </div>
+  );
+}
 
-  const [excalidrawAPI, setExcalidrawAPI] = useState<any>(null);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
+function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: boolean}) {
+  const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
+  const [initialData] = useState(() => structuredClone({
+    elements: activeBoard.elements, appState: activeBoard.appState, files: activeBoard.files,
+  }));
+  const [saving, setSaving] = useState(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState('');
-  const [diagramType, setDiagramType] = useState('flowchart');
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [diagramType, setDiagramType] = useState("flowchart");
   const [isGenerating, setIsGenerating] = useState(false);
-  
-  // Track current board ID to detect when it changes
-  const lastBoardIdRef = useRef<string | null>(null);
+  const [error, setError] = useState("");
+  const request = useRef<AbortController | null>(null);
+  const [saver] = useState(() => createSceneSaver(activeBoard, scene => {
+    useWhiteboardStore.getState().updateWhiteboardContent(activeBoard.id, scene);
+  }, setSaving));
 
-  // Debounce state saving
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Load new board into scene when active board changes
-  useEffect(() => {
-    if (!excalidrawAPI || !activeBoard) return;
-
-    if (lastBoardIdRef.current !== activeBoard.id) {
-      lastBoardIdRef.current = activeBoard.id;
-      
-      // Load elements and appState from store (deep clone to prevent immer readonly errors)
-      excalidrawAPI.updateScene({
-        elements: JSON.parse(JSON.stringify(activeBoard.elements || [])),
-        appState: {
-          ...JSON.parse(JSON.stringify(activeBoard.appState || {})),
-          // Maintain workspace size/resizing
-          width: excalidrawAPI.getAppState().width,
-          height: excalidrawAPI.getAppState().height,
-        },
-        files: JSON.parse(JSON.stringify(activeBoard.files || {})),
-      });
-    }
-  }, [activeBoard?.id, excalidrawAPI]);
-
-  // Handle canvas changes
-  const handleCanvasChange = (elements: readonly any[], appState: any, files: any) => {
-    if (!activeBoard) return;
-
-    // Detect if this change is just an initial load or window resize
-    // We only trigger saving if elements changed or viewport scrolled/zoomed
-    setSaveStatus('saving');
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      // Deep clone to prevent Immer from freezing Excalidraw's internal in-memory objects!
-      const clonedElements = JSON.parse(JSON.stringify(elements));
-      const clonedFiles = files ? JSON.parse(JSON.stringify(files)) : {};
-
-      updateWhiteboardContent(
-        activeBoard.id,
-        clonedElements,
-        appState,
-        clonedFiles
-      );
-      setSaveStatus('saved');
-    }, 600); // Debounce save by 600ms
-  };
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const flush = () => saver.flush();
+    const hidden = () => { if (document.hidden) flush(); };
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", flush);
     return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
+      request.current?.abort();
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", flush);
+      flush();
     };
-  }, []);
+  }, [saver]);
 
-  // Utility to fetch current viewport center in canvas coordinates
-  const getCanvasCenter = () => {
-    if (!excalidrawAPI) return { x: 0, y: 0 };
-    const appState = excalidrawAPI.getAppState();
-    const zoom = appState.zoom.value;
-    const width = appState.width;
-    const height = appState.height;
-
-    // Canvas coordinates center calculation
-    const centerX = -appState.scrollX + width / (2 * zoom);
-    const centerY = -appState.scrollY + height / (2 * zoom);
-    return { x: centerX, y: centerY };
+  const handleAddStickyNote = async (color: string) => {
+    if (!excalidrawAPI) return;
+    const { convertToExcalidrawElements, CaptureUpdateAction } = await import("@excalidraw/excalidraw");
+    if (useWhiteboardStore.getState().activeWhiteboardId !== activeBoard.id) return;
+    const { scrollX, scrollY, width, height, zoom } = excalidrawAPI.getAppState();
+    const current = excalidrawAPI.getSceneElements();
+    const shift = (current.length % 7) * 12;
+    const sticky = convertToExcalidrawElements([{
+      type: "rectangle", x: -scrollX + width / (2*zoom.value) - 80 + shift,
+      y: -scrollY + height / (2*zoom.value) - 80 + shift,
+      width: 160, height: 160, strokeColor: "#475569", fillStyle: "solid", backgroundColor: color,
+      label: {text: "Double click to edit", fontFamily: 2, fontSize: 16, textAlign: "center", verticalAlign: "middle"},
+    }]);
+    excalidrawAPI.updateScene({ elements: [...current, ...sticky], captureUpdate: CaptureUpdateAction.IMMEDIATELY });
   };
 
-  // Add a custom Sticky Note to the canvas
-  const handleAddStickyNote = async (colorHex: string, customText = 'Double click to edit') => {
-    if (!excalidrawAPI || !activeBoard) return;
+  function closeDialog() {
+    request.current?.abort();
+    request.current = null;
+    setIsGenerating(false);
+    setIsAiModalOpen(false);
+    setError("");
+  }
 
-    const { convertToExcalidrawElements } = await import('@excalidraw/excalidraw');
-    const { x, y } = getCanvasCenter();
-
-    const groupId = `sticky_group_${Date.now()}`;
-    const rectId = `sticky_rect_${Date.now()}`;
-    const textId = `sticky_text_${Date.now()}`;
-
-    const size = 140;
-    
-    // Pastel color borders
-    const borderColors: Record<string, string> = {
-      '#fef08a': '#ca8a04', // Yellow
-      '#bbf7d0': '#16a34a', // Green
-      '#bfdbfe': '#2563eb', // Blue
-      '#fbcfe8': '#db2777', // Pink
-    };
-    const strokeColor = borderColors[colorHex] || '#475569';
-
-    const stickyRect = {
-      type: 'rectangle',
-      id: rectId,
-      x: x - size / 2,
-      y: y - size / 2,
-      width: size,
-      height: size,
-      strokeColor,
-      backgroundColor: colorHex,
-      fillStyle: 'solid',
-      strokeWidth: 1,
-      strokeStyle: 'solid',
-      roughness: 1,
-      opacity: 100,
-      groupIds: [groupId],
-      roundness: { type: 3 }, // Slightly rounded corners
-    };
-
-    const stickyText = {
-      type: 'text',
-      id: textId,
-      x: x - (size - 20) / 2,
-      y: y - (size - 40) / 2,
-      width: size - 20,
-      height: size - 40,
-      strokeColor: '#1e293b',
-      backgroundColor: 'transparent',
-      fillStyle: 'solid',
-      strokeWidth: 1,
-      strokeStyle: 'solid',
-      roughness: 1,
-      opacity: 100,
-      text: customText,
-      fontSize: 14,
-      fontFamily: 1, // Helvetica/Arial
-      textAlign: 'center',
-      verticalAlign: 'middle',
-      groupIds: [groupId],
-    };
-
-    const excalidrawElements = convertToExcalidrawElements([stickyRect, stickyText] as any);
-    
-    const currentElements = excalidrawAPI.getSceneElements();
-    excalidrawAPI.updateScene({
-      elements: [...currentElements, ...excalidrawElements],
-    });
-  };
-
-  // Generate Diagram with AI and layout elements on canvas
   const handleGenerateDiagram = async () => {
-    if (!aiPrompt.trim() || !excalidrawAPI || !activeBoard) return;
+    if (!aiPrompt.trim() || !excalidrawAPI || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setError("");
     setIsGenerating(true);
-
     try {
-      const { convertToExcalidrawElements } = await import('@excalidraw/excalidraw');
-      
-      const res = await fetch('/api/whiteboard/generate-diagram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: aiPrompt, diagramType }),
+      const { convertToExcalidrawElements, getCommonBounds, CaptureUpdateAction } = await import("@excalidraw/excalidraw");
+      const response = await fetch("/api/whiteboard/generate-diagram", {
+        method: "POST", signal: controller.signal,
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({prompt: aiPrompt.trim(), diagramType}),
       });
-
-      if (!res.ok) {
-        throw new Error('Failed to generate diagram');
+      const data = await response.json();
+      if (controller.signal.aborted || useWhiteboardStore.getState().activeWhiteboardId !== activeBoard.id) return;
+      if (!response.ok) {
+        setError(data.error || "Generation failed. Please try again.");
+        return;
       }
-
-      const diagramData: AIDiagramResponse = await res.json();
-      const { nodes, edges } = diagramData;
-
-      if (!nodes || nodes.length === 0) {
-        throw new Error('AI did not return any nodes.');
-      }
-
-      // ─── Hierarchical Layered Layout Algorithm ───
-      const adjList: Record<string, string[]> = {};
-      const inDegree: Record<string, number> = {};
-
-      nodes.forEach((n) => {
-        adjList[n.id] = [];
-        inDegree[n.id] = 0;
-      });
-
-      if (edges) {
-        edges.forEach((e) => {
-          if (adjList[e.from]) {
-            adjList[e.from].push(e.to);
-          }
-          inDegree[e.to] = (inDegree[e.to] || 0) + 1;
-        });
-      }
-
-      // Find roots (inDegree = 0)
-      let roots = nodes.filter((n) => inDegree[n.id] === 0).map((n) => n.id);
-      if (roots.length === 0) {
-        roots = [nodes[0].id];
-      }
-
-      // BFS to assign layers
-      const layers: Record<string, number> = {};
-      const queue: { id: string; depth: number }[] = [];
-      const visited = new Set<string>();
-
-      roots.forEach((r) => {
-        queue.push({ id: r, depth: 0 });
-        layers[r] = 0;
-      });
-
-      while (queue.length > 0) {
-        const { id, depth } = queue.shift()!;
-        if (visited.has(id)) continue;
-        visited.add(id);
-
-        const neighbors = adjList[id] || [];
-        neighbors.forEach((neighborId) => {
-          const nextDepth = Math.max(layers[neighborId] || 0, depth + 1);
-          layers[neighborId] = nextDepth;
-          queue.push({ id: neighborId, depth: nextDepth });
-        });
-      }
-
-      // Assign layer 0 to any orphan nodes
-      nodes.forEach((n) => {
-        if (layers[n.id] === undefined) {
-          layers[n.id] = 0;
-        }
-      });
-
-      // Group nodes by layer
-      const nodesByLayer: Record<number, string[]> = {};
-      nodes.forEach((n) => {
-        const l = layers[n.id];
-        if (!nodesByLayer[l]) nodesByLayer[l] = [];
-        nodesByLayer[l].push(n.id);
-      });
-
-      // Map node ids to computed canvas layout coordinates
-      const { x: centerX, y: centerY } = getCanvasCenter();
-      const nodeCoords: Record<string, { x: number; y: number; w: number; h: number }> = {};
-      
-      const layerSpacing = 220;
-      const nodeSpacing = 250;
-
-      // Layout nodes layer by layer
-      Object.keys(nodesByLayer).forEach((layerKey) => {
-        const l = parseInt(layerKey, 10);
-        const nodeIds = nodesByLayer[l];
-        const numNodes = nodeIds.length;
-
-        nodeIds.forEach((id, index) => {
-          const node = nodes.find((n) => n.id === id)!;
-          
-          let w = 170;
-          let h = 75;
-
-          if (node.type === 'circle') {
-            w = 80;
-            h = 80;
-          } else if (node.type === 'diamond') {
-            w = 105;
-            h = 105;
-          } else if (node.type === 'sticky') {
-            w = 120;
-            h = 120;
-          }
-
-          // Centered horizontal layout for nodes in the same layer
-          const offsetX = (index - (numNodes - 1) / 2) * nodeSpacing;
-          const nodeX = centerX + offsetX - w / 2;
-          const nodeY = centerY + (l * layerSpacing) - 100; // Offset up slightly
-
-          nodeCoords[id] = { x: nodeX, y: nodeY, w, h };
-        });
-      });
-
-      // ─── Generate Excalidraw Elements JSON ───
-      const generatedElementsList: any[] = [];
-      const parentGroupId = `ai_diagram_${Date.now()}`;
-
-      // Create nodes
-      nodes.forEach((node) => {
-        const coords = nodeCoords[node.id];
-        if (!coords) return;
-
-        const nodeGroupId = `group_${node.id}_${Date.now()}`;
-        const rectId = `shape_${node.id}_${Date.now()}`;
-        const textId = `text_${node.id}_${Date.now()}`;
-
-        // Node outline/shape
-        let excalidrawShape: any = {
-          id: rectId,
-          type: node.type === 'circle' ? 'ellipse' : node.type === 'diamond' ? 'diamond' : 'rectangle',
-          x: coords.x,
-          y: coords.y,
-          width: coords.w,
-          height: coords.h,
-          strokeColor: '#334155', // Slate 700 border
-          backgroundColor: node.color || '#fef08a',
-          fillStyle: 'solid',
-          strokeWidth: 1.5,
-          roughness: 1,
-          opacity: 100,
-          groupIds: [nodeGroupId, parentGroupId],
-        };
-
-        if (node.type === 'rectangle') {
-          excalidrawShape.roundness = { type: 3 }; // Rounded rectangle
-        }
-
-        // Center text in shape
-        const textWidth = Math.min(coords.w - 16, node.label.length * 8 + 12);
-        const textHeight = 20;
-        const textX = coords.x + (coords.w - textWidth) / 2;
-        const textY = coords.y + (coords.h - textHeight) / 2;
-
-        const excalidrawText = {
-          id: textId,
-          type: 'text',
-          x: textX,
-          y: textY,
-          width: textWidth,
-          height: textHeight,
-          strokeColor: '#1e293b', // Slate 900 text
-          backgroundColor: 'transparent',
-          roughness: 1,
-          opacity: 100,
-          text: node.label,
-          fontSize: 13,
-          fontFamily: 1, // Helvetica
-          textAlign: 'center',
-          verticalAlign: 'middle',
-          groupIds: [nodeGroupId, parentGroupId],
-        };
-
-        generatedElementsList.push(excalidrawShape, excalidrawText);
-      });
-
-      // Create edges (Arrows)
-      if (edges) {
-        edges.forEach((edge) => {
-          const fromCoords = nodeCoords[edge.from];
-          const toCoords = nodeCoords[edge.to];
-          if (!fromCoords || !toCoords) return;
-
-          // Connect bottom-center of parent to top-center of child
-          const startX = fromCoords.x + fromCoords.w / 2;
-          const startY = fromCoords.y + fromCoords.h;
-          const endX = toCoords.x + toCoords.w / 2;
-          const endY = toCoords.y;
-
-          const arrowId = `arrow_${edge.from}_to_${edge.to}_${Date.now()}`;
-          const arrowElement = {
-            id: arrowId,
-            type: 'arrow',
-            x: startX,
-            y: startY,
-            width: Math.abs(endX - startX),
-            height: Math.abs(endY - startY),
-            strokeColor: '#64748b', // Slate 500 arrow
-            strokeWidth: 2,
-            roughness: 1,
-            opacity: 100,
-            points: [[0, 0], [endX - startX, endY - startY]],
-            groupIds: [parentGroupId],
-          };
-
-          generatedElementsList.push(arrowElement);
-
-          // Optional Edge labels (Yes/No descriptions)
-          if (edge.label) {
-            const midX = (startX + endX) / 2;
-            const midY = (startY + endY) / 2;
-            const edgeTextId = `label_${arrowId}_${Date.now()}`;
-            
-            const edgeTextWidth = edge.label.length * 7;
-            const edgeTextElement = {
-              id: edgeTextId,
-              type: 'text',
-              x: midX - edgeTextWidth / 2,
-              y: midY - 8,
-              width: edgeTextWidth,
-              height: 16,
-              strokeColor: '#475569',
-              backgroundColor: 'transparent',
-              roughness: 1,
-              opacity: 100,
-              text: edge.label,
-              fontSize: 11,
-              fontFamily: 1,
-              textAlign: 'center',
-              verticalAlign: 'middle',
-              groupIds: [parentGroupId],
-            };
-            generatedElementsList.push(edgeTextElement);
-          }
-        });
-      }
-
-      const elements = convertToExcalidrawElements(generatedElementsList);
-      
-      // Merge with existing elements
-      const currentElements = excalidrawAPI.getSceneElements();
-      excalidrawAPI.updateScene({
-        elements: [...currentElements, ...elements],
-      });
-
-      // Clear states & close modal
-      setAiPrompt('');
+      const diagram = diagramSchema.parse(data);
+      const current = excalidrawAPI.getSceneElements();
+      const [, top, right] = current.length ? getCommonBounds(current) : [0,0,-120,0];
+      const {diagramType: mode} = diagramRequest.parse({prompt: aiPrompt, diagramType});
+      const added = convertToExcalidrawElements(layoutDiagram(diagram, mode, right + 120, top));
+      excalidrawAPI.updateScene({elements: [...current, ...added], captureUpdate: CaptureUpdateAction.IMMEDIATELY});
+      excalidrawAPI.scrollToContent(added, {fitToContent: true});
+      setAiPrompt("");
       setIsAiModalOpen(false);
-    } catch (err: any) {
-      console.error(err);
-      alert(err.message || 'Could not generate diagram. Check console.');
+    } catch {
+      if (!controller.signal.aborted) setError("Could not load the diagram. Check your connection and retry.");
     } finally {
-      setIsGenerating(false);
+      if (request.current === controller) {
+        request.current = null;
+        setIsGenerating(false);
+      }
     }
   };
 
@@ -477,7 +167,6 @@ export default function WhiteboardCanvas() {
         appState: {
           ...excalidrawAPI.getAppState(),
           exportBackground: true,
-          viewBackgroundColor: '#ffffff',
         },
         files: excalidrawAPI.getFiles() || {},
       });
@@ -489,7 +178,7 @@ export default function WhiteboardCanvas() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (err) {
       console.error('Export failed:', err);
       alert('PNG export failed. Please try again.');
@@ -497,33 +186,19 @@ export default function WhiteboardCanvas() {
   };
 
   // Clear Canvas Elements
-  const handleClearCanvas = () => {
+  const handleClearCanvas = async () => {
     if (!excalidrawAPI || !activeBoard) return;
     if (confirm('Are you sure you want to clear this entire whiteboard canvas?')) {
-      excalidrawAPI.updateScene({ elements: [] });
+      const {CaptureUpdateAction} = await import("@excalidraw/excalidraw");
+      excalidrawAPI.updateScene({ elements: [], captureUpdate: CaptureUpdateAction.IMMEDIATELY });
     }
   };
 
-  if (!activeBoard) {
-    return (
-      <div className="flex h-full w-full flex-col items-center justify-center bg-slate-50 gap-4 text-center p-6">
-        <div className="grid h-16 w-16 place-items-center rounded-2xl bg-orange-100 text-orange-600 shadow-md">
-          <FileText className="h-8 w-8" />
-        </div>
-        <div className="max-w-xs">
-          <h3 className="text-lg font-bold text-slate-800 font-sans">No active whiteboard</h3>
-          <p className="mt-1.5 text-sm text-muted-foreground font-sans">
-            Select a whiteboard from the sidebar or click the new board button to begin drawing.
-          </p>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-white">
+    <div className="relative flex min-h-0 flex-1 w-full flex-col overflow-hidden bg-white">
       {/* ─── Top Navbar ────────────────────────────────────────────────────────── */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-[hsl(var(--sidebar))] px-4 shadow-sm z-10">
+      <header className="flex flex-wrap gap-2 py-2 shrink-0 items-center justify-between border-b border-border bg-[hsl(var(--sidebar))] px-4 shadow-sm z-10">
         {/* Left: Active board details */}
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -536,10 +211,10 @@ export default function WhiteboardCanvas() {
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Save indicator */}
           <div className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500 shadow-inner">
-            {saveStatus === 'saving' ? (
+            {failed ? "Unsaved" : saving ? (
               <>
                 <RefreshCw className="h-3 w-3 animate-spin text-primary" />
                 <span className="font-sans">Saving...</span>
@@ -547,7 +222,7 @@ export default function WhiteboardCanvas() {
             ) : (
               <>
                 <Check className="h-3 w-3 text-emerald-600 font-bold" />
-                <span className="text-emerald-700 font-sans">Saved</span>
+                <span className="text-emerald-700 font-sans">Saved locally</span>
               </>
             )}
           </div>
@@ -555,8 +230,8 @@ export default function WhiteboardCanvas() {
           {/* AI Generator Trigger */}
           <button
             type="button"
-            onClick={() => setIsAiModalOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 hover:-translate-y-0.5 hover:shadow-indigo-200/50"
+            disabled={!excalidrawAPI} onClick={() => setIsAiModalOpen(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 hover:-translate-y-0.5 hover:shadow-indigo-200/50"
           >
             <Sparkles className="h-3.5 w-3.5 animate-pulse" />
             <span className="font-sans">AI Diagram</span>
@@ -565,8 +240,8 @@ export default function WhiteboardCanvas() {
           {/* Export PNG */}
           <button
             type="button"
-            onClick={handleExportPNG}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:-translate-y-0.5"
+            disabled={!excalidrawAPI} onClick={handleExportPNG}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:-translate-y-0.5"
           >
             <Download className="h-3.5 w-3.5" />
             <span className="font-sans">Export PNG</span>
@@ -575,7 +250,7 @@ export default function WhiteboardCanvas() {
           {/* Clear board */}
           <button
             type="button"
-            onClick={handleClearCanvas}
+            disabled={!excalidrawAPI} onClick={handleClearCanvas}
             title="Clear entire canvas"
             aria-label="Clear whiteboard"
             className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-white text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
@@ -586,17 +261,18 @@ export default function WhiteboardCanvas() {
       </header>
 
       {/* ─── Drawing Area ──────────────────────────────────────────────────────── */}
-      <div className="flex-1 w-full relative z-0">
+      <div className="flex-1 min-h-0 w-full relative z-0">
         <Excalidraw
           excalidrawAPI={setExcalidrawAPI}
-          onChange={handleCanvasChange}
+          initialData={initialData}
+          onChange={saver.change}
           viewModeEnabled={false}
           theme="light"
         />
 
         {/* ─── Miro Sticky Notes Quick Action Panel ────────────────────────────── */}
-        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl px-4 py-2.5 flex items-center gap-3 z-10 transition hover:shadow-xl hover:bg-white select-none">
-          <div className="flex items-center gap-1.5 border-r border-slate-200 pr-3">
+        <div className="absolute bottom-16 sm:bottom-5 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl px-4 py-2.5 flex items-center gap-3 z-10 transition hover:shadow-xl hover:bg-white select-none">
+          <div className="hidden lg:flex items-center gap-1.5 border-r border-slate-200 pr-3">
             <FileText className="h-4 w-4 text-orange-600 shrink-0" />
             <span className="text-xs font-bold text-slate-600 font-sans tracking-wide">Sticky Notes</span>
           </div>
@@ -642,17 +318,16 @@ export default function WhiteboardCanvas() {
             type="button"
             aria-label="Close dialog"
             className="absolute inset-0 cursor-default"
-            onClick={() => !isGenerating && setIsAiModalOpen(false)}
+            onClick={closeDialog}
           />
 
           {/* Modal Container */}
-          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden p-6 animate-dialog-in">
+          <div role="dialog" aria-modal="true" aria-label="Generate diagram" onKeyDown={e => { if (e.key === "Escape") closeDialog(); }} className="relative w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-100 max-h-[90dvh] overflow-y-auto p-6 animate-dialog-in">
             {/* Close Button */}
             <button
               type="button"
               aria-label="Close"
-              onClick={() => setIsAiModalOpen(false)}
-              disabled={isGenerating}
+              onClick={closeDialog}
               className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
             >
               <X className="h-4.5 w-4.5" />
@@ -675,7 +350,7 @@ export default function WhiteboardCanvas() {
                   Describe your diagram
                 </label>
                 <textarea
-                  id="ai-prompt"
+                  id="ai-prompt" autoFocus maxLength={2000}
                   rows={4}
                   placeholder="E.g., A system architecture diagram for an e-commerce checkout flow with microservices..."
                   value={aiPrompt}
@@ -716,12 +391,11 @@ export default function WhiteboardCanvas() {
               </div>
             </div>
 
-            {/* Action buttons */}
+            {error && <p role="alert" className="mt-4 text-sm text-rose-700">{error}</p>}
             <div className="mt-6 flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setIsAiModalOpen(false)}
-                disabled={isGenerating}
+                onClick={closeDialog}
                 className="h-10 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-500 hover:bg-slate-50 transition font-sans"
               >
                 Cancel

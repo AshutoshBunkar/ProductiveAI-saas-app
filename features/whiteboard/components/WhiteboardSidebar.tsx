@@ -7,13 +7,11 @@ import {
   Search,
   Trash2,
   X,
-  MoreHorizontal,
-  ChevronRight,
   Edit2
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useWhiteboardStore } from '../store';
-import type { Whiteboard } from '../types';
+
 
 interface WhiteboardSidebarProps {
   isOpen: boolean;
@@ -44,8 +42,8 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
   }, [whiteboards, query]);
 
   function handleNewBoard() {
+    setSearch("");
     const newId = createWhiteboard();
-    onClose();
     setRenamingId(newId);
     setTimeout(() => renameRef.current?.select(), 100);
   }
@@ -64,6 +62,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
   return (
     <aside
       className="notes-sidebar flex flex-col w-full h-full border-r border-border bg-[hsl(var(--sidebar))]"
+      inert={!isOpen}
       aria-label="Whiteboards sidebar"
     >
       {/* Header */}
@@ -139,11 +138,12 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
             <div key={board.id} className="px-2 py-1">
               <input
                 ref={renameRef}
+                maxLength={100}
                 defaultValue={board.name}
                 className="w-full rounded-lg border border-primary bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 outline-none shadow-sm"
                 onBlur={(e) => commitRename(board.id, e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') commitRename(board.id, e.currentTarget.value);
+                  if (e.key === 'Enter') e.currentTarget.blur();
                   if (e.key === 'Escape') setRenamingId(null);
                 }}
                 autoFocus
@@ -159,7 +159,8 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
                 onClose();
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
                   setActiveWhiteboard(board.id);
                   onClose();
                 }
@@ -196,7 +197,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
               </div>
 
               {/* Actions panel */}
-              <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition duration-150">
+              <div className="flex items-center gap-1 shrink-0 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition duration-150">
                 <button
                   type="button"
                   onClick={(e) => startRename(board.id, e)}

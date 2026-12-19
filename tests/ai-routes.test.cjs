@@ -16,6 +16,7 @@ function loadRoute(path, userId, fetch) {
     process: { env: { ASSEMBLYAI_API_KEY: "test", GEMINI_API_KEY: "test" } },
     fetch,
     require(name) {
+      if (name === "@/features/whiteboard/diagram") return {};
       if (name === "@clerk/nextjs/server") return { auth: async () => ({ userId }) };
       if (name === "next/server") return { NextResponse: Response };
       if (name === "@google/generative-ai") return { GoogleGenerativeAI: class {} };
