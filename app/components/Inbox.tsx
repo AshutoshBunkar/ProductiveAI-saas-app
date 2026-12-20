@@ -62,7 +62,7 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
   },[]);
   const count = data ? data.invites.length + data.reminders.length : 0;
   return <div className="mt-auto px-3">
-    <button className="relative flex w-full items-center gap-2 rounded-lg p-2 text-sm hover:bg-secondary"
+    <button className="relative flex w-full items-center gap-3 min-h-11 rounded-full p-3 text-sm hover:bg-secondary"
       aria-label={"Notifications, "+count+" pending"} onClick={()=>{
         dialog.current?.showModal();
         window.dispatchEvent(new Event("preferences-changed"));
@@ -70,7 +70,7 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
       <Bell size={18}/>{!collapsed && "Notifications"}
       {!!count && <span className={(collapsed ? "absolute right-0 top-0" : "ml-auto")+" rounded-full bg-primary px-1.5 text-xs text-primary-foreground"}>{count}</span>}
     </button>
-    <dialog ref={dialog} aria-label="Notifications" className="m-auto max-h-[80dvh] w-[min(92vw,28rem)] rounded-2xl border border-border bg-card p-5 text-foreground shadow-xl backdrop:bg-black/40">
+    <dialog ref={dialog} aria-label="Notifications" className="m-auto max-h-[80dvh] w-[min(92vw,28rem)] rounded-[28px] border border-border bg-card p-5 text-foreground shadow-xl backdrop:bg-black/40">
       <header className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold">Notifications</h2>
         <button aria-label="Close notifications" onClick={()=>dialog.current?.close()}><X size={20}/></button>

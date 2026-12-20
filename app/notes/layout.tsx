@@ -1,3 +1,4 @@
+import { EditorTheme } from "@/app/components/EditorTheme";
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -10,5 +11,5 @@ export default function NotesLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return <EditorTheme>{children}</EditorTheme>;
 }

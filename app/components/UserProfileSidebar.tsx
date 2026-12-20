@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "./Glass";
 import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import { useState, useRef, useEffect } from "react";
@@ -29,21 +30,23 @@ export default function UserProfileSidebar({ isCollapsed }: { isCollapsed: boole
     <div className="relative p-3" ref={dropdownRef}>
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute bottom-[calc(100%+8px)] left-3 z-50 w-[240px] rounded-xl border border-border bg-card p-1 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="absolute bottom-[calc(100%+8px)] left-3 z-50 glass-host glass-menu w-[min(240px,80vw)] p-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <Glass />
           <UserProfileDropdown onClose={() => setIsOpen(false)} />
         </div>
       )}
 
       {/* User Card */}
       <button
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className={[
-          "group relative flex w-full items-center gap-3 rounded-lg p-1.5 transition hover:bg-secondary outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
+          "group relative flex w-full items-center gap-3 rounded-full p-1.5 transition hover:bg-secondary outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
           isCollapsed ? "justify-center" : "",
         ].join(" ")}
         aria-label="User profile menu"
       >
-        <div className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded bg-slate-900 text-xs font-semibold text-white shadow-sm">
+        <div className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#25414a] text-xs font-semibold text-white shadow-sm">
           {user.imageUrl ? (
             <Image unoptimized width={32} height={32} src={user.imageUrl} alt={user.fullName || "User"} className="h-full w-full object-cover" />
           ) : (
@@ -57,7 +60,7 @@ export default function UserProfileSidebar({ isCollapsed }: { isCollapsed: boole
               <p className="truncate text-sm font-semibold text-foreground">{user.fullName}</p>
               <p className="truncate text-xs font-medium text-muted-foreground">{user.primaryEmailAddress?.emailAddress}</p>
             </div>
-            <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-400" />
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </>
         )}
       </button>

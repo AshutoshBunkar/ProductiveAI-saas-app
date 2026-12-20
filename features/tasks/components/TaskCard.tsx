@@ -1,5 +1,7 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
+
 import { useUpdateMyPresence } from "../../collaboration/liveblocks/config";
 import { memo, useEffect, useState } from "react";
 import {
@@ -76,14 +78,14 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
     <>
       <article
         className={[
-          "group relative rounded-xl border border-border bg-card px-3.5 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(15,23,42,0.1)]",
+          "group relative rounded-[20px] border border-border bg-card px-3.5 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.06)] transition-all duration-200 hover:shadow-[0_4px_16px_rgba(15,23,42,0.1)]",
           isDragging ? "opacity-50 ring-2 ring-primary/40" : "",
         ].join(" ")}
         aria-label={`Task: ${task.title}`}
       >
         {/* Priority left border */}
         <div
-          className="absolute inset-y-0 left-0 w-[3px] rounded-l-xl"
+          className="absolute inset-y-5 left-0 w-[3px] rounded-full"
           style={{
             backgroundColor:
               task.priority === "high" || task.priority === "urgent"
@@ -100,21 +102,21 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           <button
             type="button"
             {...(dragHandleProps as Record<string, unknown>)}
-            className="mt-0.5 cursor-grab touch-none text-slate-300 opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
+            className="planner-reveal grid size-8 place-items-center cursor-grab touch-none text-muted-foreground transition-opacity active:cursor-grabbing"
             aria-label="Drag task"
             tabIndex={-1}
           >
             <GripVertical className="h-4 w-4" />
           </button>
 
-          <div className="relative ml-auto opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="relative ml-auto">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Task options"
               aria-haspopup="true"
               aria-expanded={menuOpen}
-              className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+              className="grid size-8 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
             >
               <MoreHorizontal className="h-3.5 w-3.5" />
             </button>
@@ -126,36 +128,37 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
                   aria-label="Close menu"
                   onClick={() => setMenuOpen(false)}
                 />
-                <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-xl border border-border bg-card py-1 shadow-lg">
+                <div className="absolute right-0 top-full z-20 mt-1 glass-host glass-menu w-40 p-2">
+                  <Glass />
                   <button
                     type="button"
                     onClick={() => { setShowDetail(true); setMenuOpen(false); }}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-secondary"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
                   >
-                    <MessageCircle className="h-3.5 w-3.5 text-slate-400" />
+                    <MessageCircle className="h-3.5 w-3.5 text-muted-foreground" />
                     Comments
                   </button>
                   <button
                     type="button"
                     onClick={() => { setShowEdit(true); setMenuOpen(false); }}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-secondary"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
                   >
-                    <Pencil className="h-3.5 w-3.5 text-slate-400" />
+                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={handleDuplicate}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-secondary"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
                   >
-                    <Copy className="h-3.5 w-3.5 text-slate-400" />
+                    <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                     Duplicate
                   </button>
                   <div className="my-1 border-t border-border" />
                   <button
                     type="button"
                     onClick={handleDelete}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-300 transition hover:bg-red-50 dark:hover:bg-red-950"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
@@ -170,7 +173,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
         <button
           type="button"
           onClick={() => setShowDetail(true)}
-          className="mt-1.5 block w-full text-left text-sm font-semibold leading-snug text-slate-900 transition hover:text-primary"
+          className="mt-1.5 block w-full wrap-anywhere text-left text-sm font-semibold leading-snug text-foreground transition hover:text-primary"
         >
           {task.title}
         </button>
@@ -188,10 +191,10 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
             {task.labels.map((label) => (
               <span
                 key={label.id}
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold"
                 style={{
                   backgroundColor: `${label.color}20`,
-                  color: label.color,
+                  color: "hsl(var(--foreground))",
                 }}
               >
                 {label.name}
@@ -205,7 +208,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           {/* Priority badge */}
           <span
             className={[
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
               priorityCfg.bg,
               priorityCfg.color,
             ].join(" ")}
@@ -215,13 +218,13 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           </span>
 
           {task.scheduledDate && (
-            <span className="text-xs text-slate-600">Scheduled {formatDueDate(task.scheduledDate)}</span>
+            <span className="text-xs text-muted-foreground">Scheduled {formatDueDate(task.scheduledDate)}</span>
           )}
           {/* Due date */}
           {task.dueDate && (
             <span
               className={[
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
                 dueDateColor,
               ].join(" ")}
             >
@@ -234,7 +237,7 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
           <button
             type="button"
             onClick={() => setShowDetail(true)}
-            className="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-primary/10 hover:text-primary"
+            className="ml-auto inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
             aria-label={`${commentCount ?? "View"} comments`}
           >
             <MessageCircle className="h-3 w-3" />

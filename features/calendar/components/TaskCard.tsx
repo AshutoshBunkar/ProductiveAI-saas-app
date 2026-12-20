@@ -69,7 +69,7 @@ export const TaskCard = memo(function TaskCard({
         {...attributes}
         {...listeners}
         className={[
-          "group relative flex h-6 shrink-0 cursor-grab items-center gap-1.5 rounded px-1.5 text-xs font-medium select-none",
+          "group relative flex h-7 shrink-0 cursor-grab items-center gap-1 rounded-lg px-1.5 text-xs font-medium select-none",
           "border-l-2 transition-all duration-150",
           category.bgClass,
           category.textClass,
@@ -80,7 +80,9 @@ export const TaskCard = memo(function TaskCard({
           .filter(Boolean)
           .join(" ")}
         onMouseEnter={() => setShowActions(true)}
-        onMouseLeave={() => setShowActions(false)}
+        onMouseLeave={event => { if (!event.currentTarget.matches(":focus-within")) setShowActions(false); }}
+        onFocus={() => setShowActions(true)}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setShowActions(false); }}
         aria-label={`Task: ${task.title}`}
       >
         {/* Category dot */}
@@ -91,15 +93,13 @@ export const TaskCard = memo(function TaskCard({
         <span className="min-w-0 flex-1 truncate">{task.status === "completed" && "✓ "}{task.title}</span>
         {/* Reminder icon */}
         {task.reminderDate && (
-          <Bell className="h-3 w-3 shrink-0 opacity-60" />
+          <Bell className="h-3 w-3 shrink-0 opacity-80" />
         )}
 
         {/* Hover actions */}
         {showActions && !isDragOverlay && (
           <div
-            className="absolute -top-7 right-0 z-20 flex items-center gap-0.5 rounded-md border border-border bg-white p-0.5 shadow-lg"
-            onMouseEnter={() => setShowActions(true)}
-            onMouseLeave={() => setShowActions(false)}
+            className="absolute bottom-full right-0 z-20 flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5 shadow-lg"
           >
             <ActionButton
               icon={Pencil}
@@ -131,10 +131,8 @@ export const TaskCard = memo(function TaskCard({
       {...attributes}
       {...listeners}
       className={[
-        "group relative cursor-grab rounded-lg border-l-[3px] p-3 select-none",
+        "group relative min-w-0 cursor-grab rounded-2xl border border-l-[3px] bg-card p-3 text-foreground select-none",
         "transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md",
-        category.bgClass,
-        category.textClass,
         priority.borderClass,
         variant === "week" ? "min-h-[52px]" : "min-h-[60px]",
         isDragOverlay &&
@@ -143,17 +141,19 @@ export const TaskCard = memo(function TaskCard({
         .filter(Boolean)
         .join(" ")}
       onMouseEnter={() => setShowActions(true)}
-      onMouseLeave={() => setShowActions(false)}
+      onMouseLeave={event => { if (!event.currentTarget.matches(":focus-within")) setShowActions(false); }}
+      onFocus={() => setShowActions(true)}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setShowActions(false); }}
       aria-label={`Task: ${task.title}`}
     >
       {/* Header row */}
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 flex-1 text-sm font-semibold leading-snug line-clamp-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="min-w-0 flex-auto basis-20 wrap-anywhere text-sm font-semibold leading-snug line-clamp-2">
           {task.status === "completed" && "✓ "}{task.title}
         </p>
         <span
           className={[
-            "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+            "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold",
             priority.bgClass,
             priority.textClass,
           ].join(" ")}
@@ -163,11 +163,11 @@ export const TaskCard = memo(function TaskCard({
       </div>
 
       {/* Meta row */}
-      <div className="mt-1.5 flex items-center gap-2">
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">
         {/* Category chip */}
         <span
           className={[
-            "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
+            "flex max-w-full wrap-anywhere items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
             "border",
             category.bgClass,
             category.textClass,
@@ -180,7 +180,7 @@ export const TaskCard = memo(function TaskCard({
 
         {/* Reminder */}
         {task.reminderDate && (
-          <span className="flex items-center gap-1 text-[10px] opacity-60">
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Bell className="h-3 w-3" />
             {task.reminderTime ?? "Reminder set"}
           </span>
@@ -188,7 +188,7 @@ export const TaskCard = memo(function TaskCard({
 
         {/* Due date */}
         {task.dueDate && (
-          <span className="ml-auto text-[10px] opacity-60">
+          <span className="ml-auto text-xs text-muted-foreground">
             Due {task.dueDate}
           </span>
         )}
@@ -196,7 +196,7 @@ export const TaskCard = memo(function TaskCard({
 
       {/* Description preview */}
       {task.description && (
-        <p className="mt-1 text-[11px] leading-relaxed opacity-60 line-clamp-1">
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground line-clamp-1">
           {task.description}
         </p>
       )}
@@ -204,9 +204,7 @@ export const TaskCard = memo(function TaskCard({
       {/* Hover actions */}
       {showActions && !isDragOverlay && (
         <div
-          className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-md border border-border bg-white p-0.5 shadow-lg"
-          onMouseEnter={() => setShowActions(true)}
-          onMouseLeave={() => setShowActions(false)}
+          className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5 shadow-lg"
         >
           <ActionButton
             icon={Pencil}
@@ -247,15 +245,17 @@ function ActionButton({
     <button
       type="button"
       aria-label={label}
+      onPointerDown={event => event.stopPropagation()}
+      onKeyDown={event => event.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
         onClick?.();
       }}
       className={[
-        "grid h-6 w-6 place-items-center rounded transition hover:scale-110",
+        "grid size-6 place-items-center rounded-full transition hover:scale-110",
         danger
-          ? "text-rose-500 hover:bg-rose-50"
-          : "text-slate-500 hover:bg-secondary",
+          ? "text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950"
+          : "text-muted-foreground hover:bg-secondary",
       ].join(" ")}
     >
       <Icon className="h-3.5 w-3.5" />

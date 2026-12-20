@@ -46,12 +46,12 @@ export function PageEditor({ pageId, initialTitle, initialContent, initialUpdate
     onUpdate: ({ editor }) => saver.change({ title: title.current, content: editor.getJSON() }),
     onBlur: () => { void saver.flush(); },
     editorProps: {
-      attributes: { class: "prose prose-purple max-w-none focus:outline-none min-h-[500px]" },
+      attributes: { class: "notes-editor-content max-w-none focus:outline-none min-h-[500px]" },
     },
   });
 
   return (
-    <div className="flex-1 overflow-y-auto bg-white rounded-2xl shadow-sm border border-gray-100 mt-4 p-8">
+    <div className="editor-sheet min-h-0 flex-1 overflow-y-auto mt-4 p-5 sm:p-10">
       <input
         aria-label="Page title"
         defaultValue={initialTitle}
@@ -60,11 +60,11 @@ export function PageEditor({ pageId, initialTitle, initialContent, initialUpdate
           if (editor) saver.change({ title: title.current, content: editor.getJSON() });
         }}
         onBlur={() => void saver.flush()}
-        className="w-full text-4xl font-bold text-gray-900 border-none focus:outline-none mb-4"
+        className="w-full workspace-hero text-foreground border-none focus:outline-none mb-4"
         placeholder="Page title"
         readOnly={archived || !editor}
       />
-      <div role="status" className="text-sm text-gray-600 mb-8 border-b border-gray-100 pb-4">
+      <div role="status" className="text-sm text-muted-foreground mb-8 border-b border-border pb-4">
         {archived ? "Archived · Read only" : status}
         {status === "Save failed" && <button onClick={() => void saver.flush()} className="ml-2 underline">Retry</button>}
         {status === "Page changed" && " · Your edits are unsaved. Copy them before reloading the latest version."}

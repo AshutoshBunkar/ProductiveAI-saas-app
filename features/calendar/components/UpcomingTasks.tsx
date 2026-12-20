@@ -35,15 +35,15 @@ export const UpcomingTasks = memo(function UpcomingTasks({
   return (
     <section
       aria-label="Upcoming tasks"
-      className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]"
+      className="rounded-[24px] border border-border bg-card p-5 shadow-sm sm:p-6"
     >
       {/* Section header */}
       <div className="mb-4 flex items-center gap-3">
-        <span className="grid h-9 w-9 place-items-center rounded-lg bg-amber-100 text-amber-700">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-secondary text-primary">
           <CalendarDays className="h-5 w-5" />
         </span>
         <div>
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-xl font-medium tracking-tight text-foreground">
             Upcoming Tasks
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -55,7 +55,7 @@ export const UpcomingTasks = memo(function UpcomingTasks({
       </div>
 
       {hasAnyTask ? (
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))]">
           <UpcomingGroup
             label="Today"
             icon={Clock}
@@ -138,7 +138,7 @@ function UpcomingGroup({
         </span>
         <span className="text-xs font-semibold text-foreground">{label}</span>
         {tasks.length > 0 && (
-          <span className="ml-auto rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+          <span className="ml-auto rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
             {tasks.length}
           </span>
         )}

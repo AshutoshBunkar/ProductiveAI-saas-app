@@ -1,3 +1,4 @@
+import "../ai.css";
 import AppShell from "@/app/components/AppShell";
 
 export default function AIAppsLayout({

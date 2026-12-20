@@ -136,17 +136,17 @@ export default function TaskDialog(props: Props) {
       />
 
       {/* Panel */}
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg animate-dialog-in flex-col rounded-2xl border border-border bg-card shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg animate-dialog-in flex-col rounded-[28px] border border-border bg-card shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <h2 id="task-dialog-title" className="text-base font-semibold text-slate-950">
+          <h2 id="task-dialog-title" className="text-xl font-medium tracking-tight text-foreground">
             {mode === "create" ? "Add task" : "Edit task"}
           </h2>
           <button
             type="button"
             onClick={handleClose}
             aria-label="Close"
-            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -160,7 +160,7 @@ export default function TaskDialog(props: Props) {
           <div className="space-y-4 px-5 py-5">
             {/* Title */}
             <div>
-              <label htmlFor="task-title" className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label htmlFor="task-title" className="mb-1.5 block text-sm font-medium text-foreground">
                 Title <span className="text-red-500">*</span>
               </label>
               <input
@@ -168,7 +168,7 @@ export default function TaskDialog(props: Props) {
                 {...register("title")}
                 autoFocus
                 placeholder="What needs to be done?"
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-slate-900 outline-none ring-inset transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm text-foreground outline-none ring-inset transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
               {errors.title && (
                 <p className="mt-1 text-xs text-red-500">{errors.title.message}</p>
@@ -177,7 +177,7 @@ export default function TaskDialog(props: Props) {
 
             {/* Description */}
             <div>
-              <label htmlFor="task-desc" className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label htmlFor="task-desc" className="mb-1.5 block text-sm font-medium text-foreground">
                 Description
               </label>
               <textarea
@@ -185,7 +185,7 @@ export default function TaskDialog(props: Props) {
                 {...register("description")}
                 rows={3}
                 placeholder="Add more context…"
-                className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-slate-900 outline-none ring-inset transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="w-full resize-none rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none ring-inset transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -193,7 +193,7 @@ export default function TaskDialog(props: Props) {
             <div className="grid grid-cols-2 gap-3">
               {/* Priority */}
               <div>
-                <p className="mb-1.5 text-sm font-medium text-slate-700">Priority</p>
+                <p className="mb-1.5 text-sm font-medium text-foreground">Priority</p>
                 <div className="flex gap-1.5">
                   {PRIORITIES.map((p) => {
                     const cfg = PRIORITY_CONFIG[p];
@@ -212,7 +212,7 @@ export default function TaskDialog(props: Props) {
                               "flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-all",
                               isActive
                                 ? `${cfg.bg} ${cfg.color} ${cfg.border} shadow-sm`
-                                : "border-border bg-background text-slate-500 hover:bg-secondary",
+                                : "border-border bg-background text-muted-foreground hover:bg-secondary",
                             ].join(" ")}
                           >
                             {cfg.label}
@@ -226,16 +226,16 @@ export default function TaskDialog(props: Props) {
 
               {/* Due Date */}
               <div>
-                <label htmlFor="task-due" className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label htmlFor="task-due" className="mb-1.5 block text-sm font-medium text-foreground">
                   Due date
                 </label>
                 <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Calendar className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     id="task-due"
                     type="date"
                     {...register("dueDate")}
-                    className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-slate-900 outline-none ring-inset transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    className="h-11 w-full rounded-2xl border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none ring-inset transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -243,7 +243,7 @@ export default function TaskDialog(props: Props) {
 
             {/* Labels */}
             <div>
-              <p className="mb-1.5 text-sm font-medium text-slate-700">Labels</p>
+              <p className="mb-1.5 text-sm font-medium text-foreground">Labels</p>
               {labels.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                   No labels yet. Create some from the Labels manager.
@@ -253,7 +253,7 @@ export default function TaskDialog(props: Props) {
                   <button
                     type="button"
                     onClick={() => setShowLabelPicker((v) => !v)}
-                    className="flex h-10 w-full items-center justify-between rounded-lg border border-border bg-background px-3 text-sm text-slate-700 transition focus-within:border-primary hover:bg-secondary"
+                    className="flex h-10 w-full items-center justify-between rounded-2xl border border-border bg-background px-3 text-sm text-foreground transition focus-within:border-primary hover:bg-secondary"
                   >
                     <div className="flex min-w-0 flex-wrap gap-1.5">
                       {selectedLabelIds.length === 0 ? (
@@ -264,10 +264,10 @@ export default function TaskDialog(props: Props) {
                           .map((l) => (
                             <span
                               key={l.id}
-                              className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              className="rounded-full px-2 py-0.5 text-xs font-semibold"
                               style={{
                                 backgroundColor: `${l.color}20`,
-                                color: l.color,
+                                color: "hsl(var(--foreground))",
                               }}
                             >
                               {l.name}
@@ -275,7 +275,7 @@ export default function TaskDialog(props: Props) {
                           ))
                       )}
                     </div>
-                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
                   </button>
                   {showLabelPicker && (
                     <>
@@ -300,7 +300,7 @@ export default function TaskDialog(props: Props) {
                               className="h-3 w-3 rounded-full"
                               style={{ backgroundColor: l.color }}
                             />
-                            <span className="flex-1 text-left font-medium text-slate-700">
+                            <span className="flex-1 text-left font-medium text-foreground">
                               {l.name}
                             </span>
                             {selectedLabelIds.includes(l.id) && (
@@ -317,7 +317,7 @@ export default function TaskDialog(props: Props) {
 
             {/* Integrations */}
             <div className="space-y-2 rounded-xl border border-border bg-secondary/30 p-4">
-              <p className="text-sm font-semibold text-slate-700">Integrations</p>
+              <p className="text-sm font-semibold text-foreground">Integrations</p>
 
               {/* Calendar sync */}
               <Controller
@@ -326,11 +326,11 @@ export default function TaskDialog(props: Props) {
                 render={({ field }) => (
                   <label className="flex cursor-pointer items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-100 text-amber-600">
+                      <span className="grid size-11 place-items-center rounded-full bg-amber-100 text-amber-600">
                         <Calendar className="h-4 w-4" />
                       </span>
                       <div>
-                        <p className="text-sm font-medium text-slate-800">Sync with Calendar</p>
+                        <p className="text-sm font-medium text-foreground">Sync with Calendar</p>
                         <p className="text-xs text-muted-foreground">{hasCalendarDay ? "Dated tasks appear automatically. Keep in drafts if dates are cleared." : "Show this undated task in Calendar drafts."}</p>
                       </div>
                     </div>
@@ -343,7 +343,7 @@ export default function TaskDialog(props: Props) {
                         onClick={() => field.onChange(!field.value)}
                         className={[
                           "relative inline-flex h-6 w-11 rounded-full border-2 border-transparent transition-colors duration-200",
-                          field.value ? "bg-amber-500" : "bg-slate-200",
+                          field.value ? "bg-amber-500" : "bg-border",
                         ].join(" ")}
                       >
                         <span
@@ -361,35 +361,35 @@ export default function TaskDialog(props: Props) {
               {/* Notes link */}
               <label className="flex cursor-pointer items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-rose-100 text-rose-500">
+                  <span className="grid size-11 place-items-center rounded-full bg-rose-100 text-rose-500">
                     <FileText className="h-4 w-4" />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-slate-800">Link to Notes</p>
+                    <p className="text-sm font-medium text-foreground">Link to Notes</p>
                     <p className="text-xs text-muted-foreground">Connect an existing note</p>
                   </div>
                 </div>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-slate-400">
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
                   Coming soon
                 </span>
               </label>
             </div>
           </div>
 
-          {saveError && <p role="alert" className="px-5 text-sm text-red-600">{saveError}</p>}
+          {saveError && <p role="alert" className="px-5 text-sm text-red-600 dark:text-red-300">{saveError}</p>}
           {/* Footer */}
           <div className="flex justify-end gap-3 border-t border-border px-5 py-4">
             <button
               type="button"
               onClick={handleClose}
-              className="h-10 rounded-lg border border-border bg-background px-4 text-sm font-medium text-slate-700 transition hover:bg-secondary"
+              className="h-11 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-10 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:opacity-60"
+              className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/90 disabled:opacity-60"
             >
               {isSubmitting
                 ? mode === "create"

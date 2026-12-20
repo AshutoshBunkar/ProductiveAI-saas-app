@@ -1,5 +1,7 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Download } from "lucide-react";
@@ -67,38 +69,39 @@ export default function DynamicAppRenderer({id,initial,original}:{
   }
 
   const stats=progress(config?.sections??[]);
-  return <main className="min-h-0 flex-1 overflow-y-auto">
-    <div className="mx-auto max-w-5xl space-y-5 px-4 pb-12 md:px-8">
-      <nav className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-background py-4 text-sm">
-        <Link href="/ai-template-builder" className="flex items-center gap-2 hover:underline"><ArrowLeft size={16}/>App library</Link>
-        {config && <div className="flex items-center gap-3">
+  return <main className="ai-view min-h-0 flex-1 overflow-y-auto">
+    <div className="ai-library mx-auto max-w-(--workspace-width) space-y-5">
+      <nav className="glass-host ai-app-nav sticky top-2 z-10 flex flex-wrap items-center justify-between gap-1 rounded-[28px] p-1.5 text-sm">
+        <Glass />
+        <Link href="/ai-template-builder" className="ai-nav-button"><ArrowLeft size={16}/>App library</Link>
+        {config && <div className="ml-auto flex flex-wrap items-center gap-2">
           <span role="status" className="text-muted-foreground">{status==="saved"?"Saved":status==="saving"?"Saving…":"Unsaved"}</span>
           {status==="failed" && <button className="font-semibold underline" onClick={()=>void queue.flush()}>Retry</button>}
-          <button className="flex items-center gap-1" onClick={()=>download(config)}><Download size={16}/>Export JSON</button>
+          <button className="ai-nav-button" onClick={()=>download(config)}><Download size={16}/>Export JSON</button>
         </div>}
       </nav>
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
-      {original!=null && <div className="rounded-lg border p-3 text-sm">
+      {error && <p role="alert" className="ai-error">{error}</p>}
+      {original!=null && <div className="ai-panel text-sm">
         {config?"This older app has been adapted to editable sections.":"This older format cannot be opened safely."}
         <button className="ml-2 underline" onClick={()=>download(original)}>Download original JSON</button>
       </div>}
       {config && <>
-        <header>
-          <div className="flex items-center gap-3"><AppIcon {...config}/>
-            <h1 className="min-w-0 break-words text-2xl font-bold">{config.appName}</h1>
-            <button className="ml-auto text-sm underline" onClick={()=>{
+        <header className="editor-banner rounded-[28px] p-5 sm:p-6">
+          <div className="flex items-center gap-3"><span className="ai-app-icon"><AppIcon {...config}/></span>
+            <h1 className="min-w-0 wrap-anywhere workspace-title">{config.appName}</h1>
+            <button className="ai-secondary ml-auto shrink-0" onClick={()=>{
               const name=prompt("Rename this app",config.appName)?.trim();
               if (name && name.length<=80 && name!==config.appName) change({...config,appName:name});
               else if (name && name.length>80) alert("Use at most 80 characters.");
             }}>Rename</button>
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">{config.description}</p>
+          <p className="mt-3 max-w-2xl wrap-anywhere text-sm text-foreground">{config.description}</p>
         </header>
-        {config.sections.some(s=>s.type!=="notes") && <section className="space-y-2 rounded-xl border bg-card p-4">
+        {config.sections.some(s=>s.type!=="notes") && <section className="ai-panel space-y-3">
           <div className="flex justify-between text-sm font-medium">
             <span>{stats.done} of {stats.total} entries completed</span><span>{stats.percent}%</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-secondary">
+          <div role="progressbar" aria-label="Entry completion" aria-valuenow={stats.percent} className="h-2 overflow-hidden rounded-full bg-secondary">
             <div style={{backgroundColor:config.color,width:stats.percent+"%"}} className="h-full rounded-full transition-all"/>
           </div>
         </section>}

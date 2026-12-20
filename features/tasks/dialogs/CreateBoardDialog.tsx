@@ -65,10 +65,10 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
       />
 
       {/* Panel */}
-      <div className="relative z-10 w-full max-w-md animate-dialog-in rounded-2xl border border-border bg-card p-6 shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
+      <div className="relative z-10 w-full max-w-md animate-dialog-in max-h-[90dvh] overflow-y-auto rounded-[28px] border border-border bg-card p-6 shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
         <div className="flex items-center justify-between">
           <div>
-            <h2 id="create-board-title" className="text-lg font-semibold text-slate-950">
+            <h2 id="create-board-title" className="text-lg font-semibold text-foreground">
               Create board
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
@@ -77,7 +77,7 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
           </div>
           <button
             aria-label="Close"
-            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
             onClick={handleClose}
             type="button"
           >
@@ -90,7 +90,7 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
           <div>
             <label
               htmlFor="board-name"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-sm font-medium text-foreground"
             >
               Board name
             </label>
@@ -100,7 +100,7 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
               autoFocus
               maxLength={50}
               placeholder="e.g. Product Roadmap"
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-slate-900 outline-none ring-inset transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm text-foreground outline-none ring-inset transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
             {errors.name && (
               <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>
@@ -109,7 +109,7 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
 
           {/* Color Picker */}
           <div>
-            <p className="mb-2 text-sm font-medium text-slate-700">Board color</p>
+            <p className="mb-2 text-sm font-medium text-foreground">Board color</p>
             <div className="flex flex-wrap gap-2.5">
               {BOARD_COLORS.map((c) => (
                 <button
@@ -151,14 +151,14 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
             <button
               type="button"
               onClick={handleClose}
-              className="h-10 rounded-lg border border-border bg-background px-4 text-sm font-medium text-slate-700 transition hover:bg-secondary"
+              className="h-11 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-10 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:opacity-60"
+              className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/90 disabled:opacity-60"
             >
               {isSubmitting ? "Creating…" : "Create board"}
             </button>

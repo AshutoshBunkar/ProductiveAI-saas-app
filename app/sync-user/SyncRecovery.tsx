@@ -47,16 +47,16 @@ export default function SyncRecovery({ problem, next, refreshed }: {
   }, [checking, getToken, isLoaded, isSignedIn, login, next]);
 
   return (
-    <main className="grid min-h-screen place-items-center bg-zinc-950 p-5">
-      <section className="max-w-md rounded-2xl bg-white p-7 text-zinc-900">
-        <h1 className="text-xl font-semibold">ZSpace</h1>
+    <main className="w-full">
+      <section className="account-status">
+        <h1 className="text-xl font-medium">{checking ? "Account setup" : "Unable to finish sign-in"}</h1>
         <p className="my-4 text-sm leading-6" role="status">
           {checking ? "Checking your session…" : messages[problem]}
         </p>
-        {!checking && <div className="flex flex-wrap gap-4 text-sm">
-          <button className="rounded-lg bg-indigo-700 px-4 py-2 text-white"
+        {!checking && <div className="flex flex-wrap justify-center gap-2 text-sm">
+          <button className="account-primary"
             onClick={() => window.location.replace(syncPath(next))}>Retry</button>
-          <button className="underline" onClick={() => {
+          <button className="account-secondary" onClick={() => {
             if (isSignedIn) void signOut({ redirectUrl: login });
             else window.location.replace(login);
           }}>{isSignedIn ? "Sign out and switch accounts" : "Sign in"}</button>

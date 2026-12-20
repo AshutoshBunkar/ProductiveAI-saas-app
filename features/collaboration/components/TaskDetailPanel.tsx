@@ -68,7 +68,7 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
         aria-label={`Task: ${task.title}`}
         className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
       >
-        <div className="relative flex w-full max-w-4xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl animate-in zoom-in-95 duration-200 lg:flex-row">
+        <div className="relative flex w-full max-w-4xl max-h-[90vh] flex-col overflow-hidden rounded-[28px] border border-border bg-card shadow-2xl animate-in zoom-in-95 duration-200 lg:flex-row">
 
           {/* ── LEFT: Task Details ──────────────────────────────────────── */}
           <div className="flex flex-1 flex-col overflow-y-auto border-b border-border lg:border-b-0 lg:border-r">
@@ -84,14 +84,14 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                   }}
                   aria-hidden
                 />
-                <h2 className="text-base font-semibold text-slate-900 leading-tight">
+                <h2 className="workspace-heading wrap-anywhere">
                   {task.title}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
                 aria-label="Close task detail"
               >
                 <X className="h-4 w-4" />
@@ -107,7 +107,7 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Description</span>
                 </div>
                 {task.description ? (
-                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{task.description}</p>
+                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{task.description}</p>
                 ) : (
                   <p className="text-sm text-muted-foreground italic">No description provided.</p>
                 )}
@@ -119,7 +119,7 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                 <div className="rounded-xl border border-border bg-card p-3">
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <Flag className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Priority</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Priority</span>
                   </div>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${priorityCfg.bg} ${priorityCfg.color}`}>
                     <span className={`h-1.5 w-1.5 rounded-full ${priorityCfg.dot}`} aria-hidden />
@@ -131,10 +131,10 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                 <div className="rounded-xl border border-border bg-card p-3">
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Due Date</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Due Date</span>
                   </div>
                   {task.dueDate ? (
-                    <span className="text-sm font-medium text-slate-700">{dueDate}</span>
+                    <span className="text-sm font-medium text-foreground">{dueDate}</span>
                   ) : (
                     <span className="text-sm text-muted-foreground">No due date</span>
                   )}
@@ -144,9 +144,9 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                 <div className="rounded-xl border border-border bg-card p-3">
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Created</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Created</span>
                   </div>
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm text-foreground">
                     {new Date(task.createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -155,16 +155,16 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                 <div className="rounded-xl border border-border bg-card p-3">
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Linked</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Linked</span>
                   </div>
                   <div className="flex gap-2 flex-wrap">
                     {task.calendarSync && (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-100">
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-100">
                         Calendar
                       </span>
                     )}
                     {task.linkedNoteId && (
-                      <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-100">
+                      <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-100">
                         Note
                       </span>
                     )}
@@ -187,7 +187,7 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                       <span
                         key={label.id}
                         className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
-                        style={{ backgroundColor: `${label.color}20`, color: label.color }}
+                        style={{ backgroundColor: `${label.color}20`, color: "hsl(var(--foreground))" }}
                       >
                         {label.name}
                       </span>
@@ -201,8 +201,8 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
           {/* ── RIGHT: Comments ─────────────────────────────────────────── */}
           <div className="flex min-h-44 w-full flex-col overflow-y-auto lg:w-[360px] lg:shrink-0">
             <div className="border-b border-border px-5 py-4">
-              <h3 className="text-sm font-semibold text-slate-900">Discussion</h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Comments are visible to board members</p>
+              <h3 className="text-sm font-semibold text-foreground">Discussion</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Comments are visible to board members</p>
             </div>
             <div className="flex-1 overflow-y-auto p-5">
               <TaskThread taskId={task.id} taskTitle={task.title} />

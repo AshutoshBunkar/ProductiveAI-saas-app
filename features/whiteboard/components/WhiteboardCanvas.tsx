@@ -1,5 +1,8 @@
 'use client';
 
+import { useEditorTheme } from "@/app/components/EditorTheme";
+import { Glass } from "@/app/components/Glass";
+
 import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import '@excalidraw/excalidraw/index.css';
@@ -25,9 +28,9 @@ const Excalidraw = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full flex-col items-center justify-center bg-slate-50 gap-3">
+      <div className="flex h-full w-full flex-col items-center justify-center bg-secondary gap-3">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <p className="text-sm font-medium text-slate-500">Loading Whiteboard Canvas...</p>
+        <p className="text-sm font-medium text-muted-foreground">Loading Whiteboard Canvas...</p>
       </div>
     ),
   }
@@ -51,7 +54,7 @@ export default function WhiteboardCanvas() {
       {board ? <BoardEditor key={board.id} activeBoard={board} failed={failed} /> :
         <div className="m-auto text-center">
           <p className="mb-4 text-sm">Sketches are saved in this browser for this workspace.</p>
-          <button className="rounded-lg bg-indigo-600 px-4 py-2 text-white"
+          <button className="min-h-11 rounded-full bg-primary px-4 py-2 text-primary-foreground"
             onClick={() => useWhiteboardStore.getState().createWhiteboard()}>Create a whiteboard</button>
         </div>}
     </div>
@@ -59,6 +62,7 @@ export default function WhiteboardCanvas() {
 }
 
 function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: boolean}) {
+  const theme = useEditorTheme();
   const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
   const [initialData] = useState(() => structuredClone({
     elements: activeBoard.elements, appState: activeBoard.appState, files: activeBoard.files,
@@ -196,24 +200,25 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
 
 
   return (
-    <div className="relative flex min-h-0 flex-1 w-full flex-col overflow-hidden bg-white">
+    <div className="relative flex min-h-0 flex-1 w-full flex-col overflow-hidden bg-card">
       {/* ─── Top Navbar ────────────────────────────────────────────────────────── */}
-      <header className="flex flex-wrap gap-2 py-2 shrink-0 items-center justify-between border-b border-border bg-[hsl(var(--sidebar))] px-4 shadow-sm z-10">
+      <header className="editor-banner flex flex-wrap shrink-0 items-center justify-between gap-2 p-3">
         {/* Left: Active board details */}
         <div className="flex items-center gap-2 min-w-0">
           <span
             style={{ backgroundColor: activeBoard.color }}
             className="h-3.5 w-3.5 rounded-full shadow-sm shrink-0"
           />
-          <h1 className="truncate text-base font-bold text-slate-800 font-sans">
+          <h1 className="truncate workspace-title">
             {activeBoard.name}
           </h1>
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="glass-host canvas-actions relative flex items-center gap-1 flex-wrap rounded-[26px] p-1">
+          <Glass />
           {/* Save indicator */}
-          <div className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500 shadow-inner">
+          <div className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground shadow-inner">
             {failed ? "Unsaved" : saving ? (
               <>
                 <RefreshCw className="h-3 w-3 animate-spin text-primary" />
@@ -222,7 +227,7 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
             ) : (
               <>
                 <Check className="h-3 w-3 text-emerald-600 font-bold" />
-                <span className="text-emerald-700 font-sans">Saved locally</span>
+                <span className="text-primary font-sans">Saved locally</span>
               </>
             )}
           </div>
@@ -231,9 +236,9 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
           <button
             type="button"
             disabled={!excalidrawAPI} onClick={() => setIsAiModalOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 hover:-translate-y-0.5 hover:shadow-indigo-200/50"
+            className="canvas-action bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            <Sparkles className="h-3.5 w-3.5 animate-pulse" />
+            <Sparkles className="h-3.5 w-3.5 " />
             <span className="font-sans">AI Diagram</span>
           </button>
 
@@ -241,7 +246,7 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
           <button
             type="button"
             disabled={!excalidrawAPI} onClick={handleExportPNG}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:-translate-y-0.5"
+            className="canvas-action hover:bg-card"
           >
             <Download className="h-3.5 w-3.5" />
             <span className="font-sans">Export PNG</span>
@@ -253,7 +258,7 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
             disabled={!excalidrawAPI} onClick={handleClearCanvas}
             title="Clear entire canvas"
             aria-label="Clear whiteboard"
-            className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-white text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+            className="canvas-action text-muted-foreground hover:bg-rose-50 hover:text-rose-700"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -267,14 +272,15 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
           initialData={initialData}
           onChange={saver.change}
           viewModeEnabled={false}
-          theme="light"
+          theme={theme}
         />
 
         {/* ─── Miro Sticky Notes Quick Action Panel ────────────────────────────── */}
-        <div className="absolute bottom-16 sm:bottom-5 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl px-4 py-2.5 flex items-center gap-3 z-10 transition hover:shadow-xl hover:bg-white select-none">
-          <div className="hidden lg:flex items-center gap-1.5 border-r border-slate-200 pr-3">
-            <FileText className="h-4 w-4 text-orange-600 shrink-0" />
-            <span className="text-xs font-bold text-slate-600 font-sans tracking-wide">Sticky Notes</span>
+        <div className="glass-host sticky-dock absolute bottom-16 lg:bottom-5 left-1/2 -translate-x-1/2 rounded-full p-2 flex items-center gap-3 z-10 select-none">
+          <Glass />
+          <div className="hidden xl:flex items-center gap-1.5 border-r border-border pr-3">
+            <FileText className="h-4 w-4 text-primary shrink-0" />
+            <span className="text-xs font-bold text-muted-foreground font-sans tracking-wide">Sticky Notes</span>
           </div>
           
           <div className="flex items-center gap-2">
@@ -283,28 +289,28 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
               type="button"
               onClick={() => handleAddStickyNote('#fef08a')}
               title="Add Yellow Sticky Note"
-              className="h-7 w-7 rounded-lg bg-yellow-200 border border-yellow-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
+              className="size-9 rounded-full bg-yellow-200 border border-yellow-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
             />
             {/* Green sticky button */}
             <button
               type="button"
               onClick={() => handleAddStickyNote('#bbf7d0')}
               title="Add Green Sticky Note"
-              className="h-7 w-7 rounded-lg bg-emerald-200 border border-emerald-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
+              className="size-9 rounded-full bg-emerald-200 border border-emerald-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
             />
             {/* Blue sticky button */}
             <button
               type="button"
               onClick={() => handleAddStickyNote('#bfdbfe')}
               title="Add Blue Sticky Note"
-              className="h-7 w-7 rounded-lg bg-blue-200 border border-blue-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
+              className="size-9 rounded-full bg-blue-200 border border-blue-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
             />
             {/* Pink sticky button */}
             <button
               type="button"
               onClick={() => handleAddStickyNote('#fbcfe8')}
               title="Add Pink Sticky Note"
-              className="h-7 w-7 rounded-lg bg-pink-200 border border-pink-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
+              className="size-9 rounded-full bg-pink-200 border border-pink-300 shadow-sm transition-transform hover:scale-110 hover:-translate-y-0.5 active:scale-95"
             />
           </div>
         </div>
@@ -322,23 +328,23 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
           />
 
           {/* Modal Container */}
-          <div role="dialog" aria-modal="true" aria-label="Generate diagram" onKeyDown={e => { if (e.key === "Escape") closeDialog(); }} className="relative w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-100 max-h-[90dvh] overflow-y-auto p-6 animate-dialog-in">
+          <div role="dialog" aria-modal="true" aria-label="Generate diagram" onKeyDown={e => { if (e.key === "Escape") closeDialog(); }} className="relative w-full max-w-md bg-card rounded-[28px] shadow-xl border border-border max-h-[90dvh] overflow-y-auto p-6 animate-dialog-in">
             {/* Close Button */}
             <button
               type="button"
               aria-label="Close"
               onClick={closeDialog}
-              className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+              className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
             >
               <X className="h-4.5 w-4.5" />
             </button>
 
-            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Sparkles className="h-5 w-5 animate-pulse" />
+            <div className="flex items-center gap-2.5 pb-4 border-b border-border">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-primary">
+                <Sparkles className="h-5 w-5 " />
               </span>
               <div>
-                <h3 className="text-base font-bold text-slate-800 font-sans">AI Diagram Generator</h3>
+                <h3 className="text-base font-bold text-foreground font-sans">AI Diagram Generator</h3>
                 <p className="text-xs text-muted-foreground font-sans">Generate visual flows using Gemini AI</p>
               </div>
             </div>
@@ -346,7 +352,7 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
             <div className="mt-4 space-y-4">
               {/* Prompt textarea */}
               <div className="space-y-1.5">
-                <label htmlFor="ai-prompt" className="text-xs font-bold text-slate-600 font-sans uppercase tracking-wider">
+                <label htmlFor="ai-prompt" className="text-xs font-bold text-muted-foreground font-sans uppercase tracking-wider">
                   Describe your diagram
                 </label>
                 <textarea
@@ -356,13 +362,13 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
                   value={aiPrompt}
                   onChange={(e) => setAiPrompt(e.target.value)}
                   disabled={isGenerating}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white transition"
+                  className="w-full rounded-xl border border-border bg-secondary/50 px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card transition"
                 />
               </div>
 
               {/* Diagram Type selection */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-600 font-sans uppercase tracking-wider">
+                <label className="text-xs font-bold text-muted-foreground font-sans uppercase tracking-wider">
                   Diagram Type
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -380,8 +386,8 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
                       className={[
                         'flex h-10 items-center justify-center rounded-xl border text-xs font-semibold px-2 transition font-sans',
                         diagramType === t.val
-                          ? 'border-indigo-600 bg-indigo-50/70 text-indigo-700 ring-2 ring-indigo-600/10'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+                          ? 'border-ring bg-accent/70 text-primary ring-2 ring-ring/10'
+                          : 'border-border bg-card text-muted-foreground hover:bg-secondary',
                       ].join(' ')}
                     >
                       {t.lbl}
@@ -392,11 +398,11 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
             </div>
 
             {error && <p role="alert" className="mt-4 text-sm text-rose-700">{error}</p>}
-            <div className="mt-6 flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <div className="mt-6 flex items-center justify-end gap-2.5 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={closeDialog}
-                className="h-10 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-500 hover:bg-slate-50 transition font-sans"
+                className="min-h-11 px-4 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-secondary transition font-sans"
               >
                 Cancel
               </button>
@@ -404,7 +410,7 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
                 type="button"
                 onClick={handleGenerateDiagram}
                 disabled={isGenerating || !aiPrompt.trim()}
-                className="h-10 px-4 rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-md hover:bg-indigo-700 disabled:opacity-50 transition flex items-center gap-2 font-sans"
+                className="min-h-11 px-4 rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-md hover:bg-primary/90 disabled:opacity-50 transition flex items-center gap-2 font-sans"
               >
                 {isGenerating ? (
                   <>

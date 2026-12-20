@@ -57,10 +57,10 @@ export const DayCell = memo(function DayCell({
       aria-label={`${day.dateString}${day.isToday ? ", today" : ""}, ${dayTasks.length} tasks`}
       onClick={() => onDayClick(day.dateString)}
       className={[
-        "group relative flex min-h-[100px] flex-col rounded-lg border p-1.5 transition-all duration-150",
+        "group relative flex min-h-[108px] min-w-0 flex-col rounded-2xl border p-1.5 transition-all duration-150",
         "cursor-pointer focus-within:z-10",
         // Base state
-        !day.isCurrentMonth && "opacity-40",
+        !day.isCurrentMonth && "opacity-70",
         // Today ring
         day.isToday
           ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
@@ -79,10 +79,10 @@ export const DayCell = memo(function DayCell({
         .join(" ")}
     >
       {/* Day number */}
-      <div className="mb-1 flex items-center justify-between px-0.5">
+      <div className="relative mb-1 flex items-center justify-between px-0.5">
         <span
           className={[
-            "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold transition-colors",
+            "flex size-7 items-center justify-center rounded-full text-xs font-semibold transition-colors",
             day.isToday
               ? "bg-primary text-primary-foreground"
               : day.isCurrentMonth
@@ -101,14 +101,14 @@ export const DayCell = memo(function DayCell({
             e.stopPropagation();
             onAddTask(day.dateString);
           }}
-          className="hidden h-5 w-5 place-items-center rounded text-muted-foreground transition hover:bg-primary/10 hover:text-primary group-hover:grid"
+          className="planner-reveal grid size-7 place-items-center rounded-full text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {/* Task pills */}
-      <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+      <div className="-mt-8 flex max-h-68 flex-col gap-0.5 overflow-y-auto pt-8">
         {visibleTasks.map((task) => (
           <TaskCard
             key={task.id}
@@ -135,7 +135,7 @@ export const DayCell = memo(function DayCell({
 
       {/* Drop indicator overlay */}
       {isOver && (
-        <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-dashed border-primary/40" />
+        <div className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-dashed border-primary/40" />
       )}
     </div>
   );

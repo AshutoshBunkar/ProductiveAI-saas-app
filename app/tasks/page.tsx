@@ -1,5 +1,6 @@
 "use client";
 
+import "../planning.css";
 import dynamic from "next/dynamic";
 
 const KanbanModule = dynamic(
@@ -21,9 +22,9 @@ const KanbanModule = dynamic(
 
 export default function TasksPage() {
   return (
-    <div className="flex h-[calc(100vh-0px)] flex-col" style={{ height: "calc(100vh)" }}>
+    <main className="planner board-page min-h-0 flex-1 overflow-auto">
       <h1 className="sr-only">Kanban Board</h1>
       <KanbanModule />
-    </div>
+    </main>
   );
 }

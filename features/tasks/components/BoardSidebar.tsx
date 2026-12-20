@@ -29,28 +29,28 @@ export default function BoardSidebar({ isCollapsed, onToggle }: Props) {
     <>
       <aside
         className={[
-          "flex h-full shrink-0 flex-col border-r border-border bg-[hsl(var(--sidebar))] transition-all duration-300",
-          isCollapsed ? "w-14" : "w-[280px]",
+          "board-list flex shrink-0 flex-col rounded-[24px] border border-border bg-card transition-[width] duration-300",
+          isCollapsed ? "w-[68px]" : "w-[214px]",
         ].join(" ")}
       >
         {/* Header */}
         <div
           className={[
-            "flex h-14 items-center gap-2 border-b border-border px-3",
+            "board-list-heading flex h-16 shrink-0 items-center gap-2 border-b border-border px-3",
             isCollapsed ? "justify-center" : "justify-between",
           ].join(" ")}
         >
           {!isCollapsed && (
             <div className="flex min-w-0 items-center gap-2">
-              <Layout className="h-4 w-4 shrink-0 text-slate-400" />
-              <span className="truncate text-sm font-semibold text-slate-900">
+              <Layout className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="truncate text-sm font-semibold text-foreground">
                 My Boards
               </span>
             </div>
           )}
           <button
             aria-label={isCollapsed ? "Expand boards sidebar" : "Collapse boards sidebar"}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
             onClick={onToggle}
             type="button"
           >
@@ -64,15 +64,15 @@ export default function BoardSidebar({ isCollapsed, onToggle }: Props) {
         </div>
 
         {/* Create button */}
-        <div className={["px-3 pt-3", isCollapsed ? "flex justify-center" : ""].join(" ")}>
+        <div className={["board-create px-3 pt-3", isCollapsed ? "flex justify-center" : ""].join(" ")}>
           <button
             id="create-board-btn"
             type="button"
             onClick={() => setShowCreate(true)}
             title="Create board"
             className={[
-              "flex items-center gap-2 rounded-lg bg-slate-950 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800",
-              isCollapsed ? "h-9 w-9 justify-center" : "h-9 w-full px-3",
+              "flex items-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/90",
+              isCollapsed ? "size-11 justify-center" : "h-11 w-full justify-center px-3",
             ].join(" ")}
           >
             <Plus className="h-4 w-4 shrink-0" />
@@ -81,11 +81,11 @@ export default function BoardSidebar({ isCollapsed, onToggle }: Props) {
         </div>
 
         {/* Board list */}
-        <nav className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Boards">
+        <nav className="board-options mt-2 flex-1 space-y-1 overflow-y-auto p-3" aria-label="Boards">
           {boards.length === 0 ? (
             !isCollapsed && (
-              <div className="mt-6 rounded-xl border border-dashed border-border bg-background/50 p-4 text-center">
-                <p className="text-xs font-medium text-slate-500">
+              <div className="board-empty mt-6 rounded-xl border border-dashed border-border bg-background/50 p-4 text-center">
+                <p className="text-xs font-medium text-muted-foreground">
                   No boards yet.
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
@@ -101,11 +101,12 @@ export default function BoardSidebar({ isCollapsed, onToggle }: Props) {
                   type="button"
                   title={board.name}
                   aria-label={board.name}
+                  aria-pressed={activeBoardId === board.id}
                   onClick={() => setActiveBoard(board.id)}
                   className={[
-                    "flex h-9 w-9 items-center justify-center rounded-lg transition",
+                    "flex size-11 items-center justify-center rounded-full transition",
                     activeBoardId === board.id
-                      ? "bg-slate-950/[0.07] ring-1 ring-slate-950/10"
+                      ? "bg-secondary ring-1 ring-ring"
                       : "hover:bg-secondary",
                   ].join(" ")}
                 >

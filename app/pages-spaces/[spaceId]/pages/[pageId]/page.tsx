@@ -1,3 +1,4 @@
+import { Glass } from "@/app/components/Glass";
 import { getPage } from "@/features/spaces/actions";
 import { PageEditor } from "@/features/spaces/components/PageEditor";
 import AppShell from "@/app/components/AppShell";
@@ -14,12 +15,13 @@ export default async function EditorPage({ params }: { params: Promise<{ spaceId
 
   return (
     <AppShell>
-      <div className="flex flex-col h-full bg-gray-50/30 p-6 md:p-10 max-w-5xl mx-auto w-full">
+      <div className="space-view flex min-h-0 flex-1 flex-col max-w-5xl mx-auto w-full">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-gray-500 mb-2 font-medium">
-          <Link href="/pages-spaces" className="hover:text-purple-600 transition-colors">ALL SPACES</Link>
+        <div className="glass-host editor-bar relative flex items-center gap-2 text-sm text-foreground font-medium rounded-full min-h-14 px-5">
+          <Glass />
+          <Link href="/pages-spaces" className="shrink-0 hover:underline">ALL SPACES</Link>
           <ChevronRight size={14} />
-          <Link href={`/pages-spaces/${spaceId}`} className="hover:text-purple-600 transition-colors" style={{ color: page.space.color }}>
+          <Link href={`/pages-spaces/${spaceId}`} className="truncate border-l-4 pl-2 hover:underline" style={{ borderLeftColor: page.space.color }}>
             {page.space.name.toUpperCase()}
           </Link>
         </div>

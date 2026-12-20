@@ -1,5 +1,7 @@
 'use client';
 
+import { Glass } from "@/app/components/Glass";
+
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDownUp,
@@ -142,11 +144,12 @@ export function AiRefineMenu({ editor, onClose }: AiRefineMenuProps) {
       ref={menuRef}
       role="menu"
       aria-label="AI Refine options"
-      className="w-56 overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-panel)] animate-context-in"
+      className="w-56 glass-host editor-popup relative animate-context-in"
     >
+      <Glass />
       <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-        <Sparkles className="h-3.5 w-3.5 text-violet-600" />
-        <span className="text-xs font-semibold text-slate-700">AI Refine</span>
+        <Sparkles className="h-3.5 w-3.5 text-primary" />
+        <span className="text-xs font-semibold text-foreground">AI Refine</span>
       </div>
 
       {/* Error message */}
@@ -173,14 +176,14 @@ export function AiRefineMenu({ editor, onClose }: AiRefineMenuProps) {
             disabled={loading !== null}
             onClick={() => handleAction(action.id)}
             className={[
-              'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition-colors duration-100',
+              'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-foreground transition-colors duration-100',
               loading === action.id
                 ? 'bg-primary/10 text-primary'
                 : 'hover:bg-secondary',
               loading !== null && loading !== action.id ? 'opacity-50' : '',
             ].join(' ')}
           >
-            <span className="shrink-0 text-violet-600">
+            <span className="shrink-0 text-primary">
               {loading === action.id ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (

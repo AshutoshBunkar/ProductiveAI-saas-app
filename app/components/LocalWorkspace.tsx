@@ -1,5 +1,6 @@
 "use client";
 
+import BackButton from "./BackButton";
 import { localKey } from "./dashboardData";
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState, type ReactNode } from "react";
@@ -43,8 +44,8 @@ export default function LocalWorkspace({ area, persist, openItem, children }: Pr
     return () => controller.abort();
   }, [userId, area, persist, openItem]);
 
-  if (missing) return <p className="p-6">This item is unavailable in this workspace. <a className="underline" href={`/${area}`}>Open the list</a></p>;
-  if (failed) return <p className="p-6">Unable to load this workspace. Refresh to retry.</p>;
+  if (missing) return <div className="flex items-center gap-3 p-6"><BackButton /><p role="alert">This item is unavailable in this workspace. <a className="underline" href={`/${area}`}>Open the list</a></p></div>;
+  if (failed) return <div className="flex items-center gap-3 p-6"><BackButton /><p role="alert">Unable to load this workspace. Refresh to retry.</p></div>;
   if (!userId || loadedFor !== userId) return <p className="p-6">Loading workspace…</p>;
   return children;
 }

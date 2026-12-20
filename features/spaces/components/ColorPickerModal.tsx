@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Check } from "lucide-react";
 
 const COLORS = [
@@ -23,15 +23,13 @@ interface Props {
   title: string;
 }
 
-export function ColorPickerModal({ isOpen, onClose, initialColor, onColorChange, title }: Props) {
+export function ColorPickerModal({ isOpen, ...props }: Props) {
+  return isOpen ? <ColorPickerForm key={props.initialColor} {...props} /> : null;
+}
+
+function ColorPickerForm({ onClose, initialColor, onColorChange, title }: Omit<Props, "isOpen">) {
   const [selectedColor, setSelectedColor] = useState(initialColor);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) setSelectedColor(initialColor);
-  }, [isOpen, initialColor]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,10 +47,10 @@ export function ColorPickerModal({ isOpen, onClose, initialColor, onColorChange,
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 rounded-full transition-colors">
+      <div className="bg-card rounded-[28px] border border-border w-full max-w-sm shadow-xl overflow-y-auto max-h-[90dvh]">
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <h2 className="text-xl font-medium text-foreground">{title}</h2>
+          <button aria-label="Close dialog" onClick={onClose} className="grid size-11 place-items-center text-muted-foreground hover:text-foreground rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -63,7 +61,7 @@ export function ColorPickerModal({ isOpen, onClose, initialColor, onColorChange,
                 key={c.value}
                 type="button"
                 onClick={() => setSelectedColor(c.value)}
-                className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-sm transition-transform hover:scale-110 ${selectedColor === c.value ? 'ring-2 ring-offset-2 ring-gray-900' : ''}`}
+                className={`w-full max-w-12 aspect-square rounded-full flex items-center justify-center shadow-sm transition-transform hover:scale-110 ${selectedColor === c.value ? 'ring-2 ring-offset-2 ring-ring ring-offset-card' : ''}`}
                 style={{ backgroundColor: c.value }}
                 title={c.name}
               >
@@ -75,14 +73,14 @@ export function ColorPickerModal({ isOpen, onClose, initialColor, onColorChange,
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary rounded-full transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || !selectedColor}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors disabled:opacity-50"
+              className="px-4 py-2 min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium rounded-full shadow-sm transition-colors disabled:opacity-50"
             >
               {loading ? "Saving..." : "Save"}
             </button>

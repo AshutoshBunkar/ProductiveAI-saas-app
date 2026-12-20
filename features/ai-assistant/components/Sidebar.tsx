@@ -1,7 +1,11 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
+
 import { useEffect, useState } from "react";
-import { History, PlusCircle, MessageSquare, Trash2 } from "lucide-react";
+import BackButton from "@/app/components/BackButton";
+import Link from "next/link";
+import { LayoutDashboard, History, PlusCircle, MessageSquare, Trash2 } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "../lib/utils";
 import { useRouter, useParams } from "next/navigation";
@@ -69,48 +73,58 @@ export function Sidebar({ className }: { className?: string }) {
   };
 
   return (
-    <div className="relative md:w-64 shrink-0">
-      <Button variant="ghost" className="md:hidden gap-2" aria-expanded={open} onClick={() => setOpen(!open)}><History size={16} /> Chat history</Button>
-      <div className={cn("absolute md:static z-30 w-full flex-col h-[45dvh] md:h-full bg-background border-r shadow-md md:shadow-none md:flex", open ? "flex" : "hidden", className)}>
-      <div className="p-4 border-b">
-        <Button onClick={() => navigate("/ai-assistant")} className="w-full gap-2" variant="outline">
-          <PlusCircle className="w-4 h-4" />
-          New Chat
+    <aside className="relative z-20 shrink-0 md:w-60 lg:w-[272px]" aria-label="Conversations">
+      <div className="glass-host ai-history relative flex items-center justify-between rounded-full p-1.5 md:h-full md:flex-col md:items-stretch md:justify-start md:rounded-[28px] md:p-3">
+        <Glass />
+        <div className="flex items-center gap-1">
+          <BackButton />
+          <Link href="/" aria-label="Dashboard" className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-sm font-medium hover:bg-card">
+            <LayoutDashboard size={17} /> <span className="hidden sm:inline">Dashboard</span>
+          </Link>
+        </div>
+        <Button variant="ghost" className="gap-2 md:hidden" aria-expanded={open} aria-controls="chat-list" onClick={() => setOpen(!open)}>
+          <History size={16} /> Chat history
         </Button>
-      </div>
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
-        {error && <p role="alert">{error}</p>}
-        {conversations.map((conv) => (
-          <div
-            key={conv.id}
-
-            className={cn(
-              "flex items-center justify-between p-3 rounded-lg cursor-pointer hover:bg-muted group transition-colors",
-              activeId === conv.id ? "bg-muted font-medium" : "text-muted-foreground"
+        <div id="chat-list" className={cn("ai-history-list absolute inset-x-0 top-full mt-2 min-h-0 flex-1 flex-col rounded-[24px] md:static md:flex", open ? "flex" : "hidden", className)}>
+          <Button onClick={() => navigate("/ai-assistant")} className="w-full gap-2">
+            <PlusCircle className="size-4" /> New Chat
+          </Button>
+          <h2 className="mb-1 mt-5 flex items-center gap-2 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <History size={14} /> Chat history
+          </h2>
+          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1">
+            {error && <p role="alert">{error}</p>}
+            {conversations.map((conv) => (
+              <div
+                key={conv.id}
+                className={cn(
+                  "flex items-center justify-between rounded-2xl pl-3 hover:bg-card group transition-colors",
+                  activeId === conv.id ? "bg-card font-medium shadow-sm" : "text-muted-foreground"
+                )}
+              >
+                <button aria-current={activeId === conv.id ? "page" : undefined} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-lg" onClick={() => navigate("/ai-assistant/" + conv.id)}>
+                  <MessageSquare className="w-4 h-4 shrink-0" />
+                  <span className="truncate text-sm">{conv.title}</span>
+                </button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={"Delete " + conv.title}
+                  className="ai-delete text-muted-foreground"
+                  onClick={(e) => deleteChat(conv.id, e)}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+            {!error && conversations.length === 0 && (
+              <p className="text-center text-xs text-muted-foreground mt-4">
+                No history yet
+              </p>
             )}
-          >
-            <button className="flex flex-1 items-center gap-2 overflow-hidden" onClick={() => navigate("/ai-assistant/" + conv.id)}>
-              <MessageSquare className="w-4 h-4 shrink-0" />
-              <span className="truncate text-sm">{conv.title}</span>
-            </button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={"Delete " + conv.title}
-              className="md:opacity-0 group-hover:opacity-100 focus:opacity-100 h-6 w-6 text-muted-foreground hover:text-destructive"
-              onClick={(e) => deleteChat(conv.id, e)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
           </div>
-        ))}
-        {!error && conversations.length === 0 && (
-          <p className="text-center text-xs text-muted-foreground mt-4">
-            No history yet
-          </p>
-        )}
+        </div>
       </div>
-      </div>
-    </div>
+    </aside>
   );
 }

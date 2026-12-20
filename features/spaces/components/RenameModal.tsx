@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X } from "lucide-react";
 
 interface Props {
@@ -11,15 +11,13 @@ interface Props {
   title: string;
 }
 
-export function RenameModal({ isOpen, onClose, initialName, onRename, title }: Props) {
+export function RenameModal({ isOpen, ...props }: Props) {
+  return isOpen ? <RenameForm key={props.initialName} {...props} /> : null;
+}
+
+function RenameForm({ onClose, initialName, onRename, title }: Omit<Props, "isOpen">) {
   const [name, setName] = useState(initialName);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) setName(initialName);
-  }, [isOpen, initialName]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,23 +35,23 @@ export function RenameModal({ isOpen, onClose, initialName, onRename, title }: P
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 rounded-full transition-colors">
+      <div className="bg-card rounded-[28px] border border-border w-full max-w-md shadow-xl overflow-y-auto max-h-[90dvh]">
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <h2 className="text-xl font-medium text-foreground">{title}</h2>
+          <button aria-label="Close dialog" onClick={onClose} className="grid size-11 place-items-center text-muted-foreground hover:text-foreground rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="p-6">
           <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">New Name</label>
+            <label className="block text-sm font-medium text-foreground mb-2">New Name</label>
             <input
               type="text"
               required
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all"
+              className="w-full px-4 py-2 border border-border rounded-2xl bg-background focus:outline-none focus:ring-2 focus:ring-ring transition-all"
               placeholder="Enter new name"
             />
           </div>
@@ -61,14 +59,14 @@ export function RenameModal({ isOpen, onClose, initialName, onRename, title }: P
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary rounded-full transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || !name.trim()}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors disabled:opacity-50"
+              className="px-4 py-2 min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium rounded-full shadow-sm transition-colors disabled:opacity-50"
             >
               {loading ? "Saving..." : "Save"}
             </button>

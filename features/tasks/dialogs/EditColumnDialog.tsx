@@ -48,15 +48,15 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
         onClick={onClose}
         aria-label="Close"
       />
-      <div className="relative z-10 w-full max-w-sm animate-dialog-in rounded-2xl border border-border bg-card p-6 shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
+      <div className="relative z-10 w-full max-w-sm animate-dialog-in max-h-[90dvh] overflow-y-auto rounded-[28px] border border-border bg-card p-6 shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
         <div className="flex items-center justify-between">
-          <h2 id="edit-col-title" className="text-base font-semibold text-slate-950">
+          <h2 id="edit-col-title" className="text-xl font-medium tracking-tight text-foreground">
             Edit column
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -65,7 +65,7 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
 
         <form onSubmit={handleSave} className="mt-5 space-y-4">
           <div>
-            <label htmlFor="col-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label htmlFor="col-name" className="mb-1.5 block text-sm font-medium text-foreground">
               Column name
             </label>
             <input
@@ -74,7 +74,7 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
               autoFocus
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none ring-inset transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm outline-none ring-inset transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -82,7 +82,7 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
             <button
               type="button"
               onClick={handleDelete}
-              className="h-10 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-medium text-red-600 transition hover:bg-red-100"
+              className="h-11 rounded-full border border-red-200 bg-red-50 dark:bg-red-950 px-3 text-sm font-medium text-red-600 dark:text-red-300 transition hover:bg-red-100"
             >
               Delete column
             </button>
@@ -90,14 +90,14 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-700 transition hover:bg-secondary"
+                className="h-11 rounded-full border border-border bg-background px-3 text-sm font-medium text-foreground transition hover:bg-secondary"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving || !name.trim()}
-                className="h-10 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
               >
                 {isSaving ? "Saving…" : "Save"}
               </button>

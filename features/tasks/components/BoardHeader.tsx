@@ -1,5 +1,7 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
+
 // ─── BoardHeader (with collaboration) ────────────────────────────────────────
 // Extends the original header with:
 //   • AvatarStack — live presence
@@ -71,7 +73,7 @@ export default function BoardHeader() {
 
   return (
     <>
-      <header className="flex flex-col gap-3 border-b border-border bg-background/80 px-5 py-4 backdrop-blur-sm">
+      <header className="planner-banner flex flex-col gap-3">
         {/* Top row */}
         <div className="flex items-center gap-3 flex-wrap">
           {/* Board color dot */}
@@ -85,53 +87,54 @@ export default function BoardHeader() {
           {isRenaming ? (
             <form
               onSubmit={(e) => { e.preventDefault(); handleRenameSubmit(); }}
-              className="flex items-center gap-2"
+              className="flex min-w-0 flex-wrap items-center gap-2"
             >
               <input
                 autoFocus
-                className="h-9 rounded-lg border border-primary bg-background px-3 text-lg font-semibold text-slate-900 outline-none ring-2 ring-primary/20"
+                className="h-11 min-w-0 max-w-full rounded-full border border-primary bg-background px-3 text-lg font-semibold text-foreground outline-none ring-2 ring-primary/20"
                 value={renameValue}
                 onChange={(e) => setRenameValue(e.target.value)}
                 maxLength={50}
               />
               <button
                 type="submit"
-                className="h-9 rounded-lg bg-slate-950 px-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                className="h-11 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
               >
                 Save
               </button>
               <button
                 type="button"
                 onClick={() => setIsRenaming(false)}
-                className="h-9 rounded-lg border border-border px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary"
+                className="h-11 rounded-full border border-border px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary"
               >
                 Cancel
               </button>
             </form>
           ) : (
-            <h1 className="text-xl font-semibold text-slate-950">{board.name}</h1>
+            <h1 className="min-w-0 wrap-anywhere workspace-title">{board.name}</h1>
           )}
 
           {/* Stats pills */}
-          <div className="ml-2 flex items-center gap-2">
-            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-slate-600">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
               {stats.total} tasks
             </span>
             {stats.total > 0 && (
-              <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100">
+              <span className="flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-200 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100">
                 <CheckCircle2 className="h-3 w-3" />
                 {stats.completionPct}%
               </span>
             )}
             {stats.overdue > 0 && (
-              <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-600 ring-1 ring-red-100">
+              <span className="rounded-full bg-red-50 dark:bg-red-950 px-2.5 py-0.5 text-xs font-medium text-red-600 dark:text-red-300 ring-1 ring-red-100">
                 {stats.overdue} overdue
               </span>
             )}
           </div>
 
           {/* Right-side actions */}
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="glass-host planner-dock relative ml-auto flex flex-wrap items-center gap-1">
+            <Glass />
             {/* Live avatar stack */}
             <AvatarStack maxVisible={4} />
 
@@ -139,7 +142,7 @@ export default function BoardHeader() {
             {board.role !== "viewer" && <button
               type="button"
               onClick={() => setShowLabels(true)}
-              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
+              className="planner-tool"
               aria-label="Manage labels"
             >
               <Tags className="h-4 w-4" />
@@ -151,7 +154,7 @@ export default function BoardHeader() {
               type="button"
               id="collab-btn"
               onClick={() => setShowCollabPanel(true)}
-              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
+              className="planner-tool"
               aria-label="Collaboration settings"
             >
               <Users className="h-4 w-4" />
@@ -163,7 +166,7 @@ export default function BoardHeader() {
               type="button"
               id="share-btn"
               onClick={handleShare}
-              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
+              className="planner-tool"
               aria-label="Copy board link for existing members" title="Copy link for existing members"
             >
               <Share2 className="h-4 w-4" />
@@ -178,7 +181,7 @@ export default function BoardHeader() {
                 aria-label="Board settings"
                 aria-haspopup="true"
                 aria-expanded={menuOpen}
-                className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-background text-slate-500 transition hover:bg-secondary hover:text-slate-900"
+                className="planner-tool"
               >
                 <Settings className="h-4 w-4" />
               </button>
@@ -190,20 +193,21 @@ export default function BoardHeader() {
                     onClick={() => setMenuOpen(false)}
                     type="button"
                   />
-                  <div className="absolute right-0 top-full z-20 mt-1.5 w-44 rounded-xl border border-border bg-card py-1 shadow-lg">
+                  <div className="absolute right-0 top-full z-20 mt-1.5 glass-host glass-menu w-48 p-2">
+                    <Glass />
                     <button
                       type="button"
                       onClick={handleRenameStart}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-secondary"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary"
                     >
-                      <Pencil className="h-3.5 w-3.5 text-slate-400" />
+                      <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                       Rename board
                     </button>
                     <div className="my-1 border-t border-border" />
                     <button
                       type="button"
                       onClick={handleDelete}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-300 transition hover:bg-red-50 dark:hover:bg-red-950"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete board

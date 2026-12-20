@@ -1,0 +1,140 @@
+/* Shared reading surfaces for Notes, Spaces, Pages and Whiteboard. */
+.editor-workspace { min-height: 100dvh; }
+.editor-shell {
+  padding: 16px;
+  background:
+    radial-gradient(ellipse at top left, #557b792b, transparent 46%),
+    repeating-radial-gradient(ellipse 340px 480px at 0 0, #557b7914 0 1px, transparent 1px 16px);
+}
+.editor-sheet, .editor-list {
+  border-radius: 24px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  box-shadow: 0 4px 16px #13252908;
+}
+.editor-list { min-height: 0; }
+.editor-rail {
+  align-self: flex-start;
+  margin-right: 12px;
+}
+.editor-rail :is(a,button) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.editor-rail :is(a,button):hover { background: hsl(var(--card)); }
+.editor-bar, .editor-tools, .canvas-actions, .sticky-dock {
+  --tint: rgb(var(--mist) / .82);
+  box-shadow: 0 5px 18px #13252912;
+}
+.editor-banner {
+  background:
+    linear-gradient(105deg, rgb(var(--mist) / .99), rgb(var(--mist) / .94) 45%, rgb(var(--mist) / .72)),
+    url("/sea-ridges.svg") right center / cover;
+}
+.editor-tools {
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  align-self: center;
+  flex-shrink: 0;
+}
+.editor-meta {
+  background: linear-gradient(to bottom, hsl(var(--card)), transparent);
+}
+.editor-palette { left: 50%; translate: -50% 0; }
+.editor-popup {
+  --tint: rgb(var(--mist) / .96);
+  border-radius: 22px;
+  max-width: calc(100vw - 20px);
+  max-height: min(400px, 75dvh);
+  overflow-y: auto;
+  box-shadow: 0 16px 40px #1325292e;
+}
+.editor-bubble { max-width: calc(100vw - 12px); }
+.editor-bubble button { flex-shrink: 0; }
+.editor-tools .editor-palette { max-width: 100%; overflow-x: auto; }
+.editor-workspace :where(a,button,input,textarea,select):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.editor-workspace .liquid-search:focus-within {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.editor-workspace .liquid-search input:focus-visible { outline: none; }
+.editor-sheet .notes-title-input::placeholder,
+.editor-sheet .notes-editor-content p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+}
+.editor-sheet .notes-editor-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.space-view {
+  padding: 16px 28px 32px;
+  scrollbar-gutter: stable;
+}
+.space-heading > div:first-child { flex: 1 1 300px; min-width: 0; }
+.space-primary, .canvas-action {
+  border-radius: 999px;
+  font-weight: 500;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  font-size: .875rem;
+}
+.space-primary {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.space-primary:hover:not(:disabled) { background: hsl(var(--primary) / .9); }
+.canvas-action {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+}
+:is(.canvas-action,.space-primary):disabled { opacity: .6; cursor: default; }
+.canvas-actions { margin-left: auto; }
+.sticky-dock { width: max-content; max-width: calc(100% - 16px); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.editor-tools,.editor-rail,.editor-bar,.editor-list) button,
+  .canvas-action, .space-primary {
+    transition: scale 420ms cubic-bezier(.2,1.52,.4,1), background-color 150ms;
+  }
+  :is(.editor-tools,.editor-rail,.editor-bar,.editor-list) button:active,
+  :is(.canvas-action,.space-primary):active:not(:disabled) {
+    scale: .96;
+    transition-duration: 110ms;
+  }
+}
+@media (max-width: 767px) {
+  .editor-shell { padding: 8px; }
+  .space-view { padding: 0 12px 24px; scrollbar-gutter: auto; }
+  .editor-list { border: 0; }
+  .editor-bar { flex-wrap: wrap; }
+  .canvas-action { padding-inline: 8px; font-size: .75rem; }
+  .editor-tools { margin: 4px; max-width: calc(100% - 8px); }
+  .editor-tools button:not(.editor-palette button) { width: 32px; height: 32px; }
+  .editor-palette button { flex-shrink: 0; }
+  .space-primary { padding-inline: 13px; }
+}
+@media (max-height: 560px) {
+  .editor-shell .notes-editor-shell { overflow-y: auto; }
+  .notes-editor-shell > .overflow-y-auto { min-height: 240px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.editor-shell,.space-view) :where(button,a,.editor-list,.editor-popup,.animate-dialog-in) {
+    animation: none;
+    transition: none;
+    scale: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .editor-banner { background: rgb(var(--mist)); }
+}

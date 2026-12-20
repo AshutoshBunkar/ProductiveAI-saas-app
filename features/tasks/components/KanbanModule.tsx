@@ -35,8 +35,8 @@ export default function KanbanModule() {
 
   // The board content that needs collaboration context
   const boardContent = (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-1 min-h-0">
+    <div className="flex min-h-full flex-col">
+      <div className="board-layout flex flex-1 gap-4">
         {/* Boards Sidebar */}
         <BoardSidebar
           isCollapsed={sidebarCollapsed}
@@ -44,10 +44,10 @@ export default function KanbanModule() {
         />
 
         {/* Main board area */}
-        <div className="flex flex-1 min-w-0 flex-col">
+        <div className="flex flex-1 min-w-0 flex-col gap-4">
           <BoardHeader />
-          {error && <p role="alert" className="bg-red-50 px-5 py-2 text-sm text-red-700">{error}</p>}
-          <div className="flex flex-1 min-h-0 overflow-hidden">
+          {error && <p role="alert" className="bg-red-50 dark:bg-red-950 px-5 py-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
+          <div className="board-lanes flex flex-1 overflow-hidden">
             <KanbanBoard />
           </div>
           <BoardInsights />

@@ -159,7 +159,7 @@ export default function CalendarModule() {
       {error && (
         <div
           role="alert"
-          className="mb-3 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700 shadow-sm"
+          className="mb-3 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 dark:bg-rose-950 dark:text-rose-200 px-4 py-2.5 text-sm font-medium text-rose-700 shadow-sm"
         >
           <span>{error}</span>
           <button
@@ -190,9 +190,9 @@ export default function CalendarModule() {
       />
 
       {/* ── Main content grid ── */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="calendar-layout mt-4 grid gap-4">
         {/* Left: Calendar */}
-        <div className="min-w-0">
+        <div className="min-w-0 overflow-x-auto rounded-[24px]" role="region" aria-label="Calendar grid" tabIndex={0}>
           <CalendarGrid
             view={cal.view}
             monthGrid={cal.monthGrid}
@@ -207,7 +207,7 @@ export default function CalendarModule() {
         </div>
 
         {/* Right: Draft panel */}
-        <div className="lg:max-h-[calc(100vh-220px)] lg:overflow-hidden">
+        <div className="min-w-0">
           <DraftTaskPanel
             tasks={tasks}
             onEditTask={openEditDialog}
@@ -233,7 +233,7 @@ export default function CalendarModule() {
         type="button"
         aria-label="Add new task"
         onClick={() => openCreateDialog()}
-        className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-slate-950 text-white shadow-xl transition hover:bg-slate-800 hover:scale-105 lg:hidden"
+        className="fixed bottom-[max(24px,env(safe-area-inset-bottom))] right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition hover:bg-primary/90 hover:scale-105 lg:hidden"
       >
         <span className="text-2xl font-light leading-none">+</span>
       </button>

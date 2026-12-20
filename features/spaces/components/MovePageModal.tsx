@@ -44,24 +44,24 @@ export function MovePageModal({ isOpen, onClose, currentSpaceId, onMove }: Props
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden flex flex-col max-h-[80vh]">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100 shrink-0">
-          <h2 className="text-lg font-semibold text-gray-900">Move Page</h2>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 rounded-full transition-colors">
+      <div className="bg-card rounded-[28px] border border-border w-full max-w-md shadow-xl overflow-y-auto max-h-[90dvh] flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b border-border shrink-0">
+          <h2 className="text-xl font-medium text-foreground">Move Page</h2>
+          <button aria-label="Close dialog" onClick={onClose} className="grid size-11 place-items-center text-muted-foreground hover:text-foreground rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 flex flex-col min-h-0">
           <div className="mb-6 flex-1 overflow-y-auto min-h-0">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Select Target Space</label>
+            <label className="block text-sm font-medium text-foreground mb-2">Select Target Space</label>
             {spaces.length === 0 ? (
-              <div className="text-center py-8 text-gray-500 text-sm border border-dashed border-gray-200 rounded-lg">
+              <div className="text-center py-8 text-muted-foreground text-sm border border-dashed border-border rounded-2xl bg-background">
                 {failed ? "Could not load spaces. Reopen to retry." : "No other spaces available."}
               </div>
             ) : (
               <div className="space-y-2">
                 {spaces.map(space => (
-                  <label key={space.id} className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors ${targetSpaceId === space.id ? 'border-purple-600 bg-purple-50' : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50'}`}>
+                  <label key={space.id} className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors ${targetSpaceId === space.id ? 'border-ring bg-accent' : 'border-border hover:border-ring hover:bg-secondary'}`}>
                     <input 
                       type="radio" 
                       name="space" 
@@ -76,24 +76,24 @@ export function MovePageModal({ isOpen, onClose, currentSpaceId, onMove }: Props
                     >
                       <Folder size={18} />
                     </div>
-                    <span className="font-medium text-gray-900">{space.name}</span>
+                    <span className="font-medium text-foreground">{space.name}</span>
                   </label>
                 ))}
               </div>
             )}
           </div>
-          <div className="flex justify-end gap-3 shrink-0 pt-4 border-t border-gray-100">
+          <div className="flex justify-end gap-3 shrink-0 pt-4 border-t border-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary rounded-full transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || !targetSpaceId}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors disabled:opacity-50"
+              className="px-4 py-2 min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium rounded-full shadow-sm transition-colors disabled:opacity-50"
             >
               {loading ? "Moving..." : "Move"}
             </button>

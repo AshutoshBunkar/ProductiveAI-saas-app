@@ -1,5 +1,7 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
+
 import { useCalendarPreferences } from "./CalendarPreferences";
 
 import React, { memo, useMemo, useState } from "react";
@@ -67,18 +69,18 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
       id="draft-task-panel"
       aria-label="Draft tasks panel"
       className={[
-        "flex flex-col overflow-hidden rounded-xl border transition-all duration-200",
-        "bg-white/70 backdrop-blur-md shadow-[var(--shadow-soft)]",
+        "draft-panel flex min-h-0 flex-col overflow-hidden rounded-[24px] border transition-all duration-200",
+        "bg-card shadow-sm",
         isOver
           ? "border-primary/60 ring-2 ring-primary/25 bg-primary/5"
           : "border-border",
       ].join(" ")}
     >
       {/* Panel header */}
-      <div className="border-b border-border bg-white/80 p-4">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-xl font-medium tracking-tight text-foreground">
               Draft Tasks
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -92,7 +94,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
               aria-pressed={showFilters}
               onClick={() => setShowFilters((v) => !v)}
               className={[
-                "flex h-8 w-8 items-center justify-center rounded-lg border transition",
+                "flex size-11 items-center justify-center rounded-full border transition",
                 showFilters || hasActiveFilters
                   ? "border-primary/40 bg-primary/10 text-primary"
                   : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground",
@@ -104,7 +106,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
               type="button"
               aria-label="Add draft task"
               onClick={onAddDraftTask}
-              className="flex h-8 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+              className="flex h-11 items-center gap-1.5 rounded-full bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
             >
               + Draft
             </button>
@@ -112,7 +114,8 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
         </div>
 
         {/* Search */}
-        <label className="mt-3 flex h-9 items-center gap-2 rounded-lg border border-border bg-secondary/40 px-3 text-sm focus-within:border-primary/40 focus-within:ring-1 focus-within:ring-primary/20">
+        <label className="glass-host liquid-search relative mt-3 flex h-11 items-center gap-2 rounded-full border border-border px-3">
+          <Glass />
           <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="sr-only">Search drafts</span>
           <input
@@ -120,7 +123,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
             placeholder="Search drafts..."
             value={filters.search}
             onChange={(e) => setFilters({ search: e.target.value })}
-            className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
           {filters.search && (
             <button
@@ -138,7 +141,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
           <div className="mt-3 space-y-2">
             {/* Category filter */}
             <div>
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Category
               </label>
               <div className="flex flex-wrap gap-1">
@@ -153,7 +156,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
                       })
                     }
                     className={[
-                      "rounded-full px-2.5 py-1 text-[10px] font-semibold transition",
+                      "rounded-full px-2.5 py-1 text-xs font-semibold transition",
                       filters.categorySlug === cat.slug
                         ? `${cat.bgClass} ${cat.textClass} ring-1 ${cat.borderClass}`
                         : "bg-secondary text-muted-foreground hover:bg-secondary/80",
@@ -167,10 +170,10 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
 
             {/* Priority filter */}
             <div>
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Priority
               </label>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {(["low", "medium", "high", "urgent"] as const).map((p) => (
                   <button
                     key={p}
@@ -181,7 +184,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
                       })
                     }
                     className={[
-                      "rounded-full px-2.5 py-1 text-[10px] font-semibold transition capitalize",
+                      "rounded-full px-2.5 py-1 text-xs font-semibold transition capitalize",
                       filters.priority === p
                         ? `${PRIORITY_CONFIG[p].bgClass} ${PRIORITY_CONFIG[p].textClass}`
                         : "bg-secondary text-muted-foreground hover:bg-secondary/80",
@@ -194,9 +197,9 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
             </div>
 
             {/* Sort + Clear */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Sort:
                 </label>
                 <select
@@ -204,7 +207,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
                   onChange={(e) =>
                     setFilters({ sortBy: e.target.value as TaskFilter["sortBy"] })
                   }
-                  className="rounded border border-border bg-white px-2 py-0.5 text-[10px] font-medium text-foreground outline-none"
+                  className="rounded border border-border bg-card px-2 py-0.5 text-xs font-medium text-foreground outline-none"
                 >
                   <option value="createdAt">Created</option>
                   <option value="dueDate">Due date</option>
@@ -218,7 +221,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
                       sortDir: filters.sortDir === "asc" ? "desc" : "asc",
                     })
                   }
-                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground"
+                  className="text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   {filters.sortDir === "asc" ? "↑ Asc" : "↓ Desc"}
                 </button>
@@ -228,7 +231,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="text-[10px] font-semibold text-rose-500 hover:text-rose-700"
+                  className="text-xs font-semibold text-rose-500 hover:text-rose-700"
                 >
                   Clear all
                 </button>
@@ -241,7 +244,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
       {/* Task list */}
       <div
         className={[
-          "flex-1 overflow-y-auto p-3",
+          "max-h-[max(280px,60dvh)] overflow-y-auto p-3",
           "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border",
         ].join(" ")}
       >
@@ -308,7 +311,7 @@ function EmptyState({
           <button
             type="button"
             onClick={onAddTask}
-            className="mt-1 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            className="mt-1 min-h-11 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
           >
             Create draft
           </button>

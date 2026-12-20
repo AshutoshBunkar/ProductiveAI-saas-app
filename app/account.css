@@ -1,0 +1,119 @@
+.account-scene {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px clamp(8px, 3vw, 32px);
+  background: linear-gradient(160deg, #15333612, #102e3670), url("/sea-ridges.svg") 76% center / cover #25414a;
+}
+.account-frame {
+  position: relative;
+  width: min(100%, 446px);
+  min-width: 0;
+  border-radius: 36px;
+  padding: 20px clamp(8px, 3vw, 16px) 16px;
+  --tint: rgb(var(--mist) / .84);
+}
+.account-auth :is(.cl-rootBox, .cl-cardBox) { width: 100%; min-width: 0; max-width: 100%; }
+.account-view { flex: 1; min-height: 0; overflow: auto; padding: clamp(12px, 2.4vw, 32px); }
+.account-container { max-width: calc(var(--workspace-width) - 4rem); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.account-card, .account-status, .account-dialog {
+  color: hsl(var(--foreground));
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+}
+.account-card, .account-status { padding: clamp(16px, 2.2vw, 28px); }
+.account-status { text-align: center; }
+.account-dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 28px;
+  box-shadow: 0 24px 72px #0d222c33;
+}
+.settings-layout, .workspace-layout { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.settings-dock { position: relative; border-radius: 28px; --tint: rgb(var(--mist) / .78); }
+.settings-dock nav { flex-wrap: wrap; }
+@media (min-width: 1050px) {
+  .settings-layout { grid-template-columns: 224px minmax(0, 1fr); }
+  .settings-dock { position: sticky; top: 0; }
+  .settings-dock nav { flex-direction: column; max-height: 75dvh; flex-wrap: nowrap; }
+  .workspace-layout { grid-template-columns: minmax(0, 1fr) minmax(288px, 32%); }
+}
+.settings-tab, .account-primary, .account-secondary, .account-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: .875rem;
+  font-weight: 550;
+  line-height: 1.35;
+  transition: transform 420ms cubic-bezier(.2,.8,.25,1.25), background-color 160ms;
+}
+.settings-tab { justify-content: start; gap: 10px; padding-inline: 12px; }
+.account-secondary { border: 1px solid hsl(var(--border)); }
+.account-secondary:enabled:hover, .settings-tab:hover { background: hsl(var(--secondary)); }
+.account-primary, .settings-tab[aria-current] { color: hsl(var(--primary-foreground)); background: hsl(var(--primary)); }
+.account-primary:enabled:hover { background: color-mix(in srgb, hsl(var(--primary)), hsl(var(--ring)) 25%); }
+.account-danger, .account-error { color: #a43232; }
+[data-theme="dark"] :is(.account-danger, .account-error) { color: #ffa7a2; }
+.account-danger { background: hsl(var(--destructive) / .09); }
+.account-danger:enabled:hover { background: hsl(var(--destructive) / .16); }
+.account-field, .account-color {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: .875rem;
+}
+.account-color { width: 44px; height: 44px; padding: 4px; cursor: pointer; }
+.account-color::-webkit-color-swatch { border: none; border-radius: 7px; }
+.account-switch {
+  appearance: none;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 99px;
+  padding: 3px;
+  cursor: pointer;
+  background: hsl(var(--muted-foreground));
+}
+.account-switch::before {
+  display: block;
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: hsl(var(--card));
+  transition: transform 180ms ease;
+}
+.account-switch:checked { background: hsl(var(--primary)); }
+.account-switch:checked::before { transform: translateX(18px); }
+:is(.account-view, .account-dialog, .account-scene) :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+:is(.account-primary, .account-danger, .account-secondary, .account-field):disabled {
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted));
+  box-shadow: inset 0 0 0 1px hsl(var(--border));
+  opacity: 1;
+  cursor: not-allowed;
+}
+.account-switch:disabled { opacity: .75; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.settings-tab, .account-primary, .account-secondary, .account-danger):enabled:active { transform: scale(.96); transition-duration: 110ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-tab, .account-primary, .account-secondary, .account-danger, .account-switch::before { transition: none; }
+}
+@media (forced-colors: active) {
+  .account-switch { appearance: auto; }
+  .account-switch::before { display: none; }
+}

@@ -32,14 +32,14 @@ const ROLE_META: Record<BoardMemberRole, { label: string; icon: React.ReactNode;
   viewer: {
     label: "Viewer",
     icon: <Eye className="h-3 w-3" />,
-    color: "text-slate-600 bg-slate-100 ring-1 ring-slate-200",
+    color: "text-muted-foreground bg-secondary ring-1 ring-border",
   },
 };
 
 function RoleBadge({ role }: { role: BoardMemberRole }) {
   const meta = ROLE_META[role];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.color}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${meta.color}`}>
       {meta.icon}
       {meta.label}
     </span>
@@ -70,7 +70,7 @@ function RoleSelector({
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={loading}
-        className="flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-secondary disabled:opacity-50"
+        className="flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
       >
         <RoleBadge role={current} />
         <ChevronDown className="h-3 w-3 text-muted-foreground" />
@@ -89,7 +89,7 @@ function RoleSelector({
                 key={r}
                 type="button"
                 onClick={() => handleSelect(r)}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-secondary"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary"
               >
                 <RoleBadge role={r} />
               </button>
@@ -146,10 +146,10 @@ export default function MemberList({
             />
 
             <div className="flex flex-1 flex-col min-w-0">
-              <span className="text-sm font-medium text-slate-900 leading-tight truncate">
+              <span className="text-sm font-medium text-foreground leading-tight truncate">
                 {member.name ?? member.email}
               </span>
-              <span className="text-[11px] text-muted-foreground truncate">{member.email}</span>
+              <span className="text-xs text-muted-foreground truncate">{member.email}</span>
               <PresenceBadge isOnline={member.isOnline} activity={activity} showActivity />
             </div>
 
@@ -171,7 +171,7 @@ export default function MemberList({
                   type="button"
                   onClick={() => handleRemove(member.id)}
                   disabled={isRemoving}
-                  className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                  className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
                   aria-label={`Remove ${member.name ?? member.email}`}
                 >
                   {isRemoving ? (

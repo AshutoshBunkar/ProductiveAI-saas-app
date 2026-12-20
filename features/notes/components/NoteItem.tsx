@@ -58,9 +58,9 @@ export function NoteItem({
         onKeyDown={(e) => e.key === 'Enter' && onSelect()}
         aria-current={isActive ? 'true' : undefined}
         className={[
-          'group relative flex items-start gap-2.5 rounded-xl p-3 text-left transition-all duration-150 cursor-pointer select-none',
+          'group relative flex items-start gap-2.5 rounded-2xl p-3 text-left transition-all duration-150 cursor-pointer select-none',
           isActive
-            ? 'bg-primary/10 ring-1 ring-primary/30 shadow-sm'
+            ? 'bg-secondary ring-1 ring-ring/40'
             : 'hover:bg-secondary',
         ].join(' ')}
       >
@@ -78,7 +78,7 @@ export function NoteItem({
             <p
               className={[
                 'flex-1 truncate text-sm font-semibold',
-                isActive ? 'text-primary' : 'text-slate-800',
+                isActive ? 'text-primary' : 'text-foreground',
               ].join(' ')}
             >
               {note.title || 'Untitled'}
@@ -99,7 +99,7 @@ export function NoteItem({
           type="button"
           onClick={openMenu}
           aria-label="Note actions"
-          className="shrink-0 rounded-md p-1 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-slate-200 hover:text-slate-700 focus:opacity-100"
+          className="shrink-0 rounded-md p-1 text-muted-foreground md:opacity-0 transition group-hover:opacity-100 hover:bg-secondary hover:text-foreground focus:opacity-100"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>

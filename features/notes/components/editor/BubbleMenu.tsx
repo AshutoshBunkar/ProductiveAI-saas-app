@@ -1,7 +1,8 @@
 'use client';
 
+import { Glass } from "@/app/components/Glass";
+
 import { useRef, useState, useEffect } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
 import type { Editor } from '@tiptap/react';
 import {
   Bold,
@@ -44,8 +45,8 @@ export function NotesBubbleMenu({ editor }: NotesBubbleMenuProps) {
         return;
       }
       setPosition({
-        top: rect.top + window.scrollY - 48,
-        left: rect.left + window.scrollX + rect.width / 2,
+        top: Math.max(8, rect.top - 56),
+        left: Math.max(Math.min(174, window.innerWidth / 2), Math.min(window.innerWidth - 174, rect.left + rect.width / 2)),
       });
       setVisible(true);
     }
@@ -92,7 +93,8 @@ export function NotesBubbleMenu({ editor }: NotesBubbleMenuProps) {
       style={{ top: position.top, left: position.left }}
       onMouseDown={(e) => e.preventDefault()} // prevent editor losing focus
     >
-      <div className="flex items-center gap-0.5 rounded-xl border border-border bg-card px-1.5 py-1 shadow-[var(--shadow-panel)]">
+      <div className="glass-host editor-bubble relative flex items-center gap-0.5 rounded-full px-1.5 py-1">
+        <Glass />
         <BubbleButton
           active={editor.isActive('bold')}
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -147,13 +149,13 @@ export function NotesBubbleMenu({ editor }: NotesBubbleMenuProps) {
             type="button"
             title="AI Refine"
             onClick={() => setShowAiMenu((v) => !v)}
-            className="flex h-7 items-center gap-1.5 rounded-lg bg-violet-600 px-2.5 text-xs font-semibold text-white transition hover:bg-violet-700"
+            className="flex h-7 items-center gap-1.5 rounded-full bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
           >
             <Sparkles className="h-3 w-3" />
             AI Refine
           </button>
           {showAiMenu && (
-            <div className="absolute left-0 top-full z-50 mt-1">
+            <div className="absolute right-0 top-full z-50 mt-1">
               <AiRefineMenu
                 editor={editor}
                 onClose={() => setShowAiMenu(false)}
@@ -185,10 +187,10 @@ function BubbleButton({
       aria-pressed={active}
       onClick={onClick}
       className={[
-        'grid h-7 w-7 place-items-center rounded-lg text-sm transition-colors duration-100',
+        'grid size-8 place-items-center rounded-full text-sm transition-colors duration-100',
         active
-          ? 'bg-primary text-white'
-          : 'text-slate-600 hover:bg-secondary hover:text-slate-900',
+          ? 'bg-primary text-primary-foreground'
+          : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
       ].join(' ')}
     >
       {children}

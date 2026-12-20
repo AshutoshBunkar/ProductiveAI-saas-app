@@ -124,7 +124,7 @@ export function TaskDialog({
         role="dialog"
         aria-modal="true"
         aria-label={isEditing ? "Edit task" : "Create task"}
-        className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-border bg-white shadow-[var(--shadow-panel)]"
+        className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[28px] border border-border bg-card shadow-[var(--shadow-panel)]"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border bg-secondary/30 px-5 py-4">
@@ -135,7 +135,7 @@ export function TaskDialog({
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -158,10 +158,10 @@ export function TaskDialog({
                 aria-label="Task title"
                 aria-describedby={errors.title ? "title-error" : undefined}
                 className={[
-                  "w-full rounded-lg border px-3 py-2.5 text-base font-semibold text-foreground outline-none transition",
+                  "w-full rounded-lg border px-3 py-2.5 text-xl font-medium tracking-tight text-foreground outline-none transition",
                   "placeholder:text-muted-foreground",
                   errors.title
-                    ? "border-rose-300 bg-rose-50 focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
+                    ? "border-rose-300 bg-rose-50 dark:bg-rose-950 focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
                     : "border-border bg-secondary/30 focus:border-primary/40 focus:ring-1 focus:ring-primary/20",
                 ].join(" ")}
               />
@@ -182,7 +182,7 @@ export function TaskDialog({
                 placeholder="Add description..."
                 rows={2}
                 aria-label="Task description"
-                className="w-full resize-none rounded-lg border border-border bg-secondary/30 py-2.5 pl-9 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
+                className="w-full resize-none rounded-2xl border border-border bg-secondary/30 py-2.5 pl-9 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
               />
             </div>
 
@@ -316,7 +316,7 @@ export function TaskDialog({
                         className={[
                           "flex-1 py-2 text-xs font-semibold capitalize transition",
                           field.value === s
-                            ? "bg-slate-950 text-white"
+                            ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:bg-secondary",
                         ].join(" ")}
                       >
@@ -378,7 +378,7 @@ export function TaskDialog({
                   id="task-reminder-time"
                   type="time"
                   {...register("reminderTime")}
-                  className="w-full rounded-lg border border-border bg-secondary/30 px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
+                  className="w-full rounded-2xl border border-border bg-secondary/30 px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
                 />
                 {errors.reminderTime && (
                   <p className="mt-1 text-xs text-rose-500">
@@ -390,11 +390,11 @@ export function TaskDialog({
           </div>
 
           {/* Footer actions */}
-          <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-border bg-white/90 px-5 py-3.5 backdrop-blur">
+          <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-border bg-card px-5 py-3.5 backdrop-blur">
             <button
               type="button"
               onClick={onClose}
-              className="h-9 rounded-lg border border-border bg-secondary/40 px-4 text-sm font-semibold text-slate-700 transition hover:bg-secondary"
+              className="h-9 rounded-2xl border border-border bg-secondary/40 px-4 text-sm font-semibold text-foreground transition hover:bg-secondary"
             >
               Cancel
             </button>
@@ -402,7 +402,7 @@ export function TaskDialog({
               type="submit"
               disabled={isSaving}
               aria-busy={isSaving}
-              className="flex h-9 items-center gap-2 rounded-lg bg-slate-950 px-5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSaving ? (
                 <>
@@ -450,7 +450,7 @@ const FormDateField = React.forwardRef<HTMLInputElement, FormDateFieldProps>(
         className={[
           "w-full rounded-lg border px-3 py-2 text-sm text-foreground outline-none transition",
           error
-            ? "border-rose-300 bg-rose-50 focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
+            ? "border-rose-300 bg-rose-50 dark:bg-rose-950 focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
             : "border-border bg-secondary/30 focus:border-primary/40 focus:ring-1 focus:ring-primary/20",
         ].join(" ")}
       />

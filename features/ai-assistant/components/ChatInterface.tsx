@@ -6,8 +6,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { MessageBubble } from "./MessageBubble";
 import { InputArea } from "./InputArea";
-import { Sparkles, Layout, Calendar, FileText, CheckSquare } from "lucide-react";
-
+import { Sparkles, Layout, Calendar, FileText, CheckSquare, ArrowUpRight } from "lucide-react";
 
 interface ChatInterfaceProps {
   id?: string;
@@ -74,7 +73,7 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
   };
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }, [messages, isLoading]);
 
   const quickActions = [
@@ -85,61 +84,49 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
   ];
 
   return (
-    <div className="flex flex-col min-h-0 h-full bg-background relative">
-      {/* Header */}
-      <div className="flex-none p-4 border-b bg-background/70 backdrop-blur-xl border-white/10 z-10 sticky top-0 shadow-sm">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
-            <Sparkles className="w-6 h-6 animate-pulse" />
-          </div>
-          <div>
-            <h1 className="font-bold text-xl tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent mb-1">AI Assistant</h1>
-            <p className="text-sm text-muted-foreground/80 font-medium">
-              Gemini · Tasks, boards and planning
-            </p>
-          </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="editor-banner flex shrink-0 items-center gap-3 rounded-[24px] px-4 py-3 sm:px-6 sm:py-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <Sparkles size={21} />
+        </span>
+        <div>
+          <h1 className="workspace-title">AI Assistant</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">Gemini &middot; Tasks, boards and planning</p>
         </div>
-      </div>
-
-      {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6 scroll-smooth">
-        <div className="max-w-4xl mx-auto w-full">
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-5 sm:px-5">
+        <div className="mx-auto h-full w-full max-w-4xl">
           {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[42vh] text-center space-y-8 animate-in fade-in zoom-in-95 duration-700">
-              <div className="relative">
-                <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full" />
-                <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-primary/20 to-transparent border border-primary/20 flex items-center justify-center text-primary shadow-2xl backdrop-blur-xl">
-                  <Sparkles className="w-10 h-10" />
-                </div>
-              </div>
+            <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center gap-6 text-center">
               <div className="space-y-3">
-                <h2 className="text-3xl font-bold tracking-tight bg-gradient-to-br from-foreground to-muted-foreground bg-clip-text text-transparent">How can I help you today?</h2>
-                <p className="text-muted-foreground/80 max-w-md mx-auto text-base">
+                <h2 className="workspace-hero">How can I help you today?</h2>
+                <p className="mx-auto max-w-md text-sm text-muted-foreground sm:text-base">
                   Create a task or board, plan your day, or paste notes for a summary.
                 </p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl mt-8">
-                {quickActions.map((action, i) => (
+              <div className="ai-prompts grid w-full gap-3">
+                {quickActions.map((action) => (
                   <button
-                    key={i}
+                    key={action.title}
                     onClick={() => setInput(action.title)}
-                    className="flex items-center gap-4 p-5 text-left border rounded-2xl hover:bg-gradient-to-br hover:from-muted/50 hover:to-transparent hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 text-sm group bg-background/50 backdrop-blur-sm"
+                    className="ai-suggestion flex items-center gap-3 rounded-[22px] border border-border bg-card p-3 text-left text-sm shadow-sm hover:border-ring sm:p-4"
                   >
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/20 transition-all duration-300">
+                    <div className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary">
                       <action.icon className="w-5 h-5 text-primary" />
                     </div>
-                    <span className="font-medium text-foreground/90">{action.title}</span>
+                    <span className="font-medium">{action.title}</span>
+                    <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="space-y-6 pb-20">
+            <div className="space-y-5 pb-4">
               {messages.map((message) => (
                 <MessageBubble key={message.id} message={message} />
               ))}
               {isLoading && (
-                <div className="flex items-center gap-3 text-muted-foreground text-sm animate-pulse">
+                <div role="status" className="flex items-center gap-3 text-sm text-muted-foreground">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                     <Sparkles className="w-4 h-4 text-primary" />
                   </div>
@@ -153,7 +140,7 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
       </div>
 
       {/* Input Area */}
-      <div className="flex-none p-4 pb-6 bg-transparent sticky bottom-0">
+      <div className="ai-composer shrink-0 px-2 pt-2 sm:px-5">
         <div className="max-w-4xl mx-auto relative z-10">
           {error && <p role="alert" className="mb-2 text-sm text-destructive">{error.message}</p>}
           <InputArea
@@ -164,7 +151,6 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
             onTranscribe={(text) => setInput(previous => [previous.trimEnd(), text].filter(Boolean).join(" "))}
           />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-transparent pointer-events-none -z-0" />
       </div>
     </div>
   );

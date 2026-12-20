@@ -21,9 +21,9 @@ interface CollaboratorAvatarProps {
 }
 
 const ROLE_COLORS: Record<BoardMemberRole, string> = {
-  owner: "#6366f1",
-  editor: "#0ea5e9",
-  viewer: "#94a3b8",
+  owner: "#25414a",
+  editor: "#216457",
+  viewer: "#526463",
 };
 
 function getInitials(name: string): string {
@@ -37,9 +37,9 @@ function getInitials(name: string): string {
 
 function stringToColor(str: string): string {
   const PALETTE = [
-    "#6366f1", "#8b5cf6", "#ec4899", "#f43f5e",
-    "#f97316", "#eab308", "#22c55e", "#14b8a6",
-    "#0ea5e9", "#3b82f6",
+    "#25414a", "#5d487f", "#923a61", "#923834",
+    "#85461a", "#71511e", "#326341", "#216457",
+    "#235c7a", "#36568b",
   ];
   let hash = 0;
   for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
@@ -47,7 +47,7 @@ function stringToColor(str: string): string {
 }
 
 const SIZE_MAP = {
-  sm: { outer: 28, text: "10px", ring: 2 },
+  sm: { outer: 28, text: "12px", ring: 2 },
   md: { outer: 34, text: "12px", ring: 2 },
   lg: { outer: 40, text: "14px", ring: 2 },
 };
@@ -120,18 +120,18 @@ export default function CollaboratorAvatar({
           className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 min-w-[160px] rounded-xl border border-border bg-card/95 px-3 py-2.5 shadow-xl backdrop-blur-sm pointer-events-none"
           role="tooltip"
         >
-          <p className="text-xs font-semibold text-slate-900 leading-tight">{name}</p>
-          <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{email}</p>
+          <p className="text-xs font-semibold text-foreground leading-tight">{name}</p>
+          <p className="text-xs text-muted-foreground mt-0.5 truncate">{email}</p>
           {role && (
             <span
-              className="mt-1.5 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white"
+              className="mt-1.5 inline-block rounded-full px-1.5 py-0.5 text-xs font-semibold text-white"
               style={{ backgroundColor: ROLE_COLORS[role] }}
             >
               {role}
             </span>
           )}
           {activity && (
-            <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-emerald-500" : "bg-slate-300"}`}
               />

@@ -60,15 +60,15 @@ export default function ManageLabelsDialog({ isOpen, onClose }: Props) {
         aria-label="Close"
       />
 
-      <div className="relative z-10 w-full max-w-md animate-dialog-in rounded-2xl border border-border bg-card p-6 shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
+      <div className="relative z-10 w-full max-w-md animate-dialog-in max-h-[90dvh] overflow-y-auto rounded-[28px] border border-border bg-card p-6 shadow-[0_32px_80px_rgba(15,23,42,0.18)]">
         <div className="flex items-center justify-between">
-          <h2 id="labels-dialog-title" className="text-lg font-semibold text-slate-950">
+          <h2 id="labels-dialog-title" className="text-lg font-semibold text-foreground">
             Manage labels
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -77,20 +77,20 @@ export default function ManageLabelsDialog({ isOpen, onClose }: Props) {
 
         {/* Create new */}
         <div className="mt-5 space-y-3 rounded-xl border border-border bg-secondary/30 p-4">
-          <p className="text-sm font-semibold text-slate-700">Create label</p>
+          <p className="text-sm font-semibold text-foreground">Create label</p>
           <div className="flex gap-2">
             <input
               placeholder="Label name"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               maxLength={30}
-              className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-9 flex-1 rounded-2xl border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
             <button
               type="button"
               onClick={handleCreate}
               disabled={!newName.trim() || isSaving}
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               Add
@@ -132,7 +132,7 @@ export default function ManageLabelsDialog({ isOpen, onClose }: Props) {
                   <input
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="h-8 flex-1 rounded-lg border border-border bg-background px-2 text-sm outline-none focus:border-primary"
+                    className="h-8 flex-1 rounded-2xl border border-border bg-background px-2 text-sm outline-none focus:border-primary"
                     autoFocus
                   />
                   <div className="flex gap-1.5">
@@ -152,14 +152,14 @@ export default function ManageLabelsDialog({ isOpen, onClose }: Props) {
                   <button
                     type="button"
                     onClick={handleUpdate}
-                    className="rounded-lg bg-slate-950 px-2.5 py-1 text-xs font-semibold text-white"
+                    className="rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground"
                   >
                     Save
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingId(null)}
-                    className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-slate-600"
+                    className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground"
                   >
                     Cancel
                   </button>
@@ -173,14 +173,14 @@ export default function ManageLabelsDialog({ isOpen, onClose }: Props) {
                     className="h-3.5 w-3.5 rounded-full"
                     style={{ backgroundColor: label.color }}
                   />
-                  <span className="flex-1 text-sm font-medium text-slate-700">
+                  <span className="flex-1 text-sm font-medium text-foreground">
                     {label.name}
                   </span>
                   <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
                     <button
                       type="button"
                       onClick={() => startEdit(label.id, label.name, label.color)}
-                      className="grid h-6 w-6 place-items-center rounded-md text-slate-400 hover:bg-secondary hover:text-slate-700"
+                      className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
                       aria-label={`Edit label ${label.name}`}
                     >
                       <Pencil className="h-3 w-3" />
@@ -188,7 +188,7 @@ export default function ManageLabelsDialog({ isOpen, onClose }: Props) {
                     <button
                       type="button"
                       onClick={() => deleteLabel(label.id)}
-                      className="grid h-6 w-6 place-items-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:text-red-300"
                       aria-label={`Delete label ${label.name}`}
                     >
                       <Trash2 className="h-3 w-3" />

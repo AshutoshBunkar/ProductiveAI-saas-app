@@ -1,3 +1,4 @@
+import AccountScene from "@/app/components/AccountScene";
 import { redirect } from "next/navigation";
 import { destination } from "../components/authPaths";
 import { syncAccount } from "./sync";
@@ -11,5 +12,5 @@ export default async function SyncUserPage({ searchParams }: { searchParams: Par
   const problem = await syncAccount();
   if (!problem) redirect(next);
 
-  return <SyncRecovery problem={problem} next={next} refreshed={params.refreshed === "1"} />;
+  return <AccountScene><SyncRecovery problem={problem} next={next} refreshed={params.refreshed === "1"} /></AccountScene>;
 }

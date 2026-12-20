@@ -1,5 +1,6 @@
 "use client";
 
+import "../planning.css";
 import dynamic from "next/dynamic";
 
 // Lazy-load the client calendar module to avoid SSR issues with DnD Kit
@@ -22,9 +23,11 @@ const CalendarModule = dynamic(
 
 export default function CalendarPage() {
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8">
-      <h1 className="sr-only">Calendar</h1>
-      <CalendarModule />
-    </div>
+    <main className="planner min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto max-w-[1600px] pb-24 lg:pb-6">
+        <h1 className="sr-only">Calendar</h1>
+        <CalendarModule />
+      </div>
+    </main>
   );
 }

@@ -30,12 +30,12 @@ export const WeekView = memo(function WeekView({
 }: WeekViewProps) {
   return (
     <div
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
+      className="flex min-w-[980px] flex-col overflow-hidden rounded-[24px] border border-border bg-card"
       role="grid"
       aria-label="Calendar week view"
     >
       {/* Day headers */}
-      <div className="grid grid-cols-7 border-b border-border bg-secondary/30">
+      <div className="grid grid-cols-7 border-b border-border bg-secondary/70">
         {weekDays.map((day) => (
           <div
             key={day.dateString}
@@ -143,7 +143,7 @@ const WeekDayColumn = memo(function WeekDayColumn({
         type="button"
         aria-label={`Add task on ${day.dateString}`}
         onClick={() => onAddTask(day.dateString)}
-        className="mt-auto hidden w-full items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-primary/10 hover:text-primary group-hover:flex"
+        className="planner-reveal mt-auto flex min-h-11 w-full items-center justify-center gap-1 rounded-full py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
       >
         <Plus className="h-3.5 w-3.5" />
         Add

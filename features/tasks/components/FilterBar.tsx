@@ -1,5 +1,7 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
+
 import { useMemo } from "react";
 import { Search, X, Calendar, Tag } from "lucide-react";
 import { useBoardStore } from "../store/useBoardStore";
@@ -35,12 +37,13 @@ export default function FilterBar() {
     <div className="flex flex-wrap items-center gap-2">
       {/* Search */}
       <label
-        className="flex h-8 min-w-[180px] max-w-[260px] flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-muted-foreground ring-inset transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20"
+        className="glass-host liquid-search relative flex h-11 min-w-[160px] max-w-[300px] flex-1 items-center gap-2 rounded-full border border-border px-3 text-sm text-muted-foreground ring-inset transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20"
         aria-label="Search tasks"
       >
+        <Glass />
         <Search className="h-3.5 w-3.5 shrink-0" />
         <input
-          className="min-w-0 flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           placeholder="Search tasks…"
           type="search"
           value={filters.searchQuery}
@@ -49,7 +52,7 @@ export default function FilterBar() {
       </label>
 
       {/* Priority filters */}
-      <div className="flex items-center gap-1" role="group" aria-label="Filter by priority">
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by priority">
         {PRIORITIES.map((p) => {
           const cfg = PRIORITY_CONFIG[p];
           const isActive = filters.priority === p;
@@ -60,10 +63,10 @@ export default function FilterBar() {
               onClick={() => setFilterPriority(p)}
               aria-pressed={isActive}
               className={[
-                "flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-all",
+                "flex min-h-11 max-w-full wrap-anywhere items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all",
                 isActive
                   ? `${cfg.bg} ${cfg.color} ${cfg.border} shadow-sm`
-                  : "border-border bg-background text-slate-500 hover:bg-secondary",
+                  : "border-border bg-card text-foreground hover:bg-secondary",
               ].join(" ")}
             >
               <span
@@ -77,7 +80,7 @@ export default function FilterBar() {
       </div>
 
       {/* Due date filters */}
-      <div className="flex items-center gap-1" role="group" aria-label="Filter by due date">
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by due date">
         {DUE_DATE_OPTIONS.map((opt) => {
           const isActive = filters.dueDateFilter === opt.key;
           return (
@@ -87,10 +90,10 @@ export default function FilterBar() {
               onClick={() => setFilterDueDate(opt.key)}
               aria-pressed={isActive}
               className={[
-                "flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-all",
+                "flex min-h-11 max-w-full wrap-anywhere items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all",
                 isActive
-                  ? "border-amber-300 bg-amber-50 text-amber-700 shadow-sm"
-                  : "border-border bg-background text-slate-500 hover:bg-secondary",
+                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                  : "border-border bg-card text-foreground hover:bg-secondary",
               ].join(" ")}
             >
               <Calendar className="h-3 w-3" aria-hidden="true" />
@@ -112,17 +115,17 @@ export default function FilterBar() {
                 onClick={() => toggleFilterLabel(label.id)}
                 aria-pressed={isActive}
                 className={[
-                  "flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-all",
+                  "flex min-h-11 max-w-full wrap-anywhere items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all",
                   isActive
                     ? "shadow-sm ring-1"
-                    : "border-border bg-background text-slate-500 hover:bg-secondary",
+                    : "border-border bg-card text-foreground hover:bg-secondary",
                 ].join(" ")}
                 style={
                   isActive
                     ? {
                         backgroundColor: `${label.color}18`,
                         borderColor: label.color,
-                        color: label.color,
+                        color: "hsl(var(--foreground))",
                       }
                     : undefined
                 }
@@ -140,7 +143,7 @@ export default function FilterBar() {
         <button
           type="button"
           onClick={clearFilters}
-          className="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-slate-500 transition hover:bg-secondary hover:text-slate-700"
+          className="flex min-h-11 max-w-full wrap-anywhere items-center gap-1.5 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground transition hover:bg-secondary hover:text-foreground"
           aria-label="Clear all filters"
         >
           <X className="h-3.5 w-3.5" />

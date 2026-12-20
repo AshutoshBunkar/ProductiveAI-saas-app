@@ -24,15 +24,15 @@ export function MessageBubble({ message }: MessageBubbleProps) {
   return (
     <div
       className={cn(
-        "flex gap-4 w-full animate-in fade-in slide-in-from-bottom-2 duration-300",
+        "flex w-full gap-2 sm:gap-3",
         isUser ? "flex-row-reverse" : "flex-row"
       )}
     >
       {/* Avatar */}
       <div
         className={cn(
-          "w-10 h-10 rounded-full flex items-center justify-center shrink-0 mt-1 shadow-md border",
-          isUser ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground border-primary/20" : "bg-gradient-to-br from-muted to-background text-primary border-border"
+          "size-9 rounded-full hidden sm:flex items-center justify-center shrink-0 mt-1",
+          isUser ? "bg-primary text-primary-foreground" : "bg-secondary text-primary"
         )}
       >
         {isUser ? <User className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
@@ -41,18 +41,18 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       {/* Message Content */}
       <div
         className={cn(
-          "flex flex-col gap-2 max-w-[85%]",
+          "flex min-w-0 max-w-[95%] flex-col gap-1 sm:max-w-[86%]",
           isUser ? "items-end" : "items-start"
         )}
       >
         <div
           className={cn(
-            "px-6 py-4 rounded-3xl shadow-sm text-[15px] leading-relaxed",
-            isUser ? "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-tr-sm border border-primary/20" : "bg-card/50 backdrop-blur-sm rounded-tl-sm border shadow-sm"
+            "max-w-full rounded-[24px] px-4 py-3 text-[15px] leading-relaxed shadow-sm sm:px-6 sm:py-4",
+            isUser ? "bg-primary text-primary-foreground rounded-tr-lg" : "bg-card rounded-tl-lg border border-border"
           )}
         >
           {content ? (
-            <div className="prose prose-sm dark:prose-invert max-w-none break-words [&_pre]:overflow-auto">
+            <div className="ai-markdown">
               <ReactMarkdown components={{ img: () => null }} remarkPlugins={[remarkGfm]}>
                 {content}
               </ReactMarkdown>
@@ -63,7 +63,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         </div>
 
         {!isUser && content && (
-          <button className="flex items-center gap-1 text-xs text-muted-foreground" onClick={() => {
+          <button className="flex min-h-11 items-center gap-2 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-secondary" onClick={() => {
             if (!window.speechSynthesis) return;
             window.speechSynthesis.cancel();
             if (reading) return setReading(false);
@@ -80,8 +80,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           const success = done && (action.output as { success?: boolean })?.success === true;
           const failed = action.state === "output-error" || (done && !success);
           return (
-            <div key={action.toolCallId} className="flex items-center gap-2 text-xs">
-              {success && <CheckCircle2 className="size-4 text-green-600" />}
+            <div key={action.toolCallId} className="flex items-center gap-2 rounded-full bg-secondary px-3 py-2 text-xs">
+              {success && <CheckCircle2 className="size-4 text-primary" />}
               {action.type.slice(5).replace(/([A-Z])/g, " $1")} · {success ? "Completed" : failed ? "Failed" : "Working…"}
             </div>
           );

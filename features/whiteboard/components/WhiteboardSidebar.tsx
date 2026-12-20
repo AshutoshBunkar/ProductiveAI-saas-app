@@ -1,5 +1,7 @@
 'use client';
 
+import { Glass } from "@/app/components/Glass";
+
 import { useMemo, useRef, useState } from 'react';
 import {
   PenTool,
@@ -61,24 +63,24 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
 
   return (
     <aside
-      className="notes-sidebar flex flex-col w-full h-full border-r border-border bg-[hsl(var(--sidebar))]"
+      className="notes-sidebar editor-list w-full"
       inert={!isOpen}
       aria-label="Whiteboards sidebar"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-4 pt-5 pb-3">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-orange-100 text-orange-700 ring-orange-200/80">
+          <span className="grid size-9 place-items-center rounded-full bg-secondary text-primary">
             <PenTool className="h-4 w-4" />
           </span>
-          <h2 className="text-base font-semibold text-slate-900 font-sans">Whiteboards</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground font-sans">Whiteboards</h2>
         </div>
         <button
           type="button"
           onClick={handleNewBoard}
           aria-label="New whiteboard"
           title="New whiteboard"
-          className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-card text-slate-600 shadow-sm transition hover:bg-primary hover:text-white hover:-translate-y-0.5"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -86,21 +88,22 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
 
       {/* Search */}
       <div className="px-3 pb-3">
-        <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-secondary/60 px-3 text-sm text-muted-foreground focus-within:border-primary focus-within:bg-white transition">
+        <label className="glass-host liquid-search relative flex h-11 items-center gap-2 rounded-full border border-border px-3 text-sm text-muted-foreground">
+          <Glass />
           <Search className="h-3.5 w-3.5 shrink-0" />
           <input
             type="search"
             placeholder="Search boards…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-slate-700 outline-none placeholder:text-muted-foreground text-sm"
+            className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground text-sm"
             aria-label="Search whiteboards"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="shrink-0 text-slate-400 hover:text-slate-700"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
               aria-label="Clear search"
             >
               <X className="h-3.5 w-3.5" />
@@ -110,17 +113,17 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
       </div>
 
       {/* Whiteboards List */}
-      <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
+      <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1">
         {filteredBoards.length === 0 && !search && (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-slate-400">
+            <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-muted-foreground">
               <PenTool className="h-6 w-6" />
             </span>
             <p className="text-sm text-muted-foreground">No whiteboards yet</p>
             <button
               type="button"
               onClick={handleNewBoard}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition hover:-translate-y-0.5"
             >
               <Plus className="h-4 w-4" />
               Create first board
@@ -140,7 +143,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
                 ref={renameRef}
                 maxLength={100}
                 defaultValue={board.name}
-                className="w-full rounded-lg border border-primary bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 outline-none shadow-sm"
+                className="w-full rounded-lg border border-primary bg-card px-3 py-1.5 text-sm font-semibold text-foreground outline-none shadow-sm"
                 onBlur={(e) => commitRename(board.id, e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') e.currentTarget.blur();
@@ -167,9 +170,9 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
               }}
               aria-current={isActive ? 'true' : undefined}
               className={[
-                'group relative flex items-start gap-2.5 rounded-xl p-3 text-left transition-all duration-150 cursor-pointer select-none',
+                'group relative flex items-start gap-2.5 rounded-2xl p-3 text-left transition-all duration-150 cursor-pointer select-none',
                 isActive
-                  ? 'bg-primary/10 ring-1 ring-primary/30 shadow-sm'
+                  ? 'bg-secondary ring-1 ring-ring/40'
                   : 'hover:bg-secondary',
               ].join(' ')}
             >
@@ -185,13 +188,13 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
                   <p
                     className={[
                       'flex-1 truncate text-sm font-semibold',
-                      isActive ? 'text-primary font-bold' : 'text-slate-800',
+                      isActive ? 'text-primary font-bold' : 'text-foreground',
                     ].join(' ')}
                   >
                     {board.name || 'Untitled Board'}
                   </p>
                 </div>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Updated {relativeTime}
                 </p>
               </div>
@@ -203,7 +206,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
                   onClick={(e) => startRename(board.id, e)}
                   title="Rename board"
                   aria-label={`Rename "${board.name}"`}
-                  className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition"
+                  className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
                 </button>
@@ -217,7 +220,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
                   }}
                   title="Delete board"
                   aria-label={`Delete "${board.name}"`}
-                  className="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600 transition"
+                  className="rounded p-1 text-muted-foreground hover:bg-rose-100 hover:text-rose-600 transition"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

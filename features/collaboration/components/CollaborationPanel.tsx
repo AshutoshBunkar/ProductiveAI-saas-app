@@ -81,7 +81,7 @@ export default function CollaborationPanel({
         role="dialog"
         aria-modal="true"
         aria-label="Collaboration settings"
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-sm flex-col border-l border-border bg-background shadow-2xl animate-in slide-in-from-right duration-300"
+        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-sm flex-col rounded-l-[28px] border-l border-border bg-card shadow-2xl animate-in slide-in-from-right duration-300"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
@@ -90,14 +90,14 @@ export default function CollaborationPanel({
               <Users className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Collaboration</h2>
-              <p className="text-[11px] text-muted-foreground">Manage board access</p>
+              <h2 className="workspace-heading">Collaboration</h2>
+              <p className="text-xs text-muted-foreground">Manage board access</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-secondary hover:text-slate-700"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
             aria-label="Close panel"
           >
             <X className="h-4 w-4" />
@@ -118,8 +118,8 @@ export default function CollaborationPanel({
                 style={{ backgroundColor: boardColor }}
                 aria-hidden
               />
-              <span className="text-sm font-semibold text-slate-900">{boardName}</span>
-              <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
+              <span className="text-sm font-semibold text-foreground">{boardName}</span>
+              <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
                 {onlineCount} online
               </span>
             </div>
@@ -130,11 +130,11 @@ export default function CollaborationPanel({
             <h3 id="members-heading" className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <Users className="h-3 w-3" />
               Members
-              <span className="ml-1 rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+              <span className="ml-1 rounded-full bg-secondary px-1.5 py-0.5 text-xs font-bold text-muted-foreground">
                 {collaborators.length}
               </span>
             </h3>
-            {(failure || error) && <p role="alert" className="text-sm text-red-600">{failure || error}
+            {(failure || error) && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{failure || error}
               <button onClick={() => {setFailure(""); refetch();}} className="ml-2 underline">Refresh members</button>
             </p>}
             {isLoading ? (

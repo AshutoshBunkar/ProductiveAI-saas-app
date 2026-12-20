@@ -1,0 +1,95 @@
+/* Shared frame for the board and calendar. Keep the DnD surfaces unfiltered. */
+.planner {
+  padding: 16px 24px;
+  scrollbar-gutter: stable;
+}
+.planner-banner {
+  border-radius: 28px;
+  border: 1px solid hsl(var(--border));
+  padding: 16px 20px;
+  background:
+    linear-gradient(105deg, rgb(var(--mist) / .99), rgb(var(--mist) / .91) 42%, rgb(var(--mist) / .72)),
+    url("/sea-ridges.svg") right center / cover;
+}
+.planner-dock {
+  padding: 4px;
+  border-radius: 28px;
+  --tint: rgb(var(--mist) / .78);
+  box-shadow: 0 6px 18px #13252914;
+}
+.planner-dock:has([aria-expanded="true"]) { z-index: 25; }
+.planner-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: .875rem;
+  font-weight: 500;
+  transition: scale 420ms cubic-bezier(.2,1.52,.4,1), background-color 150ms;
+}
+.planner-tool:hover:not([aria-pressed="true"]) { background: hsl(var(--card)); }
+.planner-tool:active { scale: .96; transition-duration: 110ms; }
+.planner-add:hover:not(:disabled) { background: hsl(var(--primary) / .92); }
+.planner :is(input,textarea,select):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+.planner .liquid-search input:focus-visible { outline: none; }
+.board-list { max-height: calc(100dvh - 32px); position: sticky; top: 0; }
+.board-lanes { min-height: 340px; }
+.calendar-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+@media (hover: hover) {
+  .planner-reveal { opacity: 0; }
+  .group:is(:hover,:focus-within) .planner-reveal { opacity: 1; }
+}
+@media (max-width: 1359px) {
+  .calendar-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1151px) {
+  .board-layout { flex-direction: column; }
+  .board-list {
+    position: static;
+    width: 100%;
+    max-height: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 8px;
+    border-radius: 24px;
+  }
+  .board-list-heading { height: auto; border: 0; padding: 0 4px; }
+  .board-list-heading:has(> button:only-child) { justify-content: flex-start; }
+  .board-list-heading button { rotate: 90deg; }
+  .board-create { padding: 0; }
+  .board-options {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 4px 2px;
+    overflow-x: auto;
+  }
+  .board-options:empty { display: none; }
+  .board-options > button { flex: none; width: auto; min-width: 44px; max-width: 210px; margin: 0; }
+  .board-empty { margin: 0; width: 100%; padding: 8px; }
+}
+@media (max-width: 767px) {
+  .planner { padding: 0 12px 20px; scrollbar-gutter: auto; }
+  .planner-banner { padding: 12px; border-radius: 24px; }
+  .calendar-controls { width: 100%; }
+  .calendar-controls .planner-dock { flex: 1 0 auto; justify-content: space-evenly; }
+  .planner-tool { padding-inline: 8px; }
+  .planner-add { min-width: 44px; padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planner .planner-tool, .planner .liquid-action,
+  .planner .board-list, .planner .planner-reveal, .planner button, .planner article {
+    transition: none;
+    scale: none;
+  }
+}

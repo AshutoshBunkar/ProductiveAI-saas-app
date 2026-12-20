@@ -1,5 +1,6 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
 import { useSearchParams, useRouter } from "next/navigation";
 import type { getUserSettings, getSettingsCategories } from "./actions";
 import { useState } from "react";
@@ -41,18 +42,15 @@ export default function SettingsClient({ initialSettings, initialCategories }: {
 
   return (
     <>
-      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 flex-shrink-0">
-        <nav className="flex flex-row md:flex-col gap-1 p-4 overflow-x-auto">
+      <aside className="glass-host settings-dock">
+        <Glass />
+        <nav aria-label="Settings sections" className="flex gap-1 overflow-auto p-2">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               aria-current={activeTab===tab.id ? "page" : undefined}
-              onClick={() => router.replace("/settings?tab=" + tab.id, {scroll:false})}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                activeTab === tab.id
-                  ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-sm border border-zinc-200 dark:border-zinc-700"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 border border-transparent"
-              }`}
+              onClick={() => activeTab !== tab.id && router.push("/settings?tab=" + tab.id, {scroll:false})}
+              className="settings-tab"
             >
               <tab.icon className="w-4 h-4" />
               {tab.label}
@@ -60,8 +58,8 @@ export default function SettingsClient({ initialSettings, initialCategories }: {
           ))}
         </nav>
       </aside>
-      <div className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
-        <div className="max-w-2xl">
+      <div className="account-card min-w-0">
+        <div className="mx-auto max-w-5xl">
           {renderContent()}
         </div>
       </div>

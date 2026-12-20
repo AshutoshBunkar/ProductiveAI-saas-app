@@ -51,14 +51,14 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
         <div className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10">
           <UserPlus className="h-4 w-4 text-primary" />
         </div>
-        <h3 className="text-sm font-semibold text-slate-900">Invite Collaborator</h3>
+        <h3 className="text-sm font-semibold text-foreground">Invite Collaborator</h3>
       </div>
 
       <p className="mb-3 text-xs text-muted-foreground">Share the link yourself. It lasts seven days and replaces any previous link for this email. Workspace boards require workspace membership first.</p>
       <form onSubmit={handleSubmit} className="space-y-3">
         {/* Email input */}
         <div>
-          <label htmlFor="invite-email" className="block text-xs font-medium text-slate-600 mb-1">
+          <label htmlFor="invite-email" className="block text-xs font-medium text-muted-foreground mb-1">
             Email Address
           </label>
           <input
@@ -68,20 +68,20 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
             onChange={(e) => setEmail(e.target.value)}
             placeholder="colleague@company.com"
             required
-            className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground"
+            className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground"
           />
         </div>
 
         {/* Role selector */}
         <div>
-          <label htmlFor="invite-role" className="block text-xs font-medium text-slate-600 mb-1">
+          <label htmlFor="invite-role" className="block text-xs font-medium text-muted-foreground mb-1">
             Role
           </label>
           <select
             id="invite-role"
             value={role}
             onChange={(e) => setRole(e.target.value as "editor" | "viewer")}
-            className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
           >
             <option value="editor">Editor — can create & edit tasks</option>
             <option value="viewer">Viewer — read-only access</option>
@@ -99,7 +99,7 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
         <button
           type="submit"
           disabled={status === "loading" || !email.trim()}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
         >
           {status === "loading" ? (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
@@ -117,11 +117,11 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             <span className="text-xs font-semibold text-emerald-700">Invite created!</span>
           </div>
-          <p className="text-[11px] text-emerald-600 mb-2">
+          <p className="text-xs text-emerald-800 mb-2">
             Send this link to the invited account. No email was sent.
           </p>
           <div className="flex items-center gap-2">
-            <code className="flex-1 rounded-md bg-white px-2 py-1 text-[10px] font-mono text-slate-700 border border-emerald-200 truncate">
+            <code className="flex-1 rounded-md bg-white px-2 py-1 text-xs font-mono text-emerald-950 border border-emerald-200 truncate">
               {inviteLink}
             </code>
             <button

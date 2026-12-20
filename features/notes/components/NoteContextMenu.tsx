@@ -1,10 +1,11 @@
 'use client';
 
+import { Glass } from "@/app/components/Glass";
+
 import { useEffect, useRef } from 'react';
 import {
   Copy,
   Edit3,
-  ExternalLink,
   Pin,
   PinOff,
   Trash2,
@@ -54,17 +55,18 @@ export function NoteContextMenu({
   }, [onClose]);
 
   // Clamp to viewport
-  const left = Math.min(position.x, window.innerWidth - 220);
-  const top = Math.min(position.y, window.innerHeight - 280);
+  const left = Math.min(position.x, window.innerWidth - 232);
+  const top = Math.max(8, Math.min(position.y, window.innerHeight - 296));
 
   return (
     <div
       ref={menuRef}
       role="menu"
       aria-label="Note actions"
-      className="notes-context-menu fixed z-[200] w-52 rounded-xl border border-border bg-card shadow-[var(--shadow-panel)] animate-context-in overflow-hidden"
+      className="notes-context-menu glass-host editor-popup fixed z-[200] w-56 animate-context-in"
       style={{ left, top }}
     >
+      <Glass />
       <div className="p-1">
         <MenuItem
           icon={<Edit3 className="h-3.5 w-3.5" />}
@@ -119,10 +121,10 @@ function MenuItem({
       role="menuitem"
       onClick={onClick}
       className={[
-        'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors duration-150',
+        'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors duration-150',
         danger
           ? 'text-rose-600 hover:bg-rose-50'
-          : 'text-slate-700 hover:bg-secondary',
+          : 'text-foreground hover:bg-secondary',
       ].join(' ')}
     >
       {icon}

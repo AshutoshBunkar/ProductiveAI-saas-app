@@ -1,5 +1,7 @@
 "use client";
 
+import { Glass } from "@/app/components/Glass";
+
 import React, { useState, useMemo } from "react";
 import { Search, Plus, Folder, Star, Clock, Palette, Edit2, Copy, Archive, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -117,28 +119,29 @@ export function SpacesList({ initialSpaces }: Props) {
   }, [spaces, search, activeTab, sortBy]);
 
   return (
-    <div className="flex-1 w-full max-w-7xl mx-auto p-6 md:p-10">
-      {error && <p role="alert" className="p-3 text-red-700">{error}</p>}
+    <div className="space-view min-h-0 flex-1 overflow-y-auto w-full max-w-(--workspace-width) mx-auto">
+      {error && <p role="alert" className="p-3 text-red-700 dark:text-red-300">{error}</p>}
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+      <div className="editor-banner space-heading mb-5 flex flex-wrap justify-between items-center gap-4 rounded-[28px] p-5 sm:p-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">All Spaces</h1>
-          <p className="text-sm text-gray-500 mt-1">{spaces.filter(s => !s.isArchived).length} active spaces · Group pages by project here. Use <Link href="/notes" className="underline">Notes</Link> for quick ideas.</p>
+          <h1 className="wrap-anywhere workspace-title">All Spaces</h1>
+          <p className="text-sm text-muted-foreground mt-1">{spaces.filter(s => !s.isArchived).length} active spaces · Group pages by project here. Use <Link href="/notes" className="underline">Notes</Link> for quick ideas.</p>
         </div>
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:w-72 group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors" size={18} />
+        <div className="flex min-w-0 items-center gap-2 w-full lg:w-auto">
+          <div className="glass-host liquid-search relative min-w-0 flex-1 lg:w-60 group rounded-full">
+              <Glass />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" size={18} />
             <input
               type="text"
-              placeholder="Search spaces..."
+              aria-label="Search spaces" placeholder="Search spaces"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 bg-white border border-gray-200 rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition-all text-sm shadow-sm"
+              className="h-11 w-full rounded-full border border-border pl-11 pr-3 text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
           <button
-            onClick={() => setCreateModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-sm font-semibold transition-all shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:-translate-y-0.5 active:translate-y-0 shrink-0"
+            aria-label="New space" onClick={() => setCreateModalOpen(true)}
+            className="space-primary flex items-center gap-2 shrink-0"
           >
             <Plus size={18} />
             <span className="hidden sm:inline">New Space</span>
@@ -147,16 +150,16 @@ export function SpacesList({ initialSpaces }: Props) {
       </div>
 
       {/* Tabs & Sort */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div className="flex items-center gap-1 p-1.5 bg-gray-100/80 rounded-2xl overflow-x-auto w-full sm:w-auto border border-gray-200/50 shadow-inner">
+      <div className="mb-5 flex flex-wrap justify-between items-center gap-3">
+        <div className="flex max-w-full items-center gap-1 p-1 bg-secondary rounded-full overflow-x-auto">
           {["All", "Favorites", "Archived"].map((tab) => (
             <button
-              key={tab}
+              key={tab} aria-pressed={activeTab === tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-5 py-2 text-sm font-semibold transition-all rounded-xl whitespace-nowrap ${
+              className={`min-h-11 px-3 sm:px-5 text-sm font-medium transition-colors rounded-full whitespace-nowrap ${
                 activeTab === tab
-                  ? "bg-white text-purple-700 shadow-sm"
-                  : "text-gray-500 hover:text-gray-900 hover:bg-gray-50/50"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
               }`}
             >
               {tab}
@@ -164,12 +167,12 @@ export function SpacesList({ initialSpaces }: Props) {
           ))}
         </div>
         
-        <div className="flex items-center gap-2 shrink-0 bg-white border border-gray-200 rounded-2xl px-4 py-2 shadow-sm hover:border-purple-300 transition-colors focus-within:border-purple-500 focus-within:ring-4 focus-within:ring-purple-500/10">
-          <span className="text-sm text-gray-500 font-medium">Sort by:</span>
+        <div className="flex min-h-11 max-w-full items-center gap-2 rounded-full bg-card border border-border px-4 focus-within:ring-2 focus-within:ring-ring">
+          <span className="text-sm text-muted-foreground font-medium">Sort by:</span>
           <select 
-            value={sortBy} 
+            aria-label="Sort by" value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="text-sm border-none bg-transparent font-semibold text-gray-800 focus:ring-0 cursor-pointer outline-none"
+            className="text-sm border-none bg-transparent font-semibold text-foreground focus:ring-0 cursor-pointer outline-none"
           >
             <option value="Recently Updated">Recently Updated</option>
             <option value="Name A-Z">Name A-Z</option>
@@ -182,17 +185,17 @@ export function SpacesList({ initialSpaces }: Props) {
 
       {/* Grid */}
       {filteredAndSortedSpaces.length === 0 ? (
-        <div className="text-center py-20 bg-gray-50/50 rounded-2xl border border-dashed border-gray-200">
-          <Folder className="mx-auto text-gray-300 mb-4" size={48} />
-          <h3 className="text-lg font-medium text-gray-900">No spaces found</h3>
-          <p className="text-gray-500 mt-1">
+        <div className="text-center py-20 bg-card rounded-[24px] border border-dashed border-border">
+          <Folder className="mx-auto text-muted-foreground mb-4" size={48} />
+          <h3 className="text-lg font-medium text-foreground">No spaces found</h3>
+          <p className="text-muted-foreground mt-1">
             {search ? "No matching results found." : activeTab === "Archived" ? "No archived spaces." : "Create your first Space to organize project pages."}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
           {filteredAndSortedSpaces.map((space) => (
-            <div key={space.id} className={`group flex flex-col bg-white border border-gray-100 rounded-3xl p-6 hover:shadow-xl hover:shadow-purple-500/10 hover:border-purple-200 transition-all duration-300 relative hover:-translate-y-1 ${space.isArchived ? 'opacity-75 bg-gray-50' : ''}`}>
+            <div key={space.id} className={`group relative min-w-0 flex flex-col bg-card border border-border rounded-3xl p-6 hover:shadow-sm hover:border-ring transition-colors ${space.isArchived ? 'opacity-75 bg-secondary' : ''}`}>
               <div className="flex items-start justify-between mb-5">
                 <Link href={`/pages-spaces/${space.id}`} className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:shadow-md" style={{ backgroundColor: `${space.color}15`, color: space.color }}>
                   <Folder size={26} />
@@ -210,19 +213,19 @@ export function SpacesList({ initialSpaces }: Props) {
               </div>
               
               <Link href={`/pages-spaces/${space.id}`} className="block flex-1">
-                <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-purple-600 transition-colors">
+                <h3 className="wrap-anywhere text-xl font-medium text-foreground mb-1 group-hover:text-primary transition-colors">
                   {space.name}
                 </h3>
-                <p className="text-sm text-gray-500 line-clamp-2 mb-6 h-10">
+                <p className="text-sm text-muted-foreground line-clamp-2 mb-6 h-10">
                   {space.description || "No description provided."}
                 </p>
                 
-                <div className="flex items-center justify-between text-xs font-medium mt-auto pt-4 border-t border-gray-50">
-                  <div className="flex items-center gap-2 px-2.5 py-1 bg-gray-50 rounded-md text-gray-600 group-hover:bg-purple-50 group-hover:text-purple-700 transition-colors">
+                <div className="flex flex-wrap gap-2 items-center justify-between text-xs font-medium mt-auto pt-4 border-t border-border">
+                  <div className="flex items-center gap-2 px-2.5 py-1 bg-secondary rounded-md text-muted-foreground group-hover:bg-accent group-hover:text-primary transition-colors">
                     <FileTextIcon size={14} />
                     <span>{space.pages?.length || 0} Pages</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-gray-400">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
                     <Clock size={14} />
                     <span>{formatDistanceToNow(new Date(space.updatedAt), { addSuffix: true })}</span>
                   </div>

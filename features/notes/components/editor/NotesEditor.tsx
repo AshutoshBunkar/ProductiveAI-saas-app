@@ -198,7 +198,7 @@ export function NotesEditor() {
   function handleSlashKey(e: React.KeyboardEvent) {
     if (!slashState?.active || !editor) return;
 
-    const commands = getSlashCommands(editor);
+    const commands = getSlashCommands();
     const query = slashState.query.toLowerCase();
     const filtered = commands.filter(
       (c) =>
@@ -243,7 +243,7 @@ export function NotesEditor() {
     addSuffix: true,
   });
 
-  const allCommands = editor ? getSlashCommands(editor) : [];
+  const allCommands = editor ? getSlashCommands() : [];
   const slashQuery = slashState?.query.toLowerCase() ?? '';
   const filteredCommands = allCommands.filter(
     (c) =>
@@ -256,13 +256,13 @@ export function NotesEditor() {
       className={['notes-editor-shell flex h-full flex-col', colorInfo?.bg ?? ''].join(' ')}
     >
       {/* Editor Header */}
-      <div className="border-b border-border bg-[hsl(var(--sidebar))]">
-        <div className="flex items-center justify-between gap-4 px-6 py-3">
+      <div className="editor-meta bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Clock className="h-3.5 w-3.5" />
             <span>Edited {relativeTime}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Type className="h-3.5 w-3.5" />
               <span>{wordCount} words</span>
@@ -282,7 +282,7 @@ export function NotesEditor() {
                   'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all duration-200 select-none',
                   isRecording
                     ? 'bg-rose-500 text-white shadow-md shadow-rose-200 hover:bg-rose-600'
-                    : 'bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-200',
+                    : 'bg-secondary text-primary hover:bg-accent border border-border',
                 ].join(' ')}
               >
                 {isRecording ? (
@@ -310,7 +310,7 @@ export function NotesEditor() {
           <div
             className={[
               'px-6 pb-2 text-xs',
-              sttError ? 'text-rose-600' : 'text-violet-600 italic',
+              sttError ? 'text-rose-600' : 'text-primary italic',
             ].join(' ')}
             aria-live="polite"
             aria-atomic="true"
@@ -323,8 +323,8 @@ export function NotesEditor() {
             ) : (
               <span className="flex items-center gap-1">
                 <span className="relative flex h-1.5 w-1.5 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-violet-500" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
                 </span>
                 {livePreview}
               </span>
@@ -338,7 +338,7 @@ export function NotesEditor() {
 
       {/* Scrollable content area */}
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-8 py-8">
+        <div className="mx-auto w-full max-w-3xl px-5 py-6 sm:p-8">
           {/* Editable title */}
           <input
             ref={titleRef}
@@ -346,7 +346,7 @@ export function NotesEditor() {
             maxLength={4096}
             onChange={e => saveTitle(e.target.value)}
             placeholder="Untitled"
-            className="notes-title-input mb-6 w-full bg-transparent text-4xl font-bold text-slate-900 outline-none placeholder:text-slate-300"
+            className="notes-title-input mb-6 w-full bg-transparent workspace-hero text-foreground outline-none placeholder:text-muted-foreground"
             aria-label="Note title"
           />
 
@@ -378,11 +378,11 @@ function EmptyState() {
   const createNote = useNotesStore((s) => s.createNote);
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center p-8">
-      <span className="grid h-16 w-16 place-items-center rounded-2xl bg-rose-100 text-rose-500 shadow-sm">
+      <span className="grid h-16 w-16 place-items-center rounded-2xl bg-secondary text-primary shadow-sm">
         <FileText className="h-8 w-8" />
       </span>
       <div>
-        <p className="text-lg font-semibold text-slate-800">No note selected</p>
+        <p className="text-lg font-semibold text-foreground">No note selected</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Pick a note from the sidebar or create a new one.
         </p>
@@ -390,7 +390,7 @@ function EmptyState() {
       <button
         type="button"
         onClick={createNote}
-        className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5"
+        className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition hover:-translate-y-0.5"
       >
         Create new note
       </button>

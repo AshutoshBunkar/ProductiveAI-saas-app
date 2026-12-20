@@ -48,23 +48,23 @@ export default function CategorySettings({categories,setCategories}: {
     }
   }
   return <section>
-    <h2 className="text-xl font-semibold">Calendar categories</h2>
+    <h2 className="workspace-heading">Calendar categories</h2>
     <p className="my-2 text-sm text-muted-foreground">Custom categories appear alongside the built-in options in the calendar task editor and draft filters.</p>
-    <fieldset disabled={busy}>
+    <fieldset className="min-w-0" disabled={busy}>
       <form className="my-5 flex flex-wrap items-center gap-2 text-sm" onSubmit={e=>{e.preventDefault();void commit();}}>
-        <input aria-label="Category color" type="color" value={draft.color} onChange={e=>setDraft({...draft,color:e.target.value})}/>
+        <input className="account-color" aria-label="Category color" type="color" value={draft.color} onChange={e=>setDraft({...draft,color:e.target.value})}/>
         <input aria-label="Category name" required maxLength={48} placeholder="Category name" value={draft.name}
-          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2"
+          className="account-field min-w-0 flex-[1_1_9rem]"
           onChange={e=>setDraft({...draft,name:e.target.value})}/>
-        <button disabled={!draft.name.trim()} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">{editing ? "Save" : "Add"}</button>
-        {editing && <button type="button" onClick={reset}>Cancel</button>}
+        <button disabled={!draft.name.trim()} className="account-primary">{editing ? "Save" : "Add"}</button>
+        {editing && <button type="button" className="account-secondary" onClick={reset}>Cancel</button>}
       </form>
       <p role="status" className="text-sm">{busy ? "Saving…" : message}</p>
-      {categories.map(c=><div key={c.id} className="flex items-center gap-3 border-b border-border py-4 text-sm">
+      {categories.map(c=><div key={c.id} className="flex flex-wrap items-center gap-2 border-b border-border py-3 text-sm">
         <span className="size-3 rounded-full" style={{backgroundColor:c.color}}/>
         <span className="min-w-0 flex-1 break-words">{c.name}</span>
-        <button onClick={()=>{setMessage("");setEditing(c.id);setDraft({name:c.name,color:c.color});}}>Edit</button>
-        <button className="text-red-600 dark:text-red-400" onClick={()=>void commit(c)}>Delete</button>
+        <button className="account-secondary" onClick={()=>{setMessage("");setEditing(c.id);setDraft({name:c.name,color:c.color});}}>Edit</button>
+        <button className="account-danger" onClick={()=>void commit(c)}>Delete</button>
       </div>)}
     </fieldset>
   </section>;

@@ -1,5 +1,6 @@
 "use client";
 
+import AccountScene from "@/app/components/AccountScene";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useUser, SignInButton } from "@clerk/nextjs";
@@ -43,9 +44,9 @@ export default function AcceptInvitePage() {
         setTimeout(() => {
           router.push("/");
         }, 2000);
-      } catch (err: any) {
+      } catch (err) {
         setStatus("error");
-        setErrorMsg(err.message || "Failed to accept invite.");
+        setErrorMsg((err instanceof Error && err.message) || "Failed to accept invite.");
       }
     }
     
@@ -53,43 +54,43 @@ export default function AcceptInvitePage() {
   }, [token, isLoaded, isSignedIn, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl border border-slate-200 text-center flex flex-col items-center gap-4">
-        <h1 className="text-2xl font-bold text-slate-900">Workspace Invitation</h1>
+    <AccountScene>
+      <main className="account-status flex flex-col items-center gap-4">
+        <h1 className="text-xl font-medium tracking-tight">Workspace Invitation</h1>
         
         {!isLoaded ? (
-          <p className="text-slate-500">Loading...</p>
+          <p className="text-muted-foreground">Loading...</p>
         ) : !isSignedIn ? (
           <div className="flex flex-col items-center gap-4">
-            <p className="text-slate-500">Please sign in to accept this invitation.</p>
+            <p className="text-muted-foreground">Please sign in to accept this invitation.</p>
             <SignInButton mode="modal">
-              <button className="rounded-xl bg-violet-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-700 transition">
+              <button className="account-primary">
                 Sign In
               </button>
             </SignInButton>
           </div>
         ) : status === "loading" ? (
-          <p className="text-slate-500">Accepting invitation...</p>
+          <p className="text-muted-foreground">Accepting invitation...</p>
         ) : status === "error" ? (
           <div className="flex flex-col gap-2 w-full">
-            <div className="p-4 bg-red-50 text-red-600 rounded-lg text-sm border border-red-100">
+            <div role="alert" className="account-error">
               {errorMsg}
             </div>
             <button 
               onClick={() => router.push("/")}
-              className="text-slate-500 hover:text-slate-900 text-sm mt-2"
+              className="account-secondary mt-2"
             >
               Go to Dashboard
             </button>
           </div>
         ) : (
           <div className="flex flex-col gap-2 w-full">
-            <div className="p-4 bg-emerald-50 text-emerald-700 rounded-lg text-sm border border-emerald-100 font-medium">
+            <div role="status" className="rounded-2xl bg-secondary p-4 text-sm font-medium text-primary">
               Invitation accepted! Redirecting...
             </div>
           </div>
         )}
-      </div>
-    </div>
+      </main>
+    </AccountScene>
   );
 }

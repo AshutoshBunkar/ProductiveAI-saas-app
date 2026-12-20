@@ -73,7 +73,7 @@ export default function AvatarStack({ dbMembers = [], maxVisible = 4 }: AvatarSt
             className="relative"
           >
             <span
-              className="flex items-center justify-center rounded-full border-2 border-background bg-slate-100 text-[10px] font-bold text-slate-600"
+              className="flex items-center justify-center rounded-full border-2 border-background bg-secondary text-xs font-bold text-muted-foreground"
               style={{ width: 28, height: 28 }}
               aria-label={`${overflow} more users`}
             >
@@ -84,7 +84,7 @@ export default function AvatarStack({ dbMembers = [], maxVisible = 4 }: AvatarSt
       </div>
 
       {/* Online count label */}
-      <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
+      <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
         {liveUsers.length} online
       </span>
     </div>

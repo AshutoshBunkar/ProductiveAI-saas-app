@@ -145,9 +145,9 @@ export default function KanbanBoard() {
 
   if (!board) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center p-12 text-center">
-        <div className="rounded-2xl border-2 border-dashed border-border p-10">
-          <p className="text-base font-semibold text-slate-700">
+      <div className="flex flex-1 flex-col items-center justify-center p-4 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-border bg-card p-6">
+          <p className="text-base font-semibold text-foreground">
             No board selected
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -160,7 +160,7 @@ export default function KanbanBoard() {
 
   if (isLoadingBoard) {
     return (
-      <div className="flex flex-1 items-center justify-center p-12">
+      <div className="flex flex-1 items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
           <p className="text-sm font-medium text-muted-foreground">Loading board…</p>
@@ -173,15 +173,15 @@ export default function KanbanBoard() {
   if (board.role === "viewer") {
     const view = cols.flatMap(col => tasks[col.id] ?? []).find(t => t.id === viewId);
     return (
-      <div className="flex flex-1 flex-col overflow-hidden p-5">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {view && <TaskDetailPanel task={view} isOpen onClose={() => setViewId(null)} />}
         <p className="mb-3 text-sm text-muted-foreground">View only</p>
         <div className="flex gap-4 overflow-auto">
           {cols.map(column => (
-            <section key={column.id} className="w-[300px] shrink-0 rounded-xl bg-secondary/40 p-3">
+            <section key={column.id} className="w-[min(300px,88vw)] shrink-0 rounded-[24px] bg-secondary p-3">
               <h3 className="mb-3 font-semibold">{column.name}</h3>
               {(tasks[column.id] ?? []).map(task => (
-                <article id={`board-task-${task.id}`} key={task.id} className="mb-2 break-words rounded-lg border bg-card p-3">
+                <article id={`board-task-${task.id}`} key={task.id} className="mb-2 break-words rounded-2xl border bg-card p-3">
                   <h4 className="font-medium">{task.title}</h4>
                   <p className="text-sm text-muted-foreground">{task.description}</p>
                   <p className="mt-2 text-xs capitalize">{task.priority} priority {task.dueDate}</p>
@@ -202,7 +202,7 @@ export default function KanbanBoard() {
       onDragCancel={() => { setActiveTask(null); setActiveColumn(null); }}
       onDragEnd={onDragEnd}
     >
-      <div className="flex flex-1 gap-4 overflow-x-auto p-5 pb-8">
+      <div className="flex min-w-0 flex-1 gap-4 overflow-x-auto pb-3">
         <SortableContext items={columnIds} strategy={horizontalListSortingStrategy}>
           {cols.map((col) => (
             <KanbanColumn
@@ -217,7 +217,7 @@ export default function KanbanBoard() {
 
         {/* Add Column */}
         {cols.length < MAX_COLUMNS ? (
-          <div className="w-[300px] shrink-0">
+          <div className="w-[min(300px,88vw)] shrink-0">
             {isAddingColumn ? (
               <form
                 onSubmit={handleAddColumn}
@@ -229,7 +229,7 @@ export default function KanbanBoard() {
                   onChange={(e) => setNewColumnName(e.target.value)}
                   placeholder="Column name…"
                   maxLength={40}
-                  className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  className="h-11 w-full rounded-full border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
                 {columnError && (
                   <p className="mt-1 flex items-center gap-1 text-xs text-red-500">
@@ -241,14 +241,14 @@ export default function KanbanBoard() {
                   <button
                     type="submit"
                     disabled={!newColumnName.trim()}
-                    className="h-8 flex-1 rounded-lg bg-slate-950 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                    className="h-11 flex-1 rounded-full bg-primary text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
                   >
                     Add column
                   </button>
                   <button
                     type="button"
                     onClick={() => { setIsAddingColumn(false); setNewColumnName(""); setColumnError(null); }}
-                    className="h-8 rounded-lg border border-border px-2.5 text-xs font-medium text-slate-600 transition hover:bg-secondary"
+                    className="h-11 rounded-full border border-border px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
                   >
                     Cancel
                   </button>
@@ -258,7 +258,7 @@ export default function KanbanBoard() {
               <button
                 type="button"
                 onClick={() => setIsAddingColumn(true)}
-                className="flex h-12 w-full items-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-medium text-slate-400 transition hover:border-primary/50 hover:text-primary"
+                className="flex h-12 w-full items-center gap-2 rounded-full bg-card border-2 border-dashed border-border px-4 text-sm font-medium text-muted-foreground transition hover:border-primary/50 hover:text-primary"
                 aria-label="Add column"
               >
                 <Plus className="h-4 w-4" />
@@ -282,9 +282,9 @@ export default function KanbanBoard() {
             <TaskCard task={activeTask} />
           </div>
         ) : activeColumn ? (
-          <div className="w-[300px] rounded-2xl border border-primary/30 bg-card shadow-2xl ring-2 ring-primary/20">
+          <div className="w-[min(300px,88vw)] rounded-2xl border border-primary/30 bg-card shadow-2xl ring-2 ring-primary/20">
             <div className="flex items-center gap-2 px-4 py-3">
-              <span className="text-sm font-semibold text-slate-800">
+              <span className="text-sm font-semibold text-foreground">
                 {activeColumn.name}
               </span>
             </div>

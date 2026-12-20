@@ -1,5 +1,7 @@
 'use client';
 
+import { Glass } from "@/app/components/Glass";
+
 import type { Editor } from '@tiptap/react';
 import {
   Bold,
@@ -58,8 +60,9 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
     <div
       role="toolbar"
       aria-label="Editor formatting toolbar"
-      className="notes-toolbar sticky top-0 z-20 flex flex-wrap items-center gap-0.5 border-b border-border bg-[hsl(var(--sidebar))] px-3 py-2"
+      className="glass-host editor-tools relative z-20 mx-3 my-2 flex flex-wrap items-center justify-center rounded-[26px] p-1.5"
     >
+      <Glass />
       {/* History */}
       <ToolbarButton
         onClick={() => editor.chain().focus().undo().run()}
@@ -152,17 +155,17 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
       </ToolbarButton>
 
       {/* Text color picker */}
-      <div className="relative group">
+      <div className="group">
         <ToolbarButton title="Text Color">
           <Palette className="h-3.5 w-3.5" />
         </ToolbarButton>
-        <div className="absolute left-0 top-full z-30 mt-1 hidden group-hover:block group-focus-within:block">
+        <div className="editor-palette absolute top-full z-30 hidden pt-1 group-hover:block group-focus-within:block">
           <div className="flex gap-1 rounded-xl border border-border bg-card p-2 shadow-[var(--shadow-panel)]">
             <button
               type="button"
               title="Default color"
               onClick={() => editor.chain().focus().unsetColor().run()}
-              className="h-5 w-5 rounded-full bg-slate-900 ring-offset-1 hover:ring-2 hover:ring-slate-600 transition"
+              className="h-5 w-5 rounded-full bg-slate-900 ring-offset-1 hover:ring-2 hover:ring-ring transition"
               aria-label="Default text color"
             />
             {TEXT_COLORS.map((c) => (
@@ -173,7 +176,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
                 onClick={() =>
                   editor.chain().focus().setColor(c.value).run()
                 }
-                className={`h-5 w-5 rounded-full ${c.className} ring-offset-1 hover:ring-2 hover:ring-slate-600 transition`}
+                className={`h-5 w-5 rounded-full ${c.className} ring-offset-1 hover:ring-2 hover:ring-ring transition`}
                 aria-label={`${c.label} text color`}
               />
             ))}
@@ -264,10 +267,10 @@ function ToolbarButton({
       disabled={disabled}
       onClick={onClick}
       className={[
-        'grid h-7 w-7 place-items-center rounded-lg text-sm transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
+        'grid size-9 place-items-center rounded-full text-sm transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
         active
-          ? 'bg-primary text-white'
-          : 'text-slate-600 hover:bg-secondary hover:text-slate-900',
+          ? 'bg-primary text-primary-foreground'
+          : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
       ].join(' ')}
     >
       {children}

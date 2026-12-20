@@ -1,3 +1,4 @@
+import AccountScene from "@/app/components/AccountScene";
 // ─── Invite Accept Page ───────────────────────────────────────────────────────
 // /invite/[token] — accepts a board collaboration invite.
 
@@ -17,9 +18,9 @@ export default async function InvitePage({ params }: Props) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-6">
+    <AccountScene>
       <InviteAcceptor key={token} token={token} />
-    </div>
+    </AccountScene>
   );
 }
 

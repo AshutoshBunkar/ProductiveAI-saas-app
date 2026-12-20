@@ -1,22 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Glass } from "@/app/components/Glass";
+
+import { useEffect, useRef } from 'react';
 import {
   AlignLeft,
   CheckSquare,
-  Code,
   Code2,
   Heading1,
   Heading2,
   Heading3,
-  Image,
+  Image as ImageIcon,
   List,
   ListOrdered,
   Minus,
   Quote,
-  SeparatorHorizontal,
   Table,
-  Type,
   Zap,
 } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
@@ -30,7 +29,7 @@ export interface SlashCommandItem {
   execute: (editor: Editor) => void;
 }
 
-export function getSlashCommands(editor: Editor): SlashCommandItem[] {
+export function getSlashCommands(): SlashCommandItem[] {
   return [
     {
       id: 'h1',
@@ -137,7 +136,7 @@ export function getSlashCommands(editor: Editor): SlashCommandItem[] {
       id: 'image',
       label: 'Image',
       description: 'Upload or embed an image',
-      icon: <Image className="h-4 w-4" />,
+      icon: <ImageIcon className="h-4 w-4" />,
       keywords: ['image', 'photo', 'picture', 'img'],
       execute: (e) => {
         const url = window.prompt('Enter image URL:');
@@ -184,8 +183,9 @@ export function SlashMenu({ items, selectedIndex, onSelect }: SlashMenuProps) {
       ref={listRef}
       role="listbox"
       aria-label="Slash commands"
-      className="slash-menu w-64 overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-panel)]"
+      className="slash-menu w-64 glass-host editor-popup relative"
     >
+      <Glass />
       <div className="max-h-80 overflow-y-auto p-1">
         {items.map((item, i) => (
           <div
@@ -204,7 +204,7 @@ export function SlashMenu({ items, selectedIndex, onSelect }: SlashMenuProps) {
                 'grid h-8 w-8 shrink-0 place-items-center rounded-lg border',
                 i === selectedIndex
                   ? 'border-primary/30 bg-primary/10 text-primary'
-                  : 'border-border bg-secondary text-slate-600',
+                  : 'border-border bg-secondary text-muted-foreground',
               ].join(' ')}
             >
               {item.icon}

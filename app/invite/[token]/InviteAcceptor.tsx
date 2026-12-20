@@ -49,23 +49,23 @@ export default function InviteAcceptor({ token }: Props) {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-xl text-center">
-      <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-primary/10">
+    <div className="account-status">
+      <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-secondary">
         <Users className="h-7 w-7 text-primary" />
       </div>
 
       {status === "ready" && (
         <>
-          <h1 className="font-semibold">Join a shared board?</h1>
+          <h1 className="text-xl font-medium">Join a shared board?</h1>
           <p className="mt-2 text-sm text-muted-foreground">Use the account with the invited email address. Your name and email will be visible to board members.</p>
-          <button type="button" className="mt-5 w-full rounded-xl bg-primary p-3 text-primary-foreground" onClick={() => setStatus("loading")}>Accept invitation</button>
-          <button type="button" className="mt-3 text-sm underline" onClick={() => router.push("/tasks")}>Cancel</button>
+          <button type="button" className="account-primary mt-5 w-full" onClick={() => setStatus("loading")}>Accept invitation</button>
+          <button type="button" className="account-secondary mt-3" onClick={() => router.push("/tasks")}>Cancel</button>
         </>
       )}
       {status === "loading" && (
         <>
           <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary mb-3" />
-          <h1 className="text-lg font-semibold text-slate-900">Joining board…</h1>
+          <h1 className="text-lg font-semibold text-foreground">Joining board…</h1>
           <p className="mt-1 text-sm text-muted-foreground">Validating your invite token.</p>
         </>
       )}
@@ -73,14 +73,14 @@ export default function InviteAcceptor({ token }: Props) {
       {status === "success" && (
         <>
           <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500 mb-3" />
-          <h1 className="text-lg font-semibold text-slate-900">You&apos;re in!</h1>
+          <h1 className="text-lg font-semibold text-foreground">You&apos;re in!</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             You now have access to this board.
           </p>
           <button
             type="button"
             onClick={openBoard}
-            className="mt-5 h-10 w-full rounded-xl bg-primary text-sm font-semibold text-white transition hover:bg-primary/90"
+            className="account-primary mt-5 w-full"
           >
             Open Board
           </button>
@@ -90,12 +90,12 @@ export default function InviteAcceptor({ token }: Props) {
       {status === "error" && (
         <>
           <XCircle className="mx-auto h-8 w-8 text-red-500 mb-3" />
-          <h1 className="text-lg font-semibold text-slate-900">Invite failed</h1>
-          <p className="mt-1 text-sm text-red-600">{errorMsg}</p>
+          <h1 className="text-lg font-semibold text-foreground">Invite failed</h1>
+          <p role="alert" className="account-error mt-2">{errorMsg}</p>
           <button
             type="button"
             onClick={() => router.push("/tasks")}
-            className="mt-5 h-10 w-full rounded-xl border border-border text-sm font-medium text-slate-700 transition hover:bg-secondary"
+            className="account-secondary mt-5 w-full"
           >
             Go to Boards
           </button>

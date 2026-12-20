@@ -7,9 +7,9 @@ export default async function AIAppPage({params}:{params:Promise<{appId:string}>
   const {appId} = await params;
   if (!/^[1-9]\d{0,9}$/.test(appId) || Number(appId)>2147483647) notFound();
   const result = await getGeneratedApp(Number(appId));
-  if (!result.success) return <main className="m-auto space-y-4 p-6 text-center">
+  if (!result.success) return <main className="ai-panel m-auto space-y-4 text-center">
     <p role="alert">{result.error}</p>
-    <Link className="underline" href="/ai-template-builder">Return to app library</Link>
+    <Link className="ai-secondary" href="/ai-template-builder">Return to app library</Link>
   </main>;
   return <DynamicAppRenderer key={appId} id={Number(appId)} initial={result.saved} original={result.original}/>;
 }
