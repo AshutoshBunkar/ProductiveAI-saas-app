@@ -4,15 +4,15 @@
 // Full task detail overlay with two-column layout (≥lg: side-by-side, <lg: stacked).
 // Left: task information. Right: Liveblocks comment thread.
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef } from "react";
 import {
-  X, Calendar, Flag, Tag, FileText, GripHorizontal,
+  X, Calendar, Flag, Tag, FileText,
   Clock, ArrowRight
 } from "lucide-react";
 import type { BoardTask } from "../../tasks/types";
 import { PRIORITY_CONFIG } from "../../tasks/constants";
 import { formatDueDate } from "../../tasks/utils";
-import { useBoardStore } from "../../tasks/store/useBoardStore";
 import TaskThread from "./TaskThread";
 import { usePresence } from "../hooks/usePresence";
 
@@ -22,22 +22,15 @@ interface TaskDetailPanelProps {
   onClose: () => void;
 }
 
-const PRIORITY_LABELS: Record<string, { label: string; color: string; bg: string }> = {
-  low:    { label: "Low",    color: "text-slate-600", bg: "bg-slate-100" },
-  medium: { label: "Medium", color: "text-sky-700",   bg: "bg-sky-50"   },
-  high:   { label: "High",   color: "text-red-700",   bg: "bg-red-50"   },
-};
-
 export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const { setEditingTask, clearActivity } = usePresence();
-  const labels = useBoardStore((s) => s.labels);
+  const { setViewing, clearActivity } = usePresence();
 
   // Announce activity to collaborators
   useEffect(() => {
-    if (isOpen) setEditingTask(task.id);
+    if (isOpen) setViewing();
     return () => clearActivity();
-  }, [isOpen, task.id, setEditingTask, clearActivity]);
+  }, [isOpen, task.id, setViewing, clearActivity]);
 
   // Escape key close
   useEffect(() => {
@@ -55,11 +48,9 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
   if (!isOpen) return null;
 
   const priorityCfg = PRIORITY_CONFIG[task.priority];
-  const pLabel = PRIORITY_LABELS[task.priority];
   const dueDate = formatDueDate(task.dueDate ?? null);
-  const taskLabels = labels.filter((l) => task.labels.some((tl) => tl.id === l.id));
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -71,6 +62,7 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
       {/* Modal */}
       <div
         ref={panelRef}
+        onClick={event => { if (event.target === event.currentTarget) onClose(); }}
         role="dialog"
         aria-modal="true"
         aria-label={`Task: ${task.title}`}
@@ -129,9 +121,9 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                     <Flag className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Priority</span>
                   </div>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${pLabel.bg} ${pLabel.color}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${priorityCfg.bg} ${priorityCfg.color}`}>
                     <span className={`h-1.5 w-1.5 rounded-full ${priorityCfg.dot}`} aria-hidden />
-                    {pLabel.label}
+                    {priorityCfg.label}
                   </span>
                 </div>
 
@@ -168,12 +160,12 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
                   <div className="flex gap-2 flex-wrap">
                     {task.calendarSync && (
                       <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-100">
-                        📅 Calendar
+                        Calendar
                       </span>
                     )}
                     {task.linkedNoteId && (
                       <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-100">
-                        📝 Note
+                        Note
                       </span>
                     )}
                     {!task.calendarSync && !task.linkedNoteId && (
@@ -207,10 +199,10 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
           </div>
 
           {/* ── RIGHT: Comments ─────────────────────────────────────────── */}
-          <div className="flex w-full flex-col overflow-y-auto lg:w-[360px] lg:shrink-0">
+          <div className="flex min-h-44 w-full flex-col overflow-y-auto lg:w-[360px] lg:shrink-0">
             <div className="border-b border-border px-5 py-4">
               <h3 className="text-sm font-semibold text-slate-900">Discussion</h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Live-synced with collaborators</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Comments are visible to board members</p>
             </div>
             <div className="flex-1 overflow-y-auto p-5">
               <TaskThread taskId={task.id} taskTitle={task.title} />
@@ -218,6 +210,6 @@ export default function TaskDetailPanel({ task, isOpen, onClose }: TaskDetailPan
           </div>
         </div>
       </div>
-    </>
+    </>, document.body
   );
 }

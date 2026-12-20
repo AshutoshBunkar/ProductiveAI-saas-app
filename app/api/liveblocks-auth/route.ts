@@ -8,9 +8,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 
 
-const liveblocks = new Liveblocks({
-  secret: process.env.LIVEBLOCKS_SECRET_KEY!,
-});
+
 
 export async function POST(req: NextRequest) {
   // 1. Authenticate with Clerk
@@ -51,16 +49,21 @@ export async function POST(req: NextRequest) {
     clerkUser.fullName ??
     ([clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") || "Anonymous");
 
-  const session = liveblocks.prepareSession(clerkId, {
-    userInfo: {
-      name,
-      email: dbUser.email,
-      avatarUrl: clerkUser.imageUrl ?? null,
-    },
-  });
+  try {
+    const liveblocks = new Liveblocks({secret: process.env.LIVEBLOCKS_SECRET_KEY ?? ""});
+    const session = liveblocks.prepareSession(clerkId, {
+      userInfo: {
+        name,
+        email: dbUser.email,
+        avatarUrl: clerkUser.imageUrl ?? null,
+      },
+    });
 
-  session.allow(roomId, role === "viewer" ? session.READ_ACCESS : session.FULL_ACCESS);
+    session.allow(roomId, role === "viewer" ? session.READ_ACCESS : session.FULL_ACCESS);
 
-  const { status, body: tokenBody } = await session.authorize();
-  return new NextResponse(tokenBody, { status });
+    const { status, body: tokenBody } = await session.authorize();
+    return new NextResponse(tokenBody, { status, headers: { "Cache-Control": "private, no-store" } });
+  } catch {
+    return NextResponse.json({error:"Live collaboration is unavailable."}, {status:503});
+  }
 }

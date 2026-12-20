@@ -10,7 +10,6 @@ import type { BoardMemberRole } from "../types";
 import type { CollaboratorDisplay } from "../hooks/useCollaborators";
 import CollaboratorAvatar from "./CollaboratorAvatar";
 import PresenceBadge from "./PresenceBadge";
-import { useOthers, useSelf } from "../liveblocks/config";
 
 interface MemberListProps {
   members: CollaboratorDisplay[];
@@ -108,20 +107,9 @@ export default function MemberList({
   onRemove,
   onRoleChange,
 }: MemberListProps) {
-  const others = useOthers();
-  const self = useSelf();
   const [removingId, setRemovingId] = useState<number | null>(null);
 
   const canManage = currentUserRole === "owner";
-
-  const getActivity = (member: CollaboratorDisplay) => {
-    const live = others.find(
-      (o) => o.presence.email === member.email || String(o.presence.userId) === String(member.userId)
-    );
-    const isSelf = self?.presence.email === member.email;
-    if (isSelf) return self?.presence.activity;
-    return live?.presence.activity;
-  };
 
   const handleRemove = async (memberId: number) => {
     setRemovingId(memberId);
@@ -139,7 +127,7 @@ export default function MemberList({
   return (
     <ul className="space-y-2">
       {members.map((member) => {
-        const activity = getActivity(member);
+        const activity = member.activity;
         const isRemoving = removingId === member.id;
 
         return (

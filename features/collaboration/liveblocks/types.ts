@@ -21,12 +21,6 @@ export type ActivityStatus =
 // Updated in real-time as the user moves, edits, or switches focus.
 
 export type Presence = {
-  /** Clerk user ID — stable cross-session identifier */
-  userId: string;
-  name: string;
-  email: string;
-  avatarUrl: string | null;
-  /** Current activity in the room */
   activity: ActivityStatus;
   /**
    * Cursor position for live-cursor tracking.
@@ -68,6 +62,8 @@ export type UserMeta = {
 // Use for lightweight notifications that don't need Storage.
 
 export type RoomEvent =
+  | { type: "BOARD_CHANGED" }
+  | { type: "MEMBERS_CHANGED" }
   | { type: "TASK_UPDATED"; taskId: number; columnId: number }
   | { type: "TASK_MOVED"; taskId: number; fromColumnId: number; toColumnId: number }
   | { type: "COLUMN_REORDERED"; boardId: number }

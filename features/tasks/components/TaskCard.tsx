@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, useState } from "react";
+import { useUpdateMyPresence } from "../../collaboration/liveblocks/config";
+import { memo, useEffect, useState } from "react";
 import {
   Calendar,
   Copy,
@@ -21,7 +22,6 @@ import {
 } from "../utils";
 import TaskDialog from "../dialogs/TaskDialog";
 import { useThreads } from "../../collaboration/liveblocks/config";
-import { getTaskThreadId } from "../../collaboration/utils/roomId";
 import TaskDetailPanel from "../../collaboration/components/TaskDetailPanel";
 
 interface Props {
@@ -31,13 +31,10 @@ interface Props {
 }
 
 /** Lightweight hook: returns the comment count for a given task's thread */
-function useCommentCount(taskId: number): number {
-  const threadId = getTaskThreadId(taskId);
-  const { threads } = useThreads({
-    query: { metadata: { taskId: String(taskId) } },
-  });
-  const thread = threads?.find((t) => t.metadata?.taskId === String(taskId));
-  return thread?.comments.length ?? 0;
+function useCommentCount(taskId: number) {
+  const { threads, error } = useThreads({ query: { metadata: { taskId: String(taskId) } } });
+  if (error || !threads) return null;
+  return threads.reduce((sum, thread) => sum + thread.comments.filter(c => !c.deletedAt).length, 0);
 }
 
 const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: Props) {
@@ -47,6 +44,13 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
   const [menuOpen, setMenuOpen] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
+
+  const updatePresence = useUpdateMyPresence();
+  useEffect(() => {
+    if (!showEdit) return;
+    updatePresence({activity:{type:"editing_task", taskId: task.id}});
+    return () => updatePresence({activity:{type:"viewing"}});
+  }, [showEdit, task.id, updatePresence]);
 
   const priorityCfg = PRIORITY_CONFIG[task.priority];
   const dueDateStatus = task.status === "completed" || task.status === "cancelled" ? "none" : getDueDateStatus(task.dueDate ?? null);
@@ -231,10 +235,10 @@ const TaskCard = memo(function TaskCard({ task, dragHandleProps, isDragging }: P
             type="button"
             onClick={() => setShowDetail(true)}
             className="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-primary/10 hover:text-primary"
-            aria-label={`${commentCount} comments`}
+            aria-label={`${commentCount ?? "View"} comments`}
           >
             <MessageCircle className="h-3 w-3" />
-            {commentCount > 0 ? commentCount : "0"}
+            {commentCount ?? "…"}
           </button>
 
           {/* Integration icons */}

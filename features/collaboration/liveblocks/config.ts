@@ -2,13 +2,25 @@
 // Creates the typed Liveblocks client and React context hooks.
 // Import typed hooks from this file everywhere in the app.
 
+import { useBoardStore } from "../../tasks/store/useBoardStore";
+import { fetchBoardMembers } from "../services/collaborationService";
 import { createClient } from "@liveblocks/client";
 import { createRoomContext } from "@liveblocks/react";
 import type { Presence, Storage, UserMeta, RoomEvent } from "./types";
 
 // ─── Client ───────────────────────────────────────────────────────────────────
 
-const client = createClient({
+export const client = createClient({
+  async resolveUsers({ userIds }) {
+    const boardId = useBoardStore.getState().activeBoardId;
+    if (!boardId) return userIds.map(() => undefined);
+    const members = await fetchBoardMembers(boardId);
+    return userIds.map(id => {
+      const member = members.find(m => m.clerkId === id);
+      return member ? {name: member.name || member.email, avatar: member.avatarUrl ?? undefined,
+        avatarUrl: member.avatarUrl ?? null, email: member.email} : undefined;
+    });
+  },
   /**
    * Authentication endpoint. The server exchanges the Clerk session
    * for a signed Liveblocks token scoped to the requested room.

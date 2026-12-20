@@ -490,3 +490,186 @@ test("AI SDK streams a tool result and persists the final reply using trusted hi
   assert.equal(local.prepare("select scheduled_date from tasks where title='Practice' and workspace_id=10 and user_id=1").get().scheduled_date,"2027-01-02");
   assert.equal(local.prepare("select content from messages where conversation_id=3 order by id desc").get().content,"Scheduled.");
 });
+
+function collaborationFixture(t) {
+  local.exec(`
+    SAVEPOINT collaboration;
+    ALTER TABLE boards ADD created_at;
+    ALTER TABLE board_members ADD id;
+    ALTER TABLE board_members ADD email;
+    ALTER TABLE board_members ADD invited_by;
+    ALTER TABLE board_members ADD created_at;
+    UPDATE users SET email = clerk_id || '@example.org';
+    UPDATE board_members SET id=user_id, email=(SELECT email FROM users WHERE users.id=board_members.user_id);
+  `);
+  t.after(() => local.exec("ROLLBACK TO collaboration; RELEASE collaboration"));
+  let userId = "owner";
+  const deps = {...mocks, "@clerk/nextjs/server":{auth:async()=>({userId})}};
+  const path = "../app/api/collaboration/boards/[boardId]/members/";
+  const members = load(path+"route.ts", deps);
+  const details = load(path+"[memberId]/route.ts", deps);
+  return {
+    as: user => { userId = user; },
+    call: (method, body, memberId="2", boardId="1") => (members[method] ?? details[method])(
+      {json:async()=>body},{params:Promise.resolve({boardId,memberId})}),
+  };
+}
+
+test("board roster reports actual owner, signed identities and caller permissions", async t => {
+  const {call,as} = collaborationFixture(t);
+  as("viewer");
+  const response = await call("GET");
+  assert.equal(response.headers.get("X-Board-Role"),"viewer");
+  const rows = await response.json();
+  assert.equal(rows.some(row=>row.clerkId==="removed"),false);
+  assert.equal(rows[0].role,"owner");
+  assert.equal(rows[0].clerkId,"owner");
+  assert.equal(rows.filter(row=>row.role==="owner").length,1);
+  assert.equal(rows.find(row=>row.role==="viewer").clerkId,"viewer");
+  as("outsider");
+  assert.equal((await call("GET")).status,403);
+  as(null);
+  assert.equal((await call("GET")).status,401);
+});
+
+test("invitation checks reject viewers, malformed requests, owners and duplicate member emails", async t => {
+  const {call,as} = collaborationFixture(t);
+  as("viewer");
+  assert.equal((await call("POST",{email:"new@example.org"})).status,403);
+  as("editor");
+  for (const body of [null,{}, {email:"a"},{email:"new@example.org",role:"owner"}]) {
+    assert.equal((await call("POST",body)).status,400);
+  }
+  for (const email of [" Owner@example.org ","EDITOR@example.org"," Viewer@example.org "]) {
+    assert.equal((await call("POST",{email})).status,409);
+  }
+});
+
+test("only the owner can change membership, and invalid IDs cannot select another member", async t => {
+  const {call,as} = collaborationFixture(t);
+  for (const user of ["editor","viewer","outsider"]) {
+    as(user);
+    assert.equal((await call("PATCH",{role:"editor"},"3")).status,403);
+    assert.equal((await call("DELETE")).status,403);
+  }
+  as("owner");
+  assert.equal((await call("PATCH",{role:"owner"})).status,400);
+  assert.equal((await call("DELETE",null,"2x")).status,400);
+  assert.equal((await call("DELETE",null,"0")).status,400);
+  assert.equal((await call("PATCH",{role:"viewer"})).status,200);
+  const editor = await access.actorFor("editor");
+  assert.equal(await access.boardRole(editor,1),"viewer");
+  assert.equal((await call("DELETE")).status,204);
+  assert.equal(await access.boardRole(editor,1),null);
+});
+
+test("quiet board updates preserve local edits, ignore stale requests and clear revoked data", async () => {
+  const pending = [];
+  const api = {fetchBoardDetail: () => new Promise((resolve,reject)=>pending.push({resolve,reject}))};
+  const {useBoardStore:store} = load("../features/tasks/store/useBoardStore.ts",{
+    "@/features/tasks/taskRules":rules, "../utils":{}, "../services/boardService":api,
+  });
+  store.setState({activeBoardId:1,boards:[{id:1,role:"owner"}]});
+  const loadQuiet = () => store.getState().loadBoardDetail(1,true);
+  const stale = loadQuiet();
+  const latest = loadQuiet();
+  assert.equal(store.getState().isLoadingBoard,false);
+  pending[1].resolve({board:{id:1,role:"viewer",name:"Shared"},columns:[{id:11,tasks:[{id:1}]}]});
+  await latest;
+  pending[0].resolve({board:{id:1,role:"editor"},columns:[]});
+  await stale;
+  assert.equal(store.getState().boards[0].role,"viewer");
+  const failed = loadQuiet();
+  pending[2].reject(Error("offline"));
+  await failed;
+  assert.equal(store.getState().tasks[11].length,1);
+  const removed = loadQuiet();
+  pending[3].reject(Object.assign(Error("removed"),{status:403}));
+  await removed;
+  assert.equal(store.getState().boards.length,0);
+  assert.equal(store.getState().activeBoardId,null);
+  assert.equal(store.getState().tasks[11],undefined);
+  assert.equal(store.getState().columns[1],undefined);
+});
+
+test("board invite acceptance checks verified identity, workspace membership, expiry and reuse", async () => {
+  const token = "12345678-1111-4444-8888-123456789012";
+  const invite = {id:12,boardId:1,email:"target@example.org",status:"pending",expiresAt:new Date(Date.now()+60000)};
+  let verified = false, member = false, claims = 0;
+  const mockDb = {
+    select:()=>({from:table=>({where:()=>({limit:async()=>[table===schema.users ? {id:2} : invite]})})}),
+    query:{boards:{findFirst:async()=>({id:1,userId:1,workspaceId:10})},
+      workspaceMembers:{findFirst:async()=>member ? {userId:2}:undefined}},
+    update:()=>({set:()=>({where:async()=>{}})}),
+    execute:async()=>({rows:++claims===1?[{board_id:1}]:[]}),
+  };
+  const route = load("../app/api/collaboration/invites/[token]/route.ts",{
+    ...mocks,"@/db":{db:mockDb},
+    "@clerk/nextjs/server":{
+      auth:async()=>({userId:"editor"}),
+      currentUser:async()=>({emailAddresses:[{emailAddress:"TARGET@example.org",verification:{status:verified?"verified":"unverified"}}]}),
+    },
+  });
+  const accept = () => route.POST({}, {params:Promise.resolve({token})});
+  assert.equal((await accept()).status,403);
+  verified=true;
+  assert.equal((await accept()).status,403);
+  assert.equal(claims,0);
+  member=true;
+  assert.deepEqual(await (await accept()).json(),{success:true,boardId:1,workspaceId:10});
+  assert.equal((await accept()).status,409);
+  invite.expiresAt=new Date(0);
+  assert.equal((await accept()).status,410);
+  invite.status="accepted";
+  assert.equal((await accept()).status,409);
+  assert.equal(claims,2);
+});
+
+test("board notifications follow successful writes only and carry no task contents", async t => {
+  const events = [];
+  const previous = global.window;
+  global.window = {dispatchEvent:event=>events.push(event)};
+  t.after(()=>{ if(previous===undefined) delete global.window; else global.window=previous; });
+  const api = {
+    apiCreateTask:async payload=>({id:4,...payload}),
+    apiUpdateTask:async()=>{throw Error("not saved");},
+  };
+  const {useBoardStore:store} = load("../features/tasks/store/useBoardStore.ts",{
+    "@/features/tasks/taskRules":rules, "../utils":{}, "../services/boardService":api,
+  });
+  store.setState({activeBoardId:1,boards:[{id:1,role:"owner"}]});
+  await store.getState().createTask({columnId:11,title:"private task"});
+  assert.equal(events.length,1);
+  assert.equal(events[0].type,"zspace-board-saved");
+  assert.equal(events[0].detail,1);
+  await assert.rejects(store.getState().updateTask(4,11,{title:"changed"}),/not saved/);
+  assert.equal(events.length,1);
+});
+
+test("viewer sees every existing task thread with no composer or write actions", () => {
+  let isViewer = true;
+  const threads = [{id:"first"},{id:"second"}];
+  const {default:TaskThread} = load("../features/collaboration/components/TaskThread.tsx",{
+    "next/dynamic":{default:()=>()=>null},
+    "../liveblocks/config":{useStatus:()=>"connected",useThreads:({query})=>{
+      assert.equal(query.metadata.taskId,"123");
+      return {threads};
+    }},
+    "../hooks/usePresence":{usePresence:()=>({})},
+    "../../tasks/store/useBoardStore":{useBoardStore:()=>1},
+    "../hooks/useBoardPermission":{useBoardPermission:()=>({isViewer})},
+  });
+  const render = () => TaskThread({taskId:123,taskTitle:"Task"}).props.children;
+  const viewer = render();
+  assert.equal(viewer[1].length,2);
+  for(const element of viewer[1]) {
+    assert.equal(element.props.showComposer,false);
+    assert.equal(element.props.showActions,false);
+    assert.equal(element.props.showReactions,false);
+  }
+  assert.equal(viewer[2].type,"p");
+  isViewer = false;
+  assert.equal(render()[2].props.threadId,"first");
+  threads.length = 0;
+  assert.equal(render()[2].props.metadata.taskId,"123");
+});

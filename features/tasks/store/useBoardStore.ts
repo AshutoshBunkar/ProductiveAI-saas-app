@@ -40,6 +40,13 @@ import { buildPositionMap, reorderItems } from "../utils";
 
 // ─── State Shape ──────────────────────────────────────────────────────────────
 
+let detailRequest = 0;
+let revision = 0;
+function notifySaved(boardId: number | null) {
+  revision++;
+  if (boardId) window.dispatchEvent(new CustomEvent("zspace-board-saved", {detail: boardId}));
+}
+
 interface BoardState {
   // Data
   boards: Board[];
@@ -59,7 +66,7 @@ interface BoardState {
 
   // Actions — Boards
   loadBoards: () => Promise<void>;
-  loadBoardDetail: (boardId: number) => Promise<void>;
+  loadBoardDetail: (boardId: number, quiet?: boolean) => Promise<void>;
   setActiveBoard: (boardId: number) => void;
   createBoard: (payload: CreateBoardPayload) => Promise<void>;
   updateBoard: (boardId: number, payload: UpdateBoardPayload) => Promise<void>;
@@ -140,13 +147,21 @@ export const useBoardStore = create<BoardState>()(
       }
     },
 
-    loadBoardDetail: async (boardId) => {
-      set((s) => { s.isLoadingBoard = true; });
+    loadBoardDetail: async (boardId, quiet = false) => {
+      const request = ++detailRequest;
+      const started = revision;
+      if (!quiet) set((s) => { s.isLoadingBoard = true; });
       try {
         const { board, columns } = await fetchBoardDetail(boardId);
+        if (request !== detailRequest || get().activeBoardId !== boardId) return;
+        if (quiet && (get().isMoving || started !== revision)) return;
         set((s) => {
           const item = s.boards.find(b => b.id === boardId);
-          if (item) item.role = board.role;
+          if (item) { item.role = board.role; item.name = board.name; item.color = board.color; }
+          for (const old of s.columns[boardId] ?? []) {
+            if (!columns.some(col => col.id === old.id)) delete s.tasks[old.id];
+          }
+          if (s.error === "Live refresh failed. Retrying automatically.") s.error = null;
           s.columns[boardId] = columns.map((c) => ({
             id: c.id, boardId: c.boardId, name: c.name,
             position: c.position, createdAt: c.createdAt,
@@ -157,18 +172,30 @@ export const useBoardStore = create<BoardState>()(
           s.isLoadingBoard = false;
         });
       } catch (e) {
+        if (request !== detailRequest || get().activeBoardId !== boardId) return;
+        const lostAccess = e instanceof Error && "status" in e && [401,403,404].includes(Number(e.status));
+        if (quiet && !lostAccess) {
+          set({error:"Live refresh failed. Retrying automatically."});
+          return;
+        }
         set((s) => {
-          s.error = String(e);
+          for (const old of s.columns[boardId] ?? []) delete s.tasks[old.id];
+          s.error = lostAccess ? "This board is no longer available to you." : String(e);
           s.isLoadingBoard = false;
           delete s.columns[boardId];
           const board = s.boards.find(item => item.id === boardId);
           if (board) delete board.role;
+          if (lostAccess) {
+            s.boards = s.boards.filter(item => item.id !== boardId);
+            s.activeBoardId = null;
+          }
         });
       }
     },
 
     setActiveBoard: async (boardId) => {
-      set((s) => { s.activeBoardId = boardId; });
+      if (get().activeBoardId === boardId && get().isLoadingBoard) return;
+      set((s) => { s.activeBoardId = boardId; s.error = null; });
       await get().loadBoardDetail(boardId);
     },
 
@@ -179,11 +206,14 @@ export const useBoardStore = create<BoardState>()(
         s.columns[board.id] = columns;
         columns.forEach((c) => { s.tasks[c.id] = []; });
         s.activeBoardId = board.id;
+        s.isLoadingBoard = false;
       });
     },
 
     updateBoard: async (boardId, payload) => {
+      const changedBoard = get().activeBoardId;
       const updated = await apiUpdateBoard(boardId, payload);
+      notifySaved(changedBoard);
       set((s) => {
         const idx = s.boards.findIndex((b) => b.id === boardId);
         if (idx !== -1) s.boards[idx] = { ...updated, role: "owner" };
@@ -192,20 +222,26 @@ export const useBoardStore = create<BoardState>()(
 
     deleteBoard: async (boardId) => {
       await apiDeleteBoard(boardId);
+      const wasActive = get().activeBoardId === boardId;
+      notifySaved(boardId);
       set((s) => {
         s.boards = s.boards.filter((b) => b.id !== boardId);
         delete s.columns[boardId];
         if (s.activeBoardId === boardId) {
           s.activeBoardId = s.boards[0]?.id ?? null;
+          s.isLoadingBoard = false;
         }
       });
+      if (wasActive && get().activeBoardId) await get().loadBoardDetail(get().activeBoardId!);
     },
 
     // ── Columns ─────────────────────────────────────────────────────────────
 
     createColumn: async (payload) => {
       try {
+        const changedBoard = get().activeBoardId;
         const col = await apiCreateColumn(payload);
+        notifySaved(changedBoard);
         set((s) => {
           if (!s.columns[payload.boardId]) s.columns[payload.boardId] = [];
           s.columns[payload.boardId].push(col);
@@ -218,8 +254,10 @@ export const useBoardStore = create<BoardState>()(
     },
 
     updateColumn: async (columnId, name) => {
-      const updated = await apiUpdateColumn(columnId, { name });
       const boardId = get().activeBoardId!;
+      const changedBoard = get().activeBoardId;
+      const updated = await apiUpdateColumn(columnId, { name });
+      notifySaved(changedBoard);
       set((s) => {
         const cols = s.columns[boardId] ?? [];
         const idx = cols.findIndex((c) => c.id === columnId);
@@ -228,7 +266,9 @@ export const useBoardStore = create<BoardState>()(
     },
 
     deleteColumn: async (columnId, boardId) => {
+      const changedBoard = get().activeBoardId;
       await apiDeleteColumn(columnId);
+      notifySaved(changedBoard);
       set((s) => {
         s.columns[boardId] = (s.columns[boardId] ?? []).filter(
           (c) => c.id !== columnId
@@ -243,7 +283,9 @@ export const useBoardStore = create<BoardState>()(
       // Optimistic update
       set((s) => { s.columns[boardId] = reordered; });
       try {
+        const changedBoard = get().activeBoardId;
         await apiReorderColumns(buildPositionMap(reordered));
+        notifySaved(changedBoard);
       } catch {
         // rollback
         set((s) => { s.columns[boardId] = current; s.error = "Column order could not be saved."; });
@@ -253,7 +295,9 @@ export const useBoardStore = create<BoardState>()(
     // ── Tasks ────────────────────────────────────────────────────────────────
 
     createTask: async (payload) => {
+      const changedBoard = get().activeBoardId;
       const task = await apiCreateTask(payload);
+      notifySaved(changedBoard);
       const colId = task.columnId ?? payload.columnId;
       if (colId) {
         set((s) => {
@@ -264,7 +308,9 @@ export const useBoardStore = create<BoardState>()(
     },
 
     updateTask: async (taskId, columnId, payload) => {
+      const changedBoard = get().activeBoardId;
       const updated = await apiUpdateTask(taskId, payload);
+      notifySaved(changedBoard);
       set((s) => {
         const tasks = s.tasks[columnId] ?? [];
         const idx = tasks.findIndex((t) => t.id === taskId);
@@ -279,13 +325,16 @@ export const useBoardStore = create<BoardState>()(
         s.tasks[columnId] = (s.tasks[columnId] ?? []).filter((t) => t.id !== taskId);
       });
       try {
+        const changedBoard = get().activeBoardId;
         await apiDeleteTask(taskId);
+        notifySaved(changedBoard);
       } catch {
         set((s) => { s.tasks[columnId] = prev; s.error = "This task could not be deleted."; });
       }
     },
 
     duplicateTask: async (task) => {
+      const changedBoard = get().activeBoardId;
       const dup = await apiCreateTask({
         columnId: task.columnId ?? undefined,
         title: `${task.title} (copy)`,
@@ -297,6 +346,7 @@ export const useBoardStore = create<BoardState>()(
         linkedNoteId: task.linkedNoteId,
         labelIds: task.labels.map((l) => l.id),
       });
+      notifySaved(changedBoard);
       const colId = dup.columnId ?? task.columnId;
       if (colId) {
         set((s) => {
@@ -321,7 +371,9 @@ export const useBoardStore = create<BoardState>()(
         s.tasks[toColumnId] = rows.filter(row => row.columnId === toColumnId);
       });
       try {
+        const changedBoard = get().activeBoardId;
         await apiMoveTask({ taskId, targetColumnId: toColumnId, newPosition });
+        notifySaved(changedBoard);
       } catch {
         set(s => {
           s.tasks[fromColumnId] = from;
@@ -346,12 +398,16 @@ export const useBoardStore = create<BoardState>()(
     },
 
     createLabel: async (name, color) => {
+      const changedBoard = get().activeBoardId;
       const label = await apiCreateLabel({ name, color });
+      notifySaved(changedBoard);
       set((s) => { s.labels.push(label); });
     },
 
     updateLabel: async (labelId, name, color) => {
+      const changedBoard = get().activeBoardId;
       const updated = await apiUpdateLabel(labelId, { name, color });
+      notifySaved(changedBoard);
       set((s) => {
         const idx = s.labels.findIndex((l) => l.id === labelId);
         if (idx !== -1) s.labels[idx] = updated;
@@ -359,7 +415,9 @@ export const useBoardStore = create<BoardState>()(
     },
 
     deleteLabel: async (labelId) => {
+      const changedBoard = get().activeBoardId;
       await apiDeleteLabel(labelId);
+      notifySaved(changedBoard);
       set((s) => {
         s.labels = s.labels.filter((l) => l.id !== labelId);
         // Remove from all tasks

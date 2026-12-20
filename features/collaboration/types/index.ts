@@ -8,6 +8,7 @@ export type InviteStatus = "pending" | "accepted" | "expired";
 // ─── Board Member ─────────────────────────────────────────────────────────────
 
 export interface BoardMember {
+  clerkId: string | null;
   id: number;
   boardId: number;
   userId: number | null;

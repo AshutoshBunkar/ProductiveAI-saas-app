@@ -9,7 +9,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  MoreHorizontal, Pencil, Trash2, Tags, CheckCircle2,
+  Pencil, Trash2, Tags, CheckCircle2,
   Users, Share2, Settings,
 } from "lucide-react";
 import { useBoardStore } from "../store/useBoardStore";
@@ -34,9 +34,9 @@ export default function BoardHeader() {
   const [showCollabPanel, setShowCollabPanel] = useState(false);
 
   const board = boards.find((b) => b.id === activeBoardId);
-  const cols = activeBoardId ? (columns[activeBoardId] ?? []) : [];
 
-  const stats = useMemo(() => computeBoardStats(cols, tasks), [cols, tasks]);
+
+  const stats = useMemo(() => computeBoardStats(activeBoardId ? columns[activeBoardId] ?? [] : [], tasks), [columns, activeBoardId, tasks]);
 
   const handleRenameStart = () => {
     setRenameValue(board?.name ?? "");
@@ -61,13 +61,13 @@ export default function BoardHeader() {
     const url = `${window.location.origin}/tasks?board=${activeBoardId}`;
     try {
       await navigator.clipboard.writeText(url);
-      alert("Board link copied to clipboard!");
+      alert("Board link copied. Only existing members can open it.");
     } catch {
       prompt("Copy this link:", url);
     }
   };
 
-  if (!board) return null;
+  if (!board?.role) return null;
 
   return (
     <>
@@ -131,12 +131,12 @@ export default function BoardHeader() {
           </div>
 
           {/* Right-side actions */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {/* Live avatar stack */}
             <AvatarStack maxVisible={4} />
 
             {/* Labels manager */}
-            <button
+            {board.role !== "viewer" && <button
               type="button"
               onClick={() => setShowLabels(true)}
               className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
@@ -144,7 +144,7 @@ export default function BoardHeader() {
             >
               <Tags className="h-4 w-4" />
               <span className="hidden sm:inline">Labels</span>
-            </button>
+            </button>}
 
             {/* Collaboration button */}
             <button
@@ -164,10 +164,10 @@ export default function BoardHeader() {
               id="share-btn"
               onClick={handleShare}
               className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
-              aria-label="Share board"
+              aria-label="Copy board link for existing members" title="Copy link for existing members"
             >
               <Share2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Share</span>
+              <span className="hidden sm:inline">Copy link</span>
             </button>
 
             {/* Settings / ⋯ menu */}
@@ -219,10 +219,10 @@ export default function BoardHeader() {
         <FilterBar />
       </header>
 
-      <ManageLabelsDialog isOpen={showLabels} onClose={() => setShowLabels(false)} />
+      <ManageLabelsDialog isOpen={showLabels && board.role !== "viewer"} onClose={() => setShowLabels(false)} />
 
       {/* Collaboration Panel */}
-      {activeBoardId && (
+      {activeBoardId && showCollabPanel && (
         <CollaborationPanel
           boardId={activeBoardId}
           boardName={board.name}

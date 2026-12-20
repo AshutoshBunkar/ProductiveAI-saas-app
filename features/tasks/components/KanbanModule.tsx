@@ -7,7 +7,6 @@ import BoardHeader from "./BoardHeader";
 import KanbanBoard from "./KanbanBoard";
 import BoardInsights from "./BoardInsights";
 import CollaborationProvider from "../../collaboration/providers/CollaborationProvider";
-import { getRoomId } from "../../collaboration/utils/roomId";
 
 export default function KanbanModule() {
   const error = useBoardStore(s => s.error);
@@ -15,19 +14,12 @@ export default function KanbanModule() {
   const loadLabels = useBoardStore((s) => s.loadLabels);
   const isLoadingBoards = useBoardStore((s) => s.isLoadingBoards);
   const activeBoardId = useBoardStore((s) => s.activeBoardId);
+  const role = useBoardStore(s => s.boards.find(board => board.id === s.activeBoardId)?.role);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     loadBoards();
     loadLabels();
-    const refresh = () => {
-      const state = useBoardStore.getState();
-      if (state.activeBoardId && !state.isMoving && !document.querySelector('[role="dialog"]')) {
-        state.loadBoardDetail(state.activeBoardId);
-      }
-    };
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
   }, [loadBoards, loadLabels]);
 
   if (isLoadingBoards) {
@@ -65,10 +57,9 @@ export default function KanbanModule() {
   );
 
   // When a board is active, wrap with Liveblocks room for that board
-  if (activeBoardId) {
-    const roomId = getRoomId("board", activeBoardId);
+  if (activeBoardId && role) {
     return (
-      <CollaborationProvider roomId={roomId}>
+      <CollaborationProvider key={activeBoardId} boardId={activeBoardId}>
         {boardContent}
       </CollaborationProvider>
     );

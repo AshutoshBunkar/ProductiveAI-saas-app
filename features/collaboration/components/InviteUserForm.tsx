@@ -22,7 +22,8 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (status === "loading" || !email.trim()) return;
+    setCopied(false);
     setStatus("loading");
     setErrorMsg("");
     try {
@@ -32,13 +33,14 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
       setEmail("");
       onInvited?.();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to send invite");
+      setErrorMsg(err instanceof Error ? err.message : "Failed to create invitation");
       setStatus("error");
     }
   };
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(inviteLink);
+    try { await navigator.clipboard.writeText(inviteLink); }
+    catch { window.prompt("Copy this invitation link", inviteLink); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -52,6 +54,7 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
         <h3 className="text-sm font-semibold text-slate-900">Invite Collaborator</h3>
       </div>
 
+      <p className="mb-3 text-xs text-muted-foreground">Share the link yourself. It lasts seven days and replaces any previous link for this email. Workspace boards require workspace membership first.</p>
       <form onSubmit={handleSubmit} className="space-y-3">
         {/* Email input */}
         <div>
@@ -103,7 +106,7 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
           ) : (
             <Send className="h-3.5 w-3.5" />
           )}
-          Send Invite
+          Create invite link
         </button>
       </form>
 
@@ -115,7 +118,7 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
             <span className="text-xs font-semibold text-emerald-700">Invite created!</span>
           </div>
           <p className="text-[11px] text-emerald-600 mb-2">
-            Share this link with your collaborator:
+            Send this link to the invited account. No email was sent.
           </p>
           <div className="flex items-center gap-2">
             <code className="flex-1 rounded-md bg-white px-2 py-1 text-[10px] font-mono text-slate-700 border border-emerald-200 truncate">

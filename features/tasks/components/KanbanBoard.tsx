@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -20,6 +20,7 @@ import {
 import { Plus, AlertTriangle } from "lucide-react";
 import { useBoardStore } from "../store/useBoardStore";
 import KanbanColumn from "./KanbanColumn";
+import TaskDetailPanel from "../../collaboration/components/TaskDetailPanel";
 import TaskCard from "./TaskCard";
 import type { BoardTask, Column } from "../types";
 import { MAX_COLUMNS } from "../constants";
@@ -36,7 +37,13 @@ export default function KanbanBoard() {
   const reorderTasksInColumn = useBoardStore((s) => s.reorderTasksInColumn);
   const createColumn = useBoardStore((s) => s.createColumn);
 
+  const [viewId, setViewId] = useState<number | null>(null);
   const [activeTask, setActiveTask] = useState<BoardTask | null>(null);
+  useEffect(() => {
+    if (!activeTask) return;
+    window.dispatchEvent(new CustomEvent("zspace-drag", {detail: activeTask.id}));
+    return () => { window.dispatchEvent(new CustomEvent("zspace-drag", {detail:null})); };
+  }, [activeTask]);
   const [activeColumn, setActiveColumn] = useState<Column | null>(null);
   const [columnError, setColumnError] = useState<string | null>(null);
   const [isAddingColumn, setIsAddingColumn] = useState(false);
@@ -53,7 +60,7 @@ export default function KanbanBoard() {
   );
 
   const board = boards.find((b) => b.id === activeBoardId);
-  const cols = activeBoardId ? [...(columns[activeBoardId] ?? [])].sort((a, b) => a.position - b.position) : [];
+  const cols = useMemo(() => activeBoardId ? [...(columns[activeBoardId] ?? [])].sort((a, b) => a.position - b.position) : [], [activeBoardId, columns]);
   useEffect(() => {
     if (isLoadingBoard || !board?.role) return;
     const params = new URLSearchParams(window.location.search);
@@ -164,8 +171,10 @@ export default function KanbanBoard() {
 
   if (!board.role) return <p className="p-5">Unable to load board permissions.</p>;
   if (board.role === "viewer") {
+    const view = cols.flatMap(col => tasks[col.id] ?? []).find(t => t.id === viewId);
     return (
       <div className="flex flex-1 flex-col overflow-hidden p-5">
+        {view && <TaskDetailPanel task={view} isOpen onClose={() => setViewId(null)} />}
         <p className="mb-3 text-sm text-muted-foreground">View only</p>
         <div className="flex gap-4 overflow-auto">
           {cols.map(column => (
@@ -266,6 +275,7 @@ export default function KanbanBoard() {
       </div>
 
       {/* DragOverlay — ghost element while dragging */}
+      {(activeColumn || activeTask) && <span hidden data-board-dragging="true" />}
       <DragOverlay>
         {activeTask ? (
           <div className="rotate-2 scale-105">

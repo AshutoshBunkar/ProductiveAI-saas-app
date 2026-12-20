@@ -31,7 +31,7 @@ export default function PresenceBadge({
       </span>
       {showActivity && isOnline && activity && activity.type !== "viewing" && (
         <>
-          <span className="text-[11px] text-muted-foreground">·</span>
+          <span className="text-[11px] text-muted-foreground">&middot;</span>
           <span className="text-[11px] text-muted-foreground">{activityLabel}</span>
         </>
       )}

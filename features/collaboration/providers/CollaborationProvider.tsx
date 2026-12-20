@@ -1,58 +1,21 @@
 "use client";
 
-// ─── CollaborationProvider ────────────────────────────────────────────────────
-// Generic RoomProvider wrapper. Pass any roomId to use in any module:
-//   Kanban:     getRoomId("board", boardId)
-//   Notes:      getRoomId("note", noteId)
-//   Whiteboard: getRoomId("whiteboard", id)
-
+import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { RoomProvider } from "../liveblocks/config";
-import type { Presence } from "../liveblocks/types";
+import BoardSync from "./BoardSync";
 
-interface CollaborationProviderProps {
-  roomId: string;
-  children: React.ReactNode;
-}
-
-function buildInitialPresence(
-  userId: string,
-  name: string,
-  email: string,
-  avatarUrl: string | null
-): Presence {
-  return {
-    userId,
-    name,
-    email,
-    avatarUrl,
-    activity: { type: "viewing" },
-    cursor: null,
-    lastSeen: Date.now(),
-  };
-}
-
-export default function CollaborationProvider({
-  roomId,
-  children,
-}: CollaborationProviderProps) {
+export default function CollaborationProvider({ boardId, children }: {
+  boardId: number; children: React.ReactNode;
+}) {
+  const [enteredAt] = useState(Date.now);
   const { user } = useUser();
-
-  if (!user) return <>{children}</>;
-
-  const initialPresence = buildInitialPresence(
-    user.id,
-    user.fullName ?? user.firstName ?? "Anonymous",
-    user.primaryEmailAddress?.emailAddress ?? "",
-    user.imageUrl ?? null
-  );
-
+  if (!user) return <p className="p-4">Connecting to your workspace…</p>;
   return (
-    <RoomProvider
-      id={roomId}
-      initialPresence={initialPresence}
-      initialStorage={{}}
-    >
+    <RoomProvider key={user.id + ":" + boardId} id={"board_" + boardId}
+      initialPresence={{activity: {type: "viewing"}, cursor: null, lastSeen: enteredAt}}
+      initialStorage={{}}>
+      <BoardSync boardId={boardId} />
       {children}
     </RoomProvider>
   );

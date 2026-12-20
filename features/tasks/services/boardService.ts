@@ -25,7 +25,7 @@ export async function fetchBoards(): Promise<Board[]> {
 
 export async function fetchBoardDetail(boardId: number) {
   const res = await fetch(`${BASE}/boards/${boardId}`);
-  if (!res.ok) throw new Error("Failed to fetch board detail");
+  if (!res.ok) throw Object.assign(new Error("Failed to fetch board detail"), {status: res.status});
   return res.json() as Promise<{ board: Board; columns: Array<Column & { tasks: BoardTask[] }> }>;
 }
 

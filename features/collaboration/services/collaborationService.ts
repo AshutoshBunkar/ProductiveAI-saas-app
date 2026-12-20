@@ -7,8 +7,8 @@ const base = (boardId: number) => `/api/collaboration/boards/${boardId}`;
 
 // ─── Members ──────────────────────────────────────────────────────────────────
 
-export async function fetchBoardMembers(boardId: number): Promise<BoardMember[]> {
-  const res = await fetch(`${base(boardId)}/members`);
+export async function fetchBoardMembers(boardId: number, signal?: AbortSignal): Promise<BoardMember[]> {
+  const res = await fetch(`${base(boardId)}/members`, {signal, cache:"no-store"});
   if (!res.ok) throw new Error("Failed to fetch board members");
   return res.json();
 }
@@ -24,7 +24,7 @@ export async function inviteUserToBoard(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error ?? "Failed to send invite");
+    throw new Error(err.error ?? "Failed to create invitation");
   }
   return res.json();
 }
@@ -51,7 +51,7 @@ export async function removeBoardMember(boardId: number, memberId: number): Prom
 // ─── Invites ──────────────────────────────────────────────────────────────────
 
 export async function acceptInvite(token: string): Promise<{ boardId: number; workspaceId: number | null }> {
-  const res = await fetch(`/api/collaboration/invites/${token}`, { method: "POST" });
+  const res = await fetch(`/api/collaboration/invites/${encodeURIComponent(token)}`, { method: "POST" });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? "Failed to accept invite");
   return data;

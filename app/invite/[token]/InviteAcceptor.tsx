@@ -11,7 +11,7 @@ interface Props {
 
 export default function InviteAcceptor({ token }: Props) {
   const router = useRouter();
-  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [status, setStatus] = useState<"ready" | "loading" | "success" | "error">("ready");
   const [boardId, setBoardId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -19,6 +19,7 @@ export default function InviteAcceptor({ token }: Props) {
   const [workspaceId, setWorkspaceId] = useState<number | null>(null);
 
   useEffect(() => {
+    if (status !== "loading") return;
     let active = true;
     if (pending.current?.token !== token) pending.current = { token, result: acceptInvite(token) };
     pending.current.result.then(data => {
@@ -32,7 +33,7 @@ export default function InviteAcceptor({ token }: Props) {
       setStatus("error");
     });
     return () => { active = false; };
-  }, [token]);
+  }, [token, status]);
 
   async function openBoard() {
     const response = await fetch("/api/workspaces/active", {
@@ -53,6 +54,14 @@ export default function InviteAcceptor({ token }: Props) {
         <Users className="h-7 w-7 text-primary" />
       </div>
 
+      {status === "ready" && (
+        <>
+          <h1 className="font-semibold">Join a shared board?</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Use the account with the invited email address. Your name and email will be visible to board members.</p>
+          <button type="button" className="mt-5 w-full rounded-xl bg-primary p-3 text-primary-foreground" onClick={() => setStatus("loading")}>Accept invitation</button>
+          <button type="button" className="mt-3 text-sm underline" onClick={() => router.push("/tasks")}>Cancel</button>
+        </>
+      )}
       {status === "loading" && (
         <>
           <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary mb-3" />

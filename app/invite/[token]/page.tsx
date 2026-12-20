@@ -18,7 +18,7 @@ export default async function InvitePage({ params }: Props) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-6">
-      <InviteAcceptor token={token} />
+      <InviteAcceptor key={token} token={token} />
     </div>
   );
 }

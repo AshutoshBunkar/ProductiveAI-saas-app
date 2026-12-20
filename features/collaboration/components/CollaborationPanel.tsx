@@ -4,7 +4,8 @@
 // Full slide-over panel for board collaboration management.
 // Shows: board info, live member list, invite form.
 
-import { useEffect, useRef } from "react";
+import { useBroadcastEvent } from "../liveblocks/config";
+import { useEffect, useRef, useState } from "react";
 import { X, Users, Info } from "lucide-react";
 import { useCollaborators } from "../hooks/useCollaborators";
 import { useBoardPermission } from "../hooks/useBoardPermission";
@@ -29,7 +30,7 @@ export default function CollaborationPanel({
   onClose,
 }: CollaborationPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const { collaborators, onlineCount, isLoading, refetch } = useCollaborators(boardId);
+  const { collaborators, onlineCount, isLoading, error, refetch } = useCollaborators(boardId);
   const { role: myRole, isOwner, isEditor } = useBoardPermission(boardId);
 
   // Close on Escape
@@ -45,14 +46,22 @@ export default function CollaborationPanel({
     return () => { document.body.style.overflow = ""; };
   }, [isOpen]);
 
-  const handleRoleChange = async (memberId: number, role: BoardMemberRole) => {
-    await updateMemberRole(boardId, memberId, role);
-    refetch();
-  };
-
+  const broadcast = useBroadcastEvent();
+  const [failure, setFailure] = useState("");
+  async function change(action: () => Promise<unknown>) {
+    setFailure("");
+    try {
+      await action();
+      refetch();
+      broadcast({ type: "MEMBERS_CHANGED" });
+    } catch {
+      setFailure("Could not change board access. Refresh members and try again.");
+    }
+  }
+  const handleRoleChange = (memberId: number, role: BoardMemberRole) =>
+    change(() => updateMemberRole(boardId, memberId, role));
   const handleRemove = async (memberId: number) => {
-    await removeBoardMember(boardId, memberId);
-    refetch();
+    if (confirm("Remove this member from the board?")) await change(() => removeBoardMember(boardId, memberId));
   };
 
   if (!isOpen) return null;
@@ -125,6 +134,9 @@ export default function CollaborationPanel({
                 {collaborators.length}
               </span>
             </h3>
+            {(failure || error) && <p role="alert" className="text-sm text-red-600">{failure || error}
+              <button onClick={() => {setFailure(""); refetch();}} className="ml-2 underline">Refresh members</button>
+            </p>}
             {isLoading ? (
               <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
