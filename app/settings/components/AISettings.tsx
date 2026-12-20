@@ -57,7 +57,7 @@ export default function AISettings({ settings, setSettings }: { settings: any, s
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl flex items-center justify-between">
           <div>
             <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100 mb-1">Enable AI Features</h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm">Turn on AI Assistant, AI Refine, and AI Template Builder across the app.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm">Turn on AI Assistant, AI Refine, and AI App Builder across the app.</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
             <input 

@@ -2,8 +2,7 @@ import AITemplateBuilderView from "@/features/ai-apps/components/AITemplateBuild
 import { getGeneratedApps } from "@/features/ai-apps/actions";
 
 export default async function AITemplateBuilderPage() {
-  const res = await getGeneratedApps();
-  const initialApps = res.success ? res.apps : [];
-
-  return <AITemplateBuilderView initialApps={initialApps || []} />;
+  const result = await getGeneratedApps();
+  return <AITemplateBuilderView initialApps={result.success ? result.apps : []}
+    loadError={result.success ? "" : result.error} />;
 }

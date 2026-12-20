@@ -16,7 +16,6 @@ import {
   FolderOpen,
   LayoutDashboard,
   LayoutGrid,
-  LayoutTemplate,
   Menu,
   MoreHorizontal,
   PenTool,
@@ -29,6 +28,8 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { AppIcon } from "@/features/ai-apps/components/AppIcon";
+import type { AppSummary } from "@/features/ai-apps/config";
 import { getGeneratedApps } from "@/features/ai-apps/actions";
 import { getDynamicSidebarData } from "./sidebar-actions";
 import UserProfileSidebar from "./UserProfileSidebar";
@@ -89,7 +90,7 @@ const navigationItems: NavigationItem[] = [
     href: "/pages-spaces",
   },
   {
-    label: "AI Template Builder",
+    label: "AI App Builder",
     icon: Sparkles,
     iconClass: "text-fuchsia-500",
     href: "/ai-template-builder",
@@ -113,7 +114,7 @@ const workspaceItems = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [pinnedApps, setPinnedApps] = useState<any[]>([]);
+  const [pinnedApps, setPinnedApps] = useState<AppSummary[]>([]);
   const [workspaces, setWorkspaces] = useState<any[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -124,16 +125,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const workspaceDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let active = true;
+    async function refreshApps() {
+      const result = await getGeneratedApps(true).catch(() => null);
+      if (active && result) setPinnedApps(result.success ? result.apps : []);
+    }
     async function fetchData() {
-      const [resApps, resSidebar, resWorkspaces] = await Promise.all([
-        getGeneratedApps(),
+      const [resSidebar, resWorkspaces] = await Promise.all([
         getDynamicSidebarData(),
         fetch("/api/workspaces").then(res => res.json()).catch(() => [])
       ]);
       
-      if (resApps.success && resApps.apps) {
-        setPinnedApps(resApps.apps.filter((app: any) => app.isPinned));
-      }
+      if (!active) return;
       
       if (resSidebar.success && resSidebar.data) {
         setDynamicSidebarData(resSidebar.data);
@@ -144,7 +147,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         setActiveWorkspaceId(resWorkspaces.activeWorkspaceId);
       }
     }
-    fetchData();
+    void refreshApps();
+    void fetchData();
+    window.addEventListener("app-library-change", refreshApps);
+    return () => {active = false; window.removeEventListener("app-library-change", refreshApps);};
   }, [pathname]);
 
   const handleSwitchWorkspace = async (workspaceId: number | null) => {
@@ -160,7 +166,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ workspaceId }),
       });
       if (res.ok) {
-        window.location.assign(/^\/(pages-spaces|ai-assistant)\//.test(pathname) ? "/" : window.location.href);
+        window.location.assign(pathname.startsWith("/ai-apps/") ? "/ai-template-builder" : /^\/(pages-spaces|ai-assistant)\//.test(pathname) ? "/" : window.location.href);
       }
     } catch (err) {
       console.error(err);
@@ -463,7 +469,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
                   return (
                     <Link key={app.id} href={`/ai-apps/${app.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
-                      <LayoutTemplate className="h-[18px] w-[18px] shrink-0" style={{ color: app.color }} />
+                      <AppIcon {...app} />
                       <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                         {app.appName}
                       </span>

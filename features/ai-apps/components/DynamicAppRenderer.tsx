@@ -1,104 +1,113 @@
 "use client";
 
-import { 
-  StatsBlock, 
-  TableBlock, 
-  ChecklistBlock, 
-  FormBlock, 
-  NotesBlock, 
-  CardGridBlock, 
-  PlaceholderBlock 
-} from "./BlockRenderers";
-import { Button } from "./ui-mock";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Download } from "lucide-react";
+import { updateGeneratedApp } from "../actions";
+import { createSaveQueue } from "../saveQueue";
+import { progress, type Config } from "../config";
+import Section from "./BlockRenderers";
+import { AppIcon } from "./AppIcon";
 
-interface Section {
-  id: string;
-  type: string;
-  title?: string;
-  columns?: string[];
-  rows?: any[];
+function download(value:unknown) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}));
+  const link = document.createElement("a");
+  link.href=url;
+  link.download="zspace-app.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-interface Action {
-  label: string;
-  type: string;
-}
+export default function DynamicAppRenderer({id,initial,original}:{
+  id:number; initial:{revision:number;config:Config}|null; original:unknown;
+}) {
+  const [config,setConfig]=useState(initial?.config);
+  const [status,setStatus]=useState<"saving"|"saved"|"failed">("saved");
+  const [error,setError]=useState("");
+  const [queue]=useState(()=>{
+    let lastName = initial?.config.appName;
+    return createSaveQueue(initial?.revision??0,
+    async (revision,draft)=>{
+      const response=await updateGeneratedApp(id,revision,draft);
+      if (response.success && draft.appName!==lastName) {
+        lastName=draft.appName;
+        window.dispatchEvent(new Event("app-library-change"));
+      }
+      return response;
+    },
+    (next,message)=>{
+      setStatus(next);
+      setError(message??"");
+    });
+  });
 
-interface DynamicAppRendererProps {
-  config: {
-    appName: string;
-    description: string;
-    icon: string;
-    color: string;
-    layout: string;
-    sections: Section[];
-    actions: Action[];
-  };
-}
+  useEffect(()=>{
+    function warn(event:BeforeUnloadEvent) {
+      if (queue.dirty()) {event.preventDefault();event.returnValue=true;}
+    }
+    function leave(event:MouseEvent) {
+      if (!queue.dirty() || !(event.target instanceof Element) || !event.target.closest("a[href]")) return;
+      if (!confirm("Changes are not saved yet. Leave this app?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    window.addEventListener("beforeunload",warn);
+    document.addEventListener("click",leave,true);
+    return ()=>{
+      window.removeEventListener("beforeunload",warn);
+      document.removeEventListener("click",leave,true);
+      void queue.flush();
+    };
+  },[queue]);
 
-export default function DynamicAppRenderer({ config }: DynamicAppRendererProps) {
-  if (!config) return null;
+  function change(next:Config) {
+    setConfig(next);
+    queue.enqueue(next);
+  }
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-8 p-4 md:p-8">
-      {/* Header */}
-      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight" style={{ color: config.color || "inherit" }}>
-            {config.appName}
-          </h1>
-          <p className="text-muted-foreground mt-1">{config.description}</p>
-        </div>
-        
-        {config.actions && config.actions.length > 0 && (
-          <div className="flex gap-2">
-            {config.actions.map((action, i) => (
-              <Button key={i} style={{ backgroundColor: action.type === "primary" ? config.color : undefined }}>
-                {action.label}
-              </Button>
-            ))}
+  const stats=progress(config?.sections??[]);
+  return <main className="min-h-0 flex-1 overflow-y-auto">
+    <div className="mx-auto max-w-5xl space-y-5 px-4 pb-12 md:px-8">
+      <nav className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-background py-4 text-sm">
+        <Link href="/ai-template-builder" className="flex items-center gap-2 hover:underline"><ArrowLeft size={16}/>App library</Link>
+        {config && <div className="flex items-center gap-3">
+          <span role="status" className="text-muted-foreground">{status==="saved"?"Saved":status==="saving"?"Saving…":"Unsaved"}</span>
+          {status==="failed" && <button className="font-semibold underline" onClick={()=>void queue.flush()}>Retry</button>}
+          <button className="flex items-center gap-1" onClick={()=>download(config)}><Download size={16}/>Export JSON</button>
+        </div>}
+      </nav>
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+      {original!=null && <div className="rounded-lg border p-3 text-sm">
+        {config?"This older app has been adapted to editable sections.":"This older format cannot be opened safely."}
+        <button className="ml-2 underline" onClick={()=>download(original)}>Download original JSON</button>
+      </div>}
+      {config && <>
+        <header>
+          <div className="flex items-center gap-3"><AppIcon {...config}/>
+            <h1 className="min-w-0 break-words text-2xl font-bold">{config.appName}</h1>
+            <button className="ml-auto text-sm underline" onClick={()=>{
+              const name=prompt("Rename this app",config.appName)?.trim();
+              if (name && name.length<=80 && name!==config.appName) change({...config,appName:name});
+              else if (name && name.length>80) alert("Use at most 80 characters.");
+            }}>Rename</button>
           </div>
-        )}
-      </header>
-
-      {/* Sections rendering */}
-      <main className="space-y-8">
-        {/* We can group stats at the top if there are multiple */}
-        {config.sections && config.sections.length > 0 ? (
-          <div className="grid gap-6">
-            {config.sections.map((section, idx) => {
-              switch (section.type) {
-                case "stats":
-                  return <StatsBlock key={idx} title={section.title} />;
-                case "table":
-                  return <TableBlock key={idx} title={section.title} columns={section.columns} rows={section.rows} />;
-                case "checklist":
-                  return <ChecklistBlock key={idx} title={section.title} />;
-                case "form":
-                  return <FormBlock key={idx} title={section.title} />;
-                case "notes":
-                  return <NotesBlock key={idx} title={section.title} />;
-                case "card-grid":
-                  return <CardGridBlock key={idx} title={section.title} />;
-                case "calendar-placeholder":
-                case "charts-placeholder":
-                case "kanban-placeholder":
-                  return <PlaceholderBlock key={idx} type={section.type} title={section.title} />;
-                default:
-                  return (
-                    <div key={idx} className="p-4 border border-red-200 bg-red-50 text-red-600 rounded-md">
-                      Unsupported block type: {section.type}
-                    </div>
-                  );
-              }
-            })}
+          <p className="mt-2 text-sm text-muted-foreground">{config.description}</p>
+        </header>
+        {config.sections.some(s=>s.type!=="notes") && <section className="space-y-2 rounded-xl border bg-card p-4">
+          <div className="flex justify-between text-sm font-medium">
+            <span>{stats.done} of {stats.total} entries completed</span><span>{stats.percent}%</span>
           </div>
-        ) : (
-          <div className="py-12 text-center text-muted-foreground">
-            No sections found in configuration.
+          <div className="h-2 overflow-hidden rounded-full bg-secondary">
+            <div style={{backgroundColor:config.color,width:stats.percent+"%"}} className="h-full rounded-full transition-all"/>
           </div>
-        )}
-      </main>
+        </section>}
+        {config.sections.map((section,index)=><Section key={index} block={section} change={next=>{
+          const sections=config.sections.slice();
+          sections[index]=next;
+          change({...config,sections});
+        }}/>)}
+      </>}
     </div>
-  );
+  </main>;
 }
