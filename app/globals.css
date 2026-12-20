@@ -33,6 +33,8 @@
   background: hsl(var(--card) / 0.5);
 }
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));

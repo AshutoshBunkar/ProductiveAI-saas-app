@@ -1,12 +1,14 @@
 "use client";
 
+import { useCalendarPreferences } from "./CalendarPreferences";
+
 import React, { memo, useState } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { Bell, Copy, Pencil, Trash2 } from "lucide-react";
 import type { Task } from "../types/task";
 import type { DragData } from "../types/task";
-import { CATEGORY_MAP, PRIORITY_CONFIG } from "../constants/categories";
+import { PRIORITY_CONFIG } from "../constants/categories";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -32,7 +34,8 @@ export const TaskCard = memo(function TaskCard({
 }: TaskCardProps) {
   const [showActions, setShowActions] = useState(false);
 
-  const category = CATEGORY_MAP[task.categorySlug] ?? CATEGORY_MAP["work"];
+  const {categories} = useCalendarPreferences();
+  const category = categories.find(c=>c.slug===task.categorySlug) ?? categories[0];
   const priority = PRIORITY_CONFIG[task.priority];
 
   // ── DnD Setup ──────────────────────────────────────────────────────────────
@@ -82,7 +85,7 @@ export const TaskCard = memo(function TaskCard({
       >
         {/* Category dot */}
         <span
-          className={["h-1.5 w-1.5 shrink-0 rounded-full", category.dotClass].join(" ")}
+          style={{backgroundColor: category.color}} className={["h-1.5 w-1.5 shrink-0 rounded-full", category.dotClass].join(" ")}
         />
         {/* Title */}
         <span className="min-w-0 flex-1 truncate">{task.status === "completed" && "✓ "}{task.title}</span>
@@ -171,7 +174,7 @@ export const TaskCard = memo(function TaskCard({
             category.borderClass,
           ].join(" ")}
         >
-          <category.icon className="h-2.5 w-2.5" />
+          <category.icon style={{color:category.color}} className="h-2.5 w-2.5" />
           {category.name}
         </span>
 

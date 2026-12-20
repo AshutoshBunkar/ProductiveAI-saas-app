@@ -58,6 +58,7 @@ function load(file, mocks) {
   return exports;
 }
 const mocks = {
+  "@/features/user/ai": {aiPreferences:async()=>({aiFeaturesEnabled:true, defaultTaskPriority:"medium",aiTone:"friendly",aiBehavior:"helpful"})},
   "@/features/tasks/constants": require("../features/tasks/constants/index.ts"),
   "@/db": { db, ...schema }, "@/db/schema": schema,
   "@clerk/nextjs/server": { auth: async () => ({ userId: null }) },
@@ -435,6 +436,15 @@ test("direct assistant links scope saved messages to the viewer and workspace", 
   for (const invalid of ["1","2","3x","03","9999999999"]) await assert.rejects(render(invalid), /not found/);
   assert.equal((await render("3")).props.initialMessages[0].parts[0].text, "saved prompt");
   assert.deepEqual((await render("4")).props.initialMessages, []);
+});
+
+test("disabled assistant rejects a valid prompt before saving", async () => {
+  const route = load("../app/api/ai-assistant/chat/route.ts", {
+    ...mocks, ai:{}, "@ai-sdk/google":{},
+    "@/features/user/ai": {aiPreferences:async()=>({aiFeaturesEnabled:false})},
+    "@/db/access": {...access, currentActor:()=>access.actorFor("owner")},
+  });
+  assert.equal((await route.POST({json:async()=>({messages:[{role:"user",text:"Help"}]})})).status,403);
 });
 
 test("assistant rejects malformed prompts before generating or saving anything", async () => {

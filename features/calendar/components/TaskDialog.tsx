@@ -1,7 +1,9 @@
 "use client";
 
+import { useCalendarPreferences } from "./CalendarPreferences";
+
 import React, { useEffect, useCallback } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   X,
@@ -18,7 +20,6 @@ import { taskSchema, defaultTaskValues } from "../validators/taskSchema";
 import type { TaskFormValues } from "../validators/taskSchema";
 import type { Task } from "../types/task";
 import {
-  TASK_CATEGORIES,
   PRIORITY_CONFIG,
   TASK_COLORS,
 } from "../constants/categories";
@@ -45,13 +46,13 @@ export function TaskDialog({
   onClose,
   onSubmit,
 }: TaskDialogProps) {
+  const {categories,priority} = useCalendarPreferences();
   const isEditing = !!task;
 
   const {
     register,
     handleSubmit,
     control,
-    watch,
     reset,
     setValue,
     formState: { errors },
@@ -60,7 +61,7 @@ export function TaskDialog({
     defaultValues: defaultTaskValues,
   });
 
-  const watchedStatus = watch("status");
+  const watchedStatus = useWatch({control, name:"status"});
 
   // ── Populate form when opening ──────────────────────────────────────────────
   useEffect(() => {
@@ -84,11 +85,12 @@ export function TaskDialog({
       // Create mode — prefill date if provided
       reset({
         ...defaultTaskValues,
+        priority,
         scheduledDate: defaultDate ?? "",
         status: defaultDate ? "scheduled" : "draft",
       });
     }
-  }, [open, task, defaultDate, reset]);
+  }, [open, task, defaultDate, reset, priority]);
 
   // ── Keyboard: Escape to close ───────────────────────────────────────────────
   useEffect(() => {
@@ -195,7 +197,7 @@ export function TaskDialog({
                 control={control}
                 render={({ field }) => (
                   <div className="flex flex-wrap gap-1.5">
-                    {TASK_CATEGORIES.map((cat) => {
+                    {categories.map((cat) => {
                       const isActive = field.value === cat.slug;
                       return (
                         <button
@@ -210,7 +212,7 @@ export function TaskDialog({
                               : "border-border bg-secondary/40 text-muted-foreground hover:border-primary/20 hover:bg-secondary",
                           ].join(" ")}
                         >
-                          <cat.icon className="h-3.5 w-3.5" />
+                          <cat.icon style={{color:cat.color}} className="h-3.5 w-3.5" />
                           {cat.name}
                         </button>
                       );

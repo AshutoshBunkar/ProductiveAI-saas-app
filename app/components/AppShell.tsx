@@ -11,27 +11,22 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Clock,
   FileText,
   FolderOpen,
   LayoutDashboard,
-  LayoutGrid,
   Menu,
-  MoreHorizontal,
   PenTool,
   Plus,
   Settings,
   Settings2,
   Sparkles,
   Star,
-  UserPlus,
-  Users,
-  X,
 } from "lucide-react";
 import { AppIcon } from "@/features/ai-apps/components/AppIcon";
 import type { AppSummary } from "@/features/ai-apps/config";
 import { getGeneratedApps } from "@/features/ai-apps/actions";
 import { getDynamicSidebarData } from "./sidebar-actions";
+import Inbox from "./Inbox";
 import UserProfileSidebar from "./UserProfileSidebar";
 import CreateWorkspaceModal from "./CreateWorkspaceModal";
 
@@ -50,7 +45,7 @@ const navigationItems: NavigationItem[] = [
   {
     label: "Dashboard",
     icon: LayoutDashboard,
-    iconClass: "text-slate-500",
+    iconClass: "text-muted-foreground",
     href: "/",
   },
   {
@@ -98,7 +93,7 @@ const navigationItems: NavigationItem[] = [
   {
     label: "Settings",
     icon: Settings,
-    iconClass: "text-slate-500",
+    iconClass: "text-muted-foreground",
     href: "/settings",
   },
 ];
@@ -115,7 +110,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [pinnedApps, setPinnedApps] = useState<AppSummary[]>([]);
-  const [workspaces, setWorkspaces] = useState<any[]>([]);
+  const [workspaces, setWorkspaces] = useState<{id:number; name:string; role:string}[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [dynamicSidebarData, setDynamicSidebarData] = useState<NonNullable<Awaited<ReturnType<typeof getDynamicSidebarData>>["data"]>>({ recentPages: [], favoritePages: [], recentSpaces: [] });
@@ -201,7 +196,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* Sidebar */}
         <aside
           className={[
-            "fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col border-r border-border bg-[#F9FAFB] shadow-[var(--shadow-panel)] transition-all duration-300 ease-out md:sticky md:top-0 md:z-20 md:h-screen md:translate-x-0",
+            "fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col border-r border-border bg-[#F9FAFB] dark:bg-card shadow-[var(--shadow-panel)] transition-all duration-300 ease-out md:sticky md:top-0 md:z-20 md:h-screen md:translate-x-0",
             isCollapsed ? "md:w-[72px]" : "md:w-[260px]",
             isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           ].join(" ")}
@@ -209,7 +204,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {/* Collapse toggle */}
           <button
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="absolute -right-3 top-6 hidden h-6 w-6 place-items-center rounded-md border border-border bg-card text-slate-400 shadow-sm transition hover:text-slate-950 md:grid z-10"
+            className="absolute -right-3 top-6 hidden h-6 w-6 place-items-center rounded-md border border-border bg-card text-slate-400 shadow-sm transition hover:text-foreground md:grid z-10"
             onClick={() => setIsCollapsed((v) => !v)}
             type="button"
           >
@@ -225,7 +220,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={() => setIsWorkspaceDropdownOpen(!isWorkspaceDropdownOpen)}
               className={[
-                "flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-slate-200/50",
+                "flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-secondary",
                 isCollapsed ? "justify-center" : "justify-between",
               ].join(" ")}
             >
@@ -233,10 +228,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <LogoMark />
                 {!isCollapsed && (
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-slate-900">
+                    <p className="truncate text-sm font-semibold text-foreground">
                       {workspaces.find(w => w.id === activeWorkspaceId)?.name || "Personal"}
                     </p>
-                    <p className="truncate text-xs font-medium text-slate-500">
+                    <p className="truncate text-xs font-medium text-muted-foreground">
                       {workspaces.find(w => w.id === activeWorkspaceId)?.role ?? "Private"}
                     </p>
                   </div>
@@ -254,13 +249,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   Workspaces
                 </div>
                 <div className="max-h-48 overflow-y-auto">
-                  {[{ id: null, name: "Personal" }, ...workspaces].map((ws: any) => {
+                  {[{ id: null, name: "Personal" }, ...workspaces].map((ws) => {
                     const isActive = ws.id === activeWorkspaceId;
                     return (
                       <button 
                         key={ws.id ?? "personal"}
                         onClick={() => handleSwitchWorkspace(ws.id)}
-                        className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium ${isActive ? "text-slate-900 bg-secondary/50" : "text-slate-600 transition hover:bg-secondary hover:text-slate-900"}`}
+                        className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium ${isActive ? "text-foreground bg-secondary/50" : "text-muted-foreground transition hover:bg-secondary hover:text-foreground"}`}
                       >
                         <div className="flex items-center gap-2">
                           <div className="grid h-5 w-5 place-items-center rounded bg-slate-900 text-[10px] text-white font-bold">{ws.name.charAt(0).toUpperCase()}</div>
@@ -278,7 +273,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       setIsWorkspaceDropdownOpen(false);
                       setIsCreateModalOpen(true);
                     }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-secondary hover:text-slate-900"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"
                   >
                     <Plus className="h-4 w-4" />
                     Create new workspace
@@ -300,14 +295,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 const sharedClass = [
                   "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
                   isActive 
-                    ? "bg-slate-200/60 text-slate-900" 
-                    : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                    ? "bg-secondary text-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                   isCollapsed ? "md:justify-center md:px-0" : "",
                 ].join(" ");
 
                 const content = (
                   <>
-                    <Icon className={["h-[18px] w-[18px] shrink-0", isActive ? "text-slate-900" : item.iconClass].join(" ")} />
+                    <Icon className={["h-[18px] w-[18px] shrink-0", isActive ? "text-foreground" : item.iconClass].join(" ")} />
                     <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                       {item.label}
                     </span>
@@ -326,7 +321,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       </button>
                     )}
                     {isCollapsed && (
-                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
+                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
                         {item.label}
                       </span>
                     )}
@@ -342,7 +337,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {dynamicSidebarData.favoritePages.length > 0 && (
                   <div className="space-y-0.5">
                     {!isCollapsed && (
-                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                         <span>Favorites</span>
                       </div>
                     )}
@@ -350,7 +345,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       const isActive = pathname === `/pages-spaces/${item.spaceId}/pages/${item.id}`;
                       const sharedClass = [
                         "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
-                        isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                        isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
@@ -368,7 +363,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {dynamicSidebarData.recentPages.length > 0 && (
                   <div className="space-y-0.5">
                     {!isCollapsed && (
-                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                         <span>Recent Pages</span>
                       </div>
                     )}
@@ -376,7 +371,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       const isActive = pathname === `/pages-spaces/${item.spaceId}/pages/${item.id}`;
                       const sharedClass = [
                         "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
-                        isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                        isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
@@ -394,7 +389,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {dynamicSidebarData.recentSpaces.length > 0 && (
                   <div className="space-y-0.5">
                     {!isCollapsed && (
-                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                         <span>Recent Spaces</span>
                       </div>
                     )}
@@ -402,7 +397,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       const isActive = pathname === `/pages-spaces/${item.id}`;
                       const sharedClass = [
                         "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
-                        isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                        isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
@@ -423,7 +418,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             {/* Workspace Section */}
             <div className="space-y-0.5">
               {!isCollapsed && (
-                <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   <span>Workspace</span>
                 </div>
               )}
@@ -432,7 +427,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 const isActive = pathname === item.href;
                 const sharedClass = [
                   "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
-                  isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                  isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                   isCollapsed ? "md:justify-center md:px-0" : "",
                 ].join(" ");
                 return (
@@ -442,7 +437,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       {item.label}
                     </span>
                     {isCollapsed && (
-                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
+                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
                         {item.label}
                       </span>
                     )}
@@ -455,7 +450,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             {pinnedApps.length > 0 && (
               <div className="space-y-0.5">
                 {!isCollapsed && (
-                  <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <div className="px-2 mb-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     <span>Pinned Apps</span>
                   </div>
                 )}
@@ -463,7 +458,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   const isActive = pathname === `/ai-apps/${app.id}`;
                   const sharedClass = [
                     "group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-400",
-                    isActive ? "bg-slate-200/60 text-slate-900" : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900",
+                    isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                     isCollapsed ? "md:justify-center md:px-0" : "",
                   ].join(" ");
 
@@ -474,7 +469,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         {app.appName}
                       </span>
                       {isCollapsed && (
-                        <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-slate-900 opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
+                        <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
                           {app.appName}
                         </span>
                       )}
@@ -488,6 +483,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="h-4" />
           </nav>
 
+          <Inbox collapsed={isCollapsed}/>
           <UserProfileSidebar isCollapsed={isCollapsed} />
         </aside>
 
@@ -498,16 +494,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center justify-between gap-3">
               <button
                 aria-label="Open sidebar"
-                className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-slate-700 shadow-sm transition hover:bg-secondary"
+                className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-foreground shadow-sm transition hover:bg-secondary"
                 onClick={() => setIsMobileOpen(true)}
                 type="button"
               >
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0 text-center">
-                <p className="truncate text-sm font-semibold text-slate-950">ZSpace</p>
+                <p className="truncate text-sm font-semibold text-foreground">ZSpace</p>
               </div>
-              <Link href="/calendar" aria-label="Open calendar" className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-slate-700 shadow-sm transition hover:bg-secondary">
+              <Link href="/calendar" aria-label="Open calendar" className="grid h-10 w-10 place-items-center rounded-lg border border-border bg-card text-foreground shadow-sm transition hover:bg-secondary">
                 <CalendarDays className="h-5 w-5" />
               </Link>
             </div>

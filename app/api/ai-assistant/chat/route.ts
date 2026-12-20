@@ -1,3 +1,4 @@
+import { aiPreferences } from "@/features/user/ai";
 import { currentActor, inWorkspace, personalTasks, boardScope } from "@/db/access";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, tool, stepCountIs, type ModelMessage } from "ai";
@@ -44,6 +45,8 @@ export async function POST(req: Request) {
     });
     if (!existing) return new Response("Conversation not found", { status: 404 });
   }
+  const prefs = await aiPreferences(actor.id);
+  if (!prefs.aiFeaturesEnabled) return new Response("Enable AI in Settings to continue.", {status: 403});
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
   if (!apiKey) return new Response("Gemini is not configured.", { status: 503 });
   const google = createGoogleGenerativeAI({ apiKey });
@@ -70,7 +73,7 @@ export async function POST(req: Request) {
   const deletion = /^delete (task|board) #?([1-9]\d{0,9})$/i.exec(prompt.data);
   const result = streamText({
     model: google(process.env.GEMINI_MODEL || "gemini-3.5-flash"),
-    system: `You are ZSpace's productivity assistant. Today is ${today}. Use concise Markdown.
+    system: `You are ZSpace's productivity assistant. Today is ${today}. Use concise Markdown. Tone: ${prefs.aiTone}. Assistant role: ${prefs.aiBehavior}.
 Only create tasks and boards when requested. Ask for missing names. For deletion require the exact command
 "delete task #123" or "delete board #123". Report success only after a successful tool result.
 You cannot read notes, browse the web, or deliver reminders. Ask users to paste material to summarize.`,
@@ -88,7 +91,7 @@ You cannot read notes, browse the web, or deliver reminders. Ask users to paste 
         }),
         execute: async ({ title, description, priority, dueDate }) => {
           const [task] = await db.insert(tasks).values({
-            ...owner, title, description, priority: priority ?? "medium", dueDate,
+            ...owner, title, description, priority: priority ?? prefs.defaultTaskPriority, dueDate,
             scheduledDate: dueDate, status: dueDate ? "scheduled" : "draft",
           }).returning({ id: tasks.id });
           return { success: true, taskId: task.id };

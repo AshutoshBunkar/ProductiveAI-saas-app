@@ -1,3 +1,4 @@
+import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
@@ -15,6 +16,7 @@ export async function GET() {
   if (!userId) {
     return NextResponse.json({ error: 'Sign in to use this feature.' }, { status: 401 });
   }
+  if (!await aiAllowed(userId)) return NextResponse.json({error: "Enable AI in Settings to continue."}, {status: 403});
 
   const apiKey = process.env.ASSEMBLYAI_API_KEY;
 

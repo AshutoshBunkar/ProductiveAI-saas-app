@@ -1,26 +1,28 @@
 "use client";
 
+import { useSearchParams, useRouter } from "next/navigation";
+import type { getUserSettings, getSettingsCategories } from "./actions";
 import { useState } from "react";
 import { User, CreditCard, Layers, Bot, Settings as SettingsIcon } from "lucide-react";
 import ProfileSettings from "./components/ProfileSettings";
 import SubscriptionSettings from "./components/SubscriptionSettings";
 import CategorySettings from "./components/CategorySettings";
-import AISettings from "./components/AISettings";
-import OtherSettings from "./components/OtherSettings";
-import NotificationSettings from "./components/NotificationSettings";
+import PreferenceForm from "./components/PreferenceForm";
 import { Bell } from "lucide-react";
 
 const tabs = [
   { id: "profile", label: "Profile", icon: User },
   { id: "subscription", label: "Subscription", icon: CreditCard },
   { id: "categories", label: "Categories", icon: Layers },
-  { id: "ai", label: "AI Models", icon: Bot },
+  { id: "ai", label: "AI preferences", icon: Bot },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "other", label: "Preferences", icon: SettingsIcon },
 ];
 
-export default function SettingsClient({ initialSettings, initialCategories }: { initialSettings: any, initialCategories: any[] }) {
-  const [activeTab, setActiveTab] = useState("profile");
+export default function SettingsClient({ initialSettings, initialCategories }: { initialSettings: Awaited<ReturnType<typeof getUserSettings>>, initialCategories: Awaited<ReturnType<typeof getSettingsCategories>> }) {
+  const query = useSearchParams();
+  const router = useRouter();
+  const activeTab = tabs.find(t=>t.id===query.get("tab"))?.id ?? "profile";
   const [settings, setSettings] = useState(initialSettings);
   const [categories, setCategories] = useState(initialCategories);
 
@@ -29,17 +31,11 @@ export default function SettingsClient({ initialSettings, initialCategories }: {
       case "profile":
         return <ProfileSettings />;
       case "subscription":
-        return <SubscriptionSettings settings={settings} />;
+        return <SubscriptionSettings />;
       case "categories":
         return <CategorySettings categories={categories} setCategories={setCategories} />;
-      case "ai":
-        return <AISettings settings={settings} setSettings={setSettings} />;
-      case "notifications":
-        return <NotificationSettings settings={settings} setSettings={setSettings} />;
-      case "other":
-        return <OtherSettings settings={settings} setSettings={setSettings} />;
       default:
-        return null;
+        return <PreferenceForm key={activeTab} tab={activeTab} settings={settings} onSave={patch=>setSettings(prev=>({...prev,...patch}))} />;
     }
   };
 
@@ -50,7 +46,8 @@ export default function SettingsClient({ initialSettings, initialCategories }: {
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              aria-current={activeTab===tab.id ? "page" : undefined}
+              onClick={() => router.replace("/settings?tab=" + tab.id, {scroll:false})}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                 activeTab === tab.id
                   ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-sm border border-zinc-200 dark:border-zinc-700"
@@ -63,7 +60,7 @@ export default function SettingsClient({ initialSettings, initialCategories }: {
           ))}
         </nav>
       </aside>
-      <div className="flex-1 overflow-y-auto p-6 md:p-8">
+      <div className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
         <div className="max-w-2xl">
           {renderContent()}
         </div>

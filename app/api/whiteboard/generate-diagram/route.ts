@@ -1,3 +1,4 @@
+import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
   if (!userId) {
     return NextResponse.json({ error: 'Sign in to use this feature.' }, { status: 401 });
   }
+  if (!await aiAllowed(userId)) return NextResponse.json({error: "Enable AI in Settings to continue."}, {status: 403});
 
   const parsed = diagramRequest.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

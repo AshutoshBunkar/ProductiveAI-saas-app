@@ -1,12 +1,13 @@
 "use client";
 
+import { useCalendarPreferences } from "./CalendarPreferences";
+
 import React, { memo, useMemo, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import {
   Search,
   X,
   SlidersHorizontal,
-  ChevronDown,
   InboxIcon,
 } from "lucide-react";
 import type { Task, TaskFilter, DropData } from "../types/task";
@@ -16,7 +17,7 @@ import {
   applyFilters,
 } from "../store/calendarStore";
 import { useCalendarStore } from "../store/calendarStore";
-import { TASK_CATEGORIES, PRIORITY_CONFIG } from "../constants/categories";
+import { PRIORITY_CONFIG } from "../constants/categories";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -37,6 +38,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
   onDuplicateTask,
   onAddDraftTask,
 }: DraftTaskPanelProps) {
+  const {categories} = useCalendarPreferences();
   const filters = useCalendarStore((s) => s.filters);
   const setFilters = useCalendarStore((s) => s.setFilters);
   const clearFilters = useCalendarStore((s) => s.clearFilters);
@@ -140,7 +142,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
                 Category
               </label>
               <div className="flex flex-wrap gap-1">
-                {TASK_CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <button
                     key={cat.slug}
                     type="button"
@@ -157,7 +159,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
                         : "bg-secondary text-muted-foreground hover:bg-secondary/80",
                     ].join(" ")}
                   >
-                    {cat.name}
+                    {cat.color && <span className="mr-1 inline-block size-2 rounded-full" style={{backgroundColor:cat.color}}/>}{cat.name}
                   </button>
                 ))}
               </div>

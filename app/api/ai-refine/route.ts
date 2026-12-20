@@ -1,3 +1,4 @@
+import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
   if (!userId) {
     return NextResponse.json({ error: 'Sign in to use this feature.' }, { status: 401 });
   }
+  if (!await aiAllowed(userId)) return NextResponse.json({error: "Enable AI in Settings to continue."}, {status: 403});
 
   try {
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;

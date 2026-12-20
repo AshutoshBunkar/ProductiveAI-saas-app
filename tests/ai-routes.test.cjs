@@ -16,6 +16,7 @@ function loadRoute(path, userId, fetch) {
     process: { env: { ASSEMBLYAI_API_KEY: "test", GEMINI_API_KEY: "test" } },
     fetch,
     require(name) {
+      if (name === "@/features/user/ai") return { aiAllowed: async () => userId !== "disabled" };
       if (name === "@/features/whiteboard/diagram") return {};
       if (name === "@clerk/nextjs/server") return { auth: async () => ({ userId }) };
       if (name === "next/server") return { NextResponse: Response };
@@ -28,6 +29,12 @@ function loadRoute(path, userId, fetch) {
 
 const voiceRoutes = ["assemblyai/token", "assemblyai/agent-token"];
 for (const path of [...voiceRoutes, "ai-refine", "whiteboard/generate-diagram"]) {
+  test(path + " honors disabled AI before using providers", async t=>{
+    const fetch = t.mock.fn();
+    const { GET, POST } = loadRoute(path, "disabled", fetch);
+    assert.equal((await (GET ?? POST)({})).status,403);
+    assert.equal(fetch.mock.callCount(),0);
+  });
   test(path + " rejects signed-out requests before reading input or contacting providers", async (t) => {
     const fetch = t.mock.fn();
     const json = t.mock.fn();
