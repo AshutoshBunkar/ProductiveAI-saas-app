@@ -6,10 +6,13 @@ ZSpace brings notes, tasks, whiteboards and calendar planning into a Next.js wor
 
 | Area | Try this |
 | --- | --- |
-| Notes | Capture a project brief and break it into action items. |
-| Tasks | Move a card through the Kanban board as work progresses. |
-| Calendar | Review the schedule alongside the task list. |
-| Whiteboard | Sketch a workflow and test collaboration with a second account. |
+| Notes | Capture a project brief, dictate with voice, and sync changes across your workspace. |
+| Spaces & Pages | Organize rich-text pages into shared spaces with reusable templates. |
+| Tasks | Move cards through the Kanban board with Liveblocks presence and task threads. |
+| Calendar | Schedule tasks and review them alongside synced board items. |
+| Whiteboard | Sketch workflows on Excalidraw or generate diagrams with AI. |
+| AI Assistant | Chat with streaming responses and voice dictation in persistent conversations. |
+| AI Apps | Build and run custom block-based apps with the template builder. |
 
 AI and collaboration features depend on external services. Configure each integration before testing it.
 
@@ -51,23 +54,29 @@ Visit [localhost on port 3000](http://localhost:3000). Sign in and allow the app
 
 | Entry point | Responsibility |
 | --- | --- |
-| [Root layout](app/layout.tsx) | Provides Clerk authentication to the Next.js 16 App Router. |
+| [Root layout](app/layout.tsx) | Provides Clerk authentication, themes, and global styles to the Next.js 16 App Router. |
 | [Dashboard](app/page.tsx) | Checks the session, looks up the user and loads workspace data. |
 | [Database client](db/index.ts) | Connects Drizzle ORM to Neon over HTTP. |
-| [Schema exports](db/schema/index.ts) | Collects table definitions used by the app and Drizzle Kit. |
+| [Access control](db/access.ts) | Centralizes workspace and board permission checks for API routes and actions. |
+| [Schema exports](db/schema/index.ts) | Collects modular table definitions used by the app and Drizzle Kit. |
+| [Theme provider](app/components/ThemeProvider.tsx) | Manages theme tokens and visual scenes across the app. |
 
 ## Useful commands
 
 | Command | Purpose |
 | --- | --- |
+| `npm test` | Run the Node.js test suite under `tests/`. |
+| `npm run typecheck` | Run TypeScript type checking without emitting files. |
+| `npm run lint` | Lint `app`, `features`, `db`, and `proxy.ts` with ESLint. |
 | `npm run db:generate` | Generate migrations from schema changes. |
+| `npm run db:notes` | Run the notes setup script (`scripts/setup-notes.cjs`). |
 | `npm run db:studio` | Inspect the configured database locally. |
 | `npm run build` | Build the Next.js application. |
 | `npm start` | Serve the production build locally. |
 
 ## Roadmap
 
-Planned work includes richer AI-assisted task creation, shared workspace controls, comments, mentions, focus sessions and reminders.
+Planned work includes richer AI-assisted task creation, @mentions, focus sessions, and automated reminder delivery.
 
 ## Contributing
 
