@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -160,7 +161,7 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
               disabled={isSubmitting}
               className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/90 disabled:opacity-60"
             >
-              {isSubmitting ? "Creating…" : "Create board"}
+              {isSubmitting ? <InlineActivity label="Creating" /> : "Create board"}
             </button>
           </div>
         </form>

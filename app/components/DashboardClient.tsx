@@ -1,5 +1,6 @@
 "use client";
 
+import { ActivityDots, LoadingSkeleton } from "@/app/components/Loading";
 import { useEffect, useState } from "react";
 import { Glass } from "./Glass";
 import Link from "next/link";
@@ -96,7 +97,8 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("All");
   const [limit, setLimit] = useState(6);
-  const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState<"notes" | "whiteboard" | null>(null);
+  const busy = creating !== null;
   const [error, setError] = useState("");
   const [local, setLocal] = useState<{ boards: RecentItem[] | null }>();
   const { userId, workspaceId } = data;
@@ -117,7 +119,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
       setNow(new Date());
       setLocal({ boards: read("whiteboard") });
     };
-    const refresh = () => { setBusy(false); sync(); router.refresh(); };
+    const refresh = () => { setCreating(null); sync(); router.refresh(); };
     const timer = window.setInterval(() => setNow(new Date()), 30000);
     sync();
     window.addEventListener("focus", refresh);
@@ -132,7 +134,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   }, [router, userId, workspaceId]);
 
   async function createLocal(area: "notes" | "whiteboard") {
-    setBusy(true);
+    setCreating(area);
     setError("");
     try {
       const response = await fetch("/api/workspaces", { cache: "no-store" });
@@ -152,7 +154,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
       router.push(`/${area}?item=${encodeURIComponent(id)}`);
     } catch {
       setError("Could not create the item. Check the selected workspace and browser storage, then retry.");
-      setBusy(false);
+      setCreating(null);
     }
   }
 
@@ -168,17 +170,25 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   ];
   return (
     <main className="min-h-0 flex-1 dashboard overflow-y-auto text-foreground">
-      <div className="mx-auto max-w-(--workspace-width) space-y-5 px-3 pb-8 sm:px-6 md:pt-4 lg:px-8">
-        <header className="dashboard-scene relative isolate overflow-hidden rounded-[28px] p-5 text-white sm:p-8">
+      <div className="dashboard-content mx-auto max-w-(--workspace-width) space-y-5 pb-8 md:pt-4">
+        <header className="dashboard-scene relative isolate overflow-hidden rounded-(--radius-dock) p-5 text-white sm:p-8">
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium tracking-wide text-white">{data.workspaceName} / Dashboard</p>
+            <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-white">
+              <span className="max-w-[45%] truncate">{data.workspaceName}</span>
+              <span aria-hidden="true">/</span>
+              <span>Dashboard</span>
+              {now && <span className="hidden sm:inline">· {format(now, "EEEE, d MMMM yyyy")}</span>}
+            </p>
             <h1 className="mt-2 workspace-hero wrap-anywhere">{now ? now.getHours() < 12 ? "Good morning" : now.getHours() < 17 ? "Good afternoon" : "Good evening" : "Welcome"}{data.firstName && ", " + data.firstName}</h1>
-            <p className="mt-2 text-sm text-white">{now && format(now, "EEEE, d MMMM yyyy")}</p>
+            <p className="mt-1 text-xs sm:hidden">{now && format(now, "EEEE, d MMMM yyyy")}</p>
+            <p className="workspace-caption max-w-[45ch] text-white">
+              Check upcoming tasks, capture ideas in notes or whiteboards, and pick up where you left off.
+            </p>
           </div>
-          <div className="liquid-actions mt-7 flex flex-wrap gap-2">
+          <div className="liquid-actions mt-5 flex flex-wrap gap-2">
             <Link href="/calendar?new=task" className="liquid-action liquid-primary"><Plus className="size-4"/>New task</Link>
-            <button className={action} disabled={busy || !available} onClick={() => createLocal("notes")}><Glass /><StickyNote className="size-4"/>New note</button>
-            <button className={action} disabled={busy} onClick={() => createLocal("whiteboard")}><Glass /><PenTool className="size-4"/>New whiteboard</button>
+            <button className={action} disabled={busy || !available} aria-busy={creating === "notes"} onClick={() => createLocal("notes")}><Glass />{creating === "notes" ? <ActivityDots /> : <StickyNote className="size-4"/>}New note</button>
+            <button className={action} disabled={busy} aria-busy={creating === "whiteboard"} onClick={() => createLocal("whiteboard")}><Glass />{creating === "whiteboard" ? <ActivityDots /> : <PenTool className="size-4"/>}New whiteboard</button>
             <Link href="/ai-assistant" className={action}><Glass /><Bot className="size-4"/>Ask AI</Link>
           </div>
         </header>
@@ -195,7 +205,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           <p className="mt-2 text-xs text-muted-foreground">Notes · {notesSync.status} {notesSync.status === "Local only" && <button className="underline" onClick={notesSync.retry}>Retry</button>} · Whiteboards are saved in this browser. {local && !local.boards && "Whiteboards could not be read."}</p>
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          {now ? <Agenda data={data} now={now} /> : <div className={panel + " p-6"}>Loading tasks…</div>}
+          {now ? <Agenda data={data} now={now} /> : <div className={panel + " p-6"}><LoadingSkeleton kind="agenda" /></div>}
           <section className={panel + " p-5 sm:p-6"}>
             <h2 className="workspace-heading">Recently updated</h2>
             <div className="my-4 flex flex-wrap gap-2">

@@ -110,7 +110,7 @@
   .space-view { padding: 0 12px 24px; scrollbar-gutter: auto; }
   .editor-list { border: 0; }
   .editor-bar { flex-wrap: wrap; }
-  .canvas-action { padding-inline: 8px; font-size: .75rem; }
+  .canvas-action { padding-inline: 8px; font-size: var(--type-control); }
   .editor-tools { margin: 4px; max-width: calc(100% - 8px); }
   .editor-tools button:not(.editor-palette button) { width: 32px; height: 32px; }
   .editor-palette button { flex-shrink: 0; }
@@ -129,4 +129,11 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   .editor-banner { background: rgb(var(--mist)); }
+}
+
+@media (max-width: 480px) {
+  .canvas-actions { width: 100%; border-radius: var(--radius-panel); }
+  .canvas-actions .canvas-status { flex-basis: 100%; justify-content: center; background: transparent; box-shadow: none; }
+  .canvas-actions .canvas-action { padding-inline: 6px; gap: 4px; }
+  .canvas-actions .canvas-action:last-child { min-width: var(--control-size); }
 }

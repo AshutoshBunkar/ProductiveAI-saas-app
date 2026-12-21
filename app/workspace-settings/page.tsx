@@ -1,12 +1,14 @@
 "use client";
 
+import { LoadingSkeleton, InlineActivity } from "@/app/components/Loading";
 import { useEffect, useState } from "react";
 import { Users, Trash2, ShieldAlert, X } from "lucide-react";
 
+import Link from "next/link";
 import Image from "next/image";
 import AppShell from "@/app/components/AppShell";
 
-type Workspace = { id: number; name: string; role: string };
+type Workspace = { id: number; name: string; description?: string | null; role: string };
 type Member = {
   id: number; userId: number; name: string | null; email: string;
   imageUrl: string | null; role: string; isSelf: boolean;
@@ -156,16 +158,23 @@ export default function WorkspaceSettingsPage() {
     }
   };
 
-  if (isLoading || !workspace) {
+  if (isLoading) return (
+    <AppShell><main className="account-view"><LoadingSkeleton kind="settings" /></main></AppShell>
+  );
+
+  if (!workspace) {
     return (
       <AppShell>
         <main className="account-view grid place-items-center">
           <section className="account-status max-w-md">
             <h1 className="workspace-heading">Workspace settings</h1>
             <p className="mt-3 text-sm text-muted-foreground" role={loadError ? "alert" : "status"}>
-              {isLoading ? "Loading workspace settings..." : loadError ||
+              {loadError ||
                 "You’re in Personal. Choose or create a workspace in the sidebar to manage its members."}
             </p>
+            {!loadError && (
+              <Link href="/workspaces/create" className="account-primary mt-4">Create workspace</Link>
+            )}
           </section>
         </main>
       </AppShell>
@@ -179,12 +188,20 @@ export default function WorkspaceSettingsPage() {
     <AppShell>
       <main className="account-view">
         <div className="account-container">
-          <header className="editor-banner rounded-[28px] p-5 sm:p-6">
+          <header className="editor-banner workspace-banner">
             <h1 className="workspace-title sr-only md:not-sr-only">Workspace settings</h1>
             <div className="flex flex-wrap items-center gap-2 text-sm md:mt-3">
               <strong className="[overflow-wrap:anywhere]">{workspace.name}</strong>
               <span className="rounded-full bg-secondary px-3 py-1 text-xs capitalize text-foreground">{workspace.role}</span>
             </div>
+            {workspace.description?.trim() && (
+              <p className="workspace-caption whitespace-pre-line wrap-anywhere">{workspace.description.trim()}</p>
+            )}
+            <p className="workspace-caption">
+              {isOwner ? "Invite teammates, change member roles and manage who has access to this workspace."
+                : isAdmin ? "Invite members, review invitations and remove members from this workspace."
+                : "See who belongs to this workspace and check their roles. Ask an owner or admin to invite someone."}
+            </p>
           </header>
           {loadError && <p role="alert" className="account-error">{loadError}</p>}
           <div className="workspace-layout">
@@ -249,7 +266,7 @@ export default function WorkspaceSettingsPage() {
               {isAdmin && (
                 <section className="account-card min-w-0">
                   <h2 className="workspace-heading">Invite a member</h2>
-                  <p className="my-3 text-sm text-muted-foreground">Share the link yourself. No email will be sent.</p>
+                  <p className="my-3 text-sm text-muted-foreground">Create a link for a specific email address, then share it yourself. ZSpace won’t send an email.</p>
                   <form onSubmit={handleInvite} className="flex flex-col gap-3">
                     <input type="email" aria-label="Email address" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)}
                       placeholder="Email address" className="account-field w-full" required />
@@ -258,7 +275,7 @@ export default function WorkspaceSettingsPage() {
                       {isOwner && <option value="admin">Admin</option>}
                     </select>
                     <button type="submit" disabled={isInviting || !inviteEmail} className="account-primary">
-                      {isInviting ? "Creating..." : "Create invite link"}
+                      {isInviting ? <InlineActivity label="Creating link" /> : "Create invite link"}
                     </button>
                     {message && <p role="status" className="text-sm">{message}</p>}
                   </form>
@@ -266,10 +283,14 @@ export default function WorkspaceSettingsPage() {
               )}
               <section className="account-card flex flex-col gap-4">
                 <h2 className="account-error flex items-center gap-2 font-medium"><ShieldAlert size={18} />Danger zone</h2>
+                <p className="text-sm text-muted-foreground">
+                  {isOwner ? "Deleting this workspace removes access for everyone in it."
+                    : "Leaving removes your access. You’ll need a new invitation to rejoin."}
+                </p>
                 {isOwner ? (
-                  <button onClick={handleDeleteWorkspace} className="account-danger"><Trash2 size={16} />Delete Workspace</button>
+                  <button onClick={handleDeleteWorkspace} className="account-danger"><Trash2 size={16} />Delete workspace</button>
                 ) : (
-                  <button onClick={handleLeaveWorkspace} className="account-danger">Leave Workspace</button>
+                  <button onClick={handleLeaveWorkspace} className="account-danger">Leave workspace</button>
                 )}
               </section>
             </div>

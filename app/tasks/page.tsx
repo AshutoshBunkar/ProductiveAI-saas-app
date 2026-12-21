@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/components/Loading";
 import "../planning.css";
 import dynamic from "next/dynamic";
 
@@ -7,16 +8,7 @@ const KanbanModule = dynamic(
   () => import("@/features/tasks/components/KanbanModule"),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
-          <p className="text-sm font-medium text-muted-foreground">
-            Loading board…
-          </p>
-        </div>
-      </div>
-    ),
+    loading: () => <LoadingSkeleton kind="board" />,
   }
 );
 

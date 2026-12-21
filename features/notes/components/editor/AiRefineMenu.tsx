@@ -1,12 +1,12 @@
 'use client';
 
+import { ActivityDots } from "@/app/components/Loading";
 import { Glass } from "@/app/components/Glass";
 
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDownUp,
   ChevronRight,
-  Loader2,
   MessageSquare,
   Scissors,
   Smile,
@@ -185,7 +185,7 @@ export function AiRefineMenu({ editor, onClose }: AiRefineMenuProps) {
           >
             <span className="shrink-0 text-primary">
               {loading === action.id ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <ActivityDots />
               ) : (
                 action.icon
               )}

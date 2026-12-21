@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import React, { useState } from "react";
 import { X, Check } from "lucide-react";
 
@@ -82,7 +83,7 @@ function ColorPickerForm({ onClose, initialColor, onColorChange, title }: Omit<P
               disabled={loading || !selectedColor}
               className="px-4 py-2 min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium rounded-full shadow-sm transition-colors disabled:opacity-50"
             >
-              {loading ? "Saving..." : "Save"}
+              {loading ? <InlineActivity label="Saving" /> : "Save"}
             </button>
           </div>
         </form>

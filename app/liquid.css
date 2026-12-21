@@ -87,6 +87,27 @@
   outline-offset: 2px;
 }
 .dashboard { container-type: inline-size; }
+.dashboard-content { padding-inline: var(--gutter); }
+.workspace-banner {
+  padding: var(--banner-padding);
+  border-radius: var(--radius-dock);
+  border: 1px solid var(--edge);
+}
+.workspace-banner .workspace-caption { max-width: 65ch; }
+.workspace-title, .workspace-heading { overflow-wrap: anywhere; text-wrap: pretty; }
+.liquid-sidebar nav { overscroll-behavior: contain; scroll-padding-block: var(--space-sm); }
+.liquid-sidebar .liquid-nav[aria-current] {
+  font-weight: 600;
+  box-shadow: var(--selected-rim);
+  background-image: linear-gradient(110deg, #ffffff12, transparent 65%);
+}
+.liquid-sidebar .liquid-nav[aria-current]:hover { background-color: var(--primary-hover); }
+.liquid-sidebar .liquid-nav:focus-visible { box-shadow: none; }
+.liquid-mobile .nav-progress { display: none; }
+.liquid-mobile :is(button,a) { flex-shrink: 0; }
+@media (forced-colors: active) {
+  .liquid-nav[aria-current], .settings-tab[aria-current] { outline: 2px solid Highlight; }
+}
 .dashboard-scene :focus-visible { outline-color: white; }
 .liquid-action {
   position: relative;
@@ -150,4 +171,17 @@
 @supports not (backdrop-filter: blur(1px)) {
   .glass-layer { background: rgb(var(--mist)); }
   .liquid-action .glass-layer { background: #25414a; }
+}
+
+.workspace-caption {
+  margin-top: var(--space-sm);
+  font-size: .9375rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.editor-banner .workspace-caption { max-width: 62ch; }
+.dashboard-scene .workspace-caption { text-shadow: 0 1px 4px #021824b3; }
+@media (max-width: 767px) {
+  .workspace-caption { font-size: .875rem; }
+  .account-view .sr-only + .workspace-caption { margin-top: 0; }
 }

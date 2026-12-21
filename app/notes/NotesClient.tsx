@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingSkeleton } from "@/app/components/Loading";
 import { Glass } from "@/app/components/Glass";
 
 import { useCallback, useState } from 'react';
@@ -37,7 +38,7 @@ export default function NotesClient({ userId, workspaceId }: { userId: string; w
   if (sync.status === "Storage unavailable" || sync.status === "Workspace changed") {
     return <div className="flex items-center gap-3 p-6"><BackButton /><p>{sync.status}. <a className="underline" href="/notes">Reload Notes</a></p></div>;
   }
-  if (!sync.ready) return <p className="p-6">Loading notes…</p>;
+  if (!sync.ready) return <LoadingSkeleton kind="notes" />;
   return <NotesContent sync={sync} missing={missing} />;
 }
 

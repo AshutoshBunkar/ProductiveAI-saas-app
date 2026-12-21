@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { Glass } from "@/app/components/Glass";
 
 import { useState } from "react";
@@ -59,9 +60,9 @@ export default function AITemplateBuilderView({initialApps,loadError}:{initialAp
   return (
     <main className="ai-view min-h-0 flex-1 overflow-y-auto">
       <div className="ai-library mx-auto max-w-(--workspace-width) space-y-6">
-        <header className="editor-banner rounded-[28px] p-5 sm:p-7">
+        <header className="editor-banner workspace-banner">
           <h1 className="workspace-title">AI App Builder</h1>
-          <p className="mt-2 max-w-lg text-sm text-foreground">Describe a tracker or pick a starter. Your apps are private to you in this workspace.</p>
+          <p className="workspace-caption max-w-lg">Describe a tracker or pick a starter. Your apps are private to you in this workspace.</p>
         </header>
         <section className="ai-panel space-y-4">
           {!plan ? <>
@@ -72,7 +73,7 @@ export default function AITemplateBuilderView({initialApps,loadError}:{initialAp
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">{prompt.length} / 500</span>
               <button className="ai-primary" disabled={!!busy || !prompt.trim()} onClick={generate}>
-                <Sparkles size={16}/>{busy==="generate" ? "Designing…" : "Preview with Gemini"}
+                {busy==="generate" ? <InlineActivity label="Designing app" /> : <><Sparkles size={16}/>Preview with Gemini</>}
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
@@ -101,7 +102,7 @@ export default function AITemplateBuilderView({initialApps,loadError}:{initialAp
             <div className="flex justify-end gap-4">
               <button className="ai-secondary" disabled={!!busy} onClick={()=>{setPlan(undefined);setError("");}}>Back</button>
               <button className="ai-primary" disabled={!!busy || !plan.appName.trim()} onClick={create}>
-                {busy==="create" ? "Creating…" : "Create app"}
+                {busy==="create" ? <InlineActivity label="Creating app" /> : "Create app"}
               </button>
             </div>
           </>}

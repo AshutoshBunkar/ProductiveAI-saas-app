@@ -4,6 +4,7 @@
 // Renders the list of board collaborators with role badges, presence status,
 // and remove/role-change controls for owners.
 
+import { ActivityDots } from "@/app/components/Loading";
 import { useState } from "react";
 import { Crown, Eye, Pencil, Trash2, ChevronDown } from "lucide-react";
 import type { BoardMemberRole } from "../types";
@@ -170,12 +171,12 @@ export default function MemberList({
                 <button
                   type="button"
                   onClick={() => handleRemove(member.id)}
-                  disabled={isRemoving}
+                  disabled={isRemoving} aria-busy={isRemoving}
                   className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
                   aria-label={`Remove ${member.name ?? member.email}`}
                 >
                   {isRemoving ? (
-                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border border-t-red-500" />
+                    <ActivityDots />
                   ) : (
                     <Trash2 className="h-3.5 w-3.5" />
                   )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { useEffect, useRef, useState } from "react";
 import { Bell, X } from "lucide-react";
 import Link from "next/link";
@@ -59,7 +60,7 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
       </header>
       <div className="space-y-3 text-sm">
         {failed ? <button onClick={()=>window.dispatchEvent(new Event("preferences-changed"))}>Could not load notifications. Retry</button>
-          : !data ? "Loading…" : !count ? "No pending alerts." : null}
+          : !data ? <span role="status"><InlineActivity label="Loading notifications" /></span> : !count ? "No pending alerts." : null}
         {data?.invites.map(i=><div key={i.id} className="rounded-lg border border-border p-3">
           <p className="break-words">Invitation to {i.name}</p>
           <a className="font-medium text-primary" href={"/workspaces/invite/"+encodeURIComponent(i.token)}>Accept invitation and switch workspace</a>

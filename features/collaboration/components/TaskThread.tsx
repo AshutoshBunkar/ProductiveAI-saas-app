@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import dynamic from "next/dynamic";
 import { useStatus, useThreads } from "../liveblocks/config";
 import { usePresence } from "../hooks/usePresence";
@@ -17,7 +18,7 @@ export default function TaskThread({ taskId, taskTitle }: {taskId:number; taskTi
   const { setCommenting, clearActivity } = usePresence();
 
   if (error || status === "disconnected") return <p role="alert">Comments unavailable. Reconnect and try again.</p>;
-  if (isLoading) return <p role="status">Loading comments…</p>;
+  if (isLoading) return <p role="status"><InlineActivity label="Loading comments" /></p>;
   const writable = !isViewer && status === "connected";
   const first = threads?.[0];
   return (

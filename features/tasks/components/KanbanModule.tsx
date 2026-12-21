@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/components/Loading";
 import { useEffect, useState } from "react";
 import { useBoardStore } from "../store/useBoardStore";
 import BoardSidebar from "./BoardSidebar";
@@ -22,16 +23,7 @@ export default function KanbanModule() {
     loadLabels();
   }, [loadBoards, loadLabels]);
 
-  if (isLoadingBoards) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-border border-t-primary" />
-          <p className="text-sm font-medium text-muted-foreground">Loading boards…</p>
-        </div>
-      </div>
-    );
-  }
+  if (isLoadingBoards) return <LoadingSkeleton kind="board" />;
 
   // The board content that needs collaboration context
   const boardContent = (

@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import React, { useState } from "react";
 import { X, FileText, LayoutTemplate } from "lucide-react";
 import { createPage } from "../actions";
@@ -90,7 +91,7 @@ export function CreatePageModal({ isOpen, onClose, spaceId }: Props) {
               disabled={isLoading || !title.trim()}
               className="w-full py-2.5 px-4 min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-full shadow-sm  transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? "Creating..." : "Create Page"}
+              {isLoading ? <InlineActivity label="Creating" /> : "Create Page"}
             </button>
           </div>
         </form>

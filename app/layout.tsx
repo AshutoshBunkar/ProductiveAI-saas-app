@@ -8,6 +8,7 @@ import "./liquid.css";
 import "./editors.css";
 import "./account.css";
 import "./scenes.css";
+import "./loading.css";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

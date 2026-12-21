@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { useState } from "react";
 import { createSettingsCategory, updateSettingsCategory, deleteSettingsCategory } from "../actions";
 import { TASK_CATEGORIES } from "@/features/calendar/constants/categories";
@@ -59,7 +60,7 @@ export default function CategorySettings({categories,setCategories}: {
         <button disabled={!draft.name.trim()} className="account-primary">{editing ? "Save" : "Add"}</button>
         {editing && <button type="button" className="account-secondary" onClick={reset}>Cancel</button>}
       </form>
-      <p role="status" className="text-sm">{busy ? "Saving…" : message}</p>
+      <p role="status" className="text-sm">{busy ? <InlineActivity label="Saving" /> : message}</p>
       {categories.map(c=><div key={c.id} className="flex flex-wrap items-center gap-2 border-b border-border py-3 text-sm">
         <span className="size-3 rounded-full" style={{backgroundColor:c.color}}/>
         <span className="min-w-0 flex-1 break-words">{c.name}</span>

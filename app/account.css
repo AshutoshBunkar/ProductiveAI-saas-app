@@ -13,7 +13,10 @@
   --tint: rgb(var(--mist) / .84);
 }
 .account-auth :is(.cl-rootBox, .cl-cardBox) { width: 100%; min-width: 0; max-width: 100%; }
-.account-view { flex: 1; min-height: 0; overflow: auto; padding: var(--gutter); }
+.account-view { flex: 1; min-height: 0; overflow: auto; padding: var(--space-md) var(--gutter) 2rem; }
+@media (max-width: 767px) {
+  .liquid-shell .account-view { padding-top: 0; }
+}
 .account-container { max-width: calc(var(--workspace-width) - 4rem); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .account-card, .account-status, .account-dialog {
   color: hsl(var(--foreground));
@@ -56,7 +59,8 @@
 .account-secondary { border: 1px solid hsl(var(--border)); }
 .account-secondary:enabled:hover, .settings-tab:hover { background: hsl(var(--secondary)); }
 .account-primary, .settings-tab[aria-current] { color: hsl(var(--primary-foreground)); background: hsl(var(--primary)); }
-.account-primary:enabled:hover { background: color-mix(in srgb, hsl(var(--primary)), hsl(var(--ring)) 25%); }
+.account-primary:enabled:hover { background: var(--primary-hover); }
+.settings-tab[aria-current] { box-shadow: var(--selected-rim); }
 .account-danger, .account-error { color: #a43232; }
 [data-theme="dark"] :is(.account-danger, .account-error) { color: #ffa7a2; }
 .account-danger { background: hsl(var(--destructive) / .09); }

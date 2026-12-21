@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import React, { useState } from "react";
 import { X, Check } from "lucide-react";
 import { createSpace } from "../actions";
@@ -105,7 +106,7 @@ export function CreateSpaceModal({ isOpen, onClose, onSuccess }: Props) {
               disabled={isLoading || !name.trim()}
               className="w-full py-2.5 px-4 min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-full shadow-sm  transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? "Creating..." : "Create Space"}
+              {isLoading ? <InlineActivity label="Creating" /> : "Create Space"}
             </button>
           </div>
         </form>

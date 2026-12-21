@@ -382,9 +382,9 @@ function EmptyState() {
         <FileText className="h-8 w-8" />
       </span>
       <div>
-        <p className="text-lg font-semibold text-foreground">No note selected</p>
+        <p className="text-lg font-semibold text-foreground">Notes</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Pick a note from the sidebar or create a new one.
+          Open a note or start a new one to capture ideas, checklists and links.
         </p>
       </div>
       <button

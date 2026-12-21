@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FolderOpen, ArrowRight } from "lucide-react";
@@ -45,9 +46,9 @@ export default function CreateWorkspacePage() {
             <div className="mb-4 grid h-12 w-12 place-items-center rounded-full bg-secondary text-primary">
               <FolderOpen className="h-6 w-6" />
             </div>
-            <h1 className="workspace-title">Create Workspace</h1>
+            <h1 className="workspace-title">Create workspace</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Workspaces help you organize your team, pages, and projects.
+              Keep tasks, notes and pages together for a project. Invite teammates from Workspace settings.
             </p>
           </div>
 
@@ -94,7 +95,7 @@ export default function CreateWorkspacePage() {
                 disabled={isSubmitting || !name || !slug}
                 className="account-primary w-full"
               >
-                {isSubmitting ? "Creating..." : "Create Workspace"}
+                {isSubmitting ? <InlineActivity label="Creating" /> : "Create workspace"}
                 {!isSubmitting && <ArrowRight className="h-4 w-4" />}
               </button>
             </div>

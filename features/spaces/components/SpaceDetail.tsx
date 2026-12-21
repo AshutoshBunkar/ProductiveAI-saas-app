@@ -133,7 +133,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
       {error && <p role="alert" className="p-3 text-red-700 dark:text-red-300">{error}</p>}
       <div className="w-full max-w-(--workspace-width) mx-auto">
         {/* Breadcrumb & Header */}
-        <div className="editor-banner space-heading mb-5 flex flex-wrap justify-between items-center gap-4 rounded-[28px] p-5 sm:p-6">
+        <div className="editor-banner space-heading mb-5 flex flex-wrap justify-between items-center gap-4 workspace-banner">
           <div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4 font-medium">
               <Link href="/pages-spaces" className="hover:text-primary transition-colors">ALL SPACES</Link>

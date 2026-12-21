@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -65,7 +66,7 @@ export default function CreateWorkspaceModal({ onClose, onSuccess }: Props) {
         className="account-dialog w-full max-w-md"
       >
         <div className="flex items-center justify-between border-b border-border p-4 md:p-6">
-          <h2 className="workspace-heading">Create Workspace</h2>
+          <h2 className="workspace-heading">Create workspace</h2>
           <button 
             onClick={onClose}
             disabled={isProcessing}
@@ -76,6 +77,7 @@ export default function CreateWorkspaceModal({ onClose, onSuccess }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 md:p-6 flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">Keep tasks, notes and pages together for a project. You can invite teammates from Workspace settings.</p>
           {error && (
             <div role="alert" className="account-error text-sm">
               {error}
@@ -83,7 +85,7 @@ export default function CreateWorkspaceModal({ onClose, onSuccess }: Props) {
           )}
           
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="workspace-name" className="text-sm font-medium">Workspace Name *</label>
+            <label htmlFor="workspace-name" className="text-sm font-medium">Workspace name *</label>
             <input id="workspace-name"
               type="text" 
               value={name}
@@ -96,7 +98,7 @@ export default function CreateWorkspaceModal({ onClose, onSuccess }: Props) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="workspace-description" className="text-sm font-medium">Description</label>
+            <label htmlFor="workspace-description" className="text-sm font-medium">Description (optional)</label>
             <textarea id="workspace-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -111,7 +113,7 @@ export default function CreateWorkspaceModal({ onClose, onSuccess }: Props) {
             disabled={!name.trim() || isProcessing}
             className="account-primary mt-2 w-full"
           >
-            {isProcessing ? "Creating..." : "Create Workspace"}
+            {isProcessing ? <InlineActivity label="Creating" /> : "Create workspace"}
           </button>
         </form>
       </div>

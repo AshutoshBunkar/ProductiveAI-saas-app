@@ -1,8 +1,9 @@
 "use client";
 
+import { LiquidOrb } from "@/app/components/Loading";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, XCircle, Loader2, Users } from "lucide-react";
+import { CheckCircle2, XCircle, Users } from "lucide-react";
 import { acceptInvite } from "@/features/collaboration/services/collaborationService";
 
 interface Props {
@@ -64,7 +65,7 @@ export default function InviteAcceptor({ token }: Props) {
       )}
       {status === "loading" && (
         <>
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary mb-3" />
+          <span className="mb-3 block text-4xl"><LiquidOrb /></span>
           <h1 className="text-lg font-semibold text-foreground">Joining board…</h1>
           <p className="mt-1 text-sm text-muted-foreground">Validating your invite token.</p>
         </>

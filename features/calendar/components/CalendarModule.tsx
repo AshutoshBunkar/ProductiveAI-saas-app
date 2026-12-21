@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/components/Loading";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   DndContext,
@@ -31,6 +32,7 @@ import type { TaskFormValues } from "../validators/taskSchema";
 // Root client component. Mounts DndContext and orchestrates all state.
 
 export default function CalendarModule() {
+  const loading = useCalendarStore(s => s.isLoading);
   const tasks = useCalendarStore((s) => s.tasks);
   const error = useCalendarStore((s) => s.error);
 
@@ -145,6 +147,8 @@ export default function CalendarModule() {
   }, [error, clearError]);
 
   // ─────────────────────────────────────────────────────────────────────────────
+
+  if (loading && !tasks.length && !error && !dialogOpen) return <LoadingSkeleton kind="calendar" />;
 
   return (
     <DndContext

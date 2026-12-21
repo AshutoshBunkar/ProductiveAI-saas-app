@@ -4,6 +4,7 @@
 // Full slide-over panel for board collaboration management.
 // Shows: board info, live member list, invite form.
 
+import { ActivityDots } from "@/app/components/Loading";
 import { useBroadcastEvent } from "../liveblocks/config";
 import { useEffect, useRef, useState } from "react";
 import { X, Users, Info } from "lucide-react";
@@ -138,8 +139,8 @@ export default function CollaborationPanel({
               <button onClick={() => {setFailure(""); refetch();}} className="ml-2 underline">Refresh members</button>
             </p>}
             {isLoading ? (
-              <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
+              <div role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                <ActivityDots />
                 Loading members…
               </div>
             ) : (

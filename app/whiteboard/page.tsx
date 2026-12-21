@@ -130,11 +130,11 @@ function WhiteboardContent() {
           {/* Breadcrumb path */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground font-sans">
-              <span className="truncate">Whiteboards</span>
+              <span className="shrink-0 font-semibold text-foreground">Whiteboard</span>
               {boardName && (
                 <>
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate font-semibold text-foreground">
+                  <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 sm:block" />
+                  <span className="hidden truncate sm:block">
                     {boardName}
                   </span>
                 </>

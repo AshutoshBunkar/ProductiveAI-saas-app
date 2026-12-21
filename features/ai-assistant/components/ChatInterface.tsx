@@ -1,5 +1,6 @@
 "use client";
 
+import { LiquidOrb } from "@/app/components/Loading";
 import { useChat } from "@ai-sdk/react";
 import { useRouter } from "next/navigation";
 import { DefaultChatTransport, type UIMessage } from "ai";
@@ -91,7 +92,7 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
         </span>
         <div>
           <h1 className="workspace-title">AI Assistant</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Gemini &middot; Tasks, boards and planning</p>
+          <p className="text-xs text-muted-foreground sm:text-sm">Ask Gemini about your tasks and boards, or plan your next steps.</p>
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-5 sm:px-5">
@@ -126,11 +127,9 @@ export function ChatInterface({ id, initialMessages = [] }: ChatInterfaceProps) 
                 <MessageBubble key={message.id} message={message} />
               ))}
               {isLoading && (
-                <div role="status" className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-primary" />
-                  </div>
-                  <span>AI is thinking...</span>
+                <div role="status" className="ai-thinking">
+                  <LiquidOrb />
+                  {status === "submitted" ? "Preparing a response" : "Writing response"}
                 </div>
               )}
               <div ref={messagesEndRef} />

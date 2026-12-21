@@ -49,7 +49,7 @@ export const CalendarHeader = memo(function CalendarHeader({
   return (
     <header className="planner-banner flex flex-wrap items-center justify-between gap-3">
       {/* Left group: title + month/year pickers */}
-      <div className="flex min-w-0 items-center">
+      <div className="min-w-0">
         {/* Month/Year label as dropdown trigger */}
         <MonthYearPicker
           currentMonth={currentMonth}
@@ -58,6 +58,7 @@ export const CalendarHeader = memo(function CalendarHeader({
           onMonthSelect={onMonthSelect}
           onYearSelect={onYearSelect}
         />
+        <p className="pl-2 text-sm text-muted-foreground">Schedule tasks and review upcoming deadlines.</p>
       </div>
 
       {/* Right group: actions */}

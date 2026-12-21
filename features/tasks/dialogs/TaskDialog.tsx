@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { useEffect, useState } from "react";
 import { X, Calendar, FileText, ChevronDown } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
@@ -393,8 +394,8 @@ export default function TaskDialog(props: Props) {
             >
               {isSubmitting
                 ? mode === "create"
-                  ? "Adding…"
-                  : "Saving…"
+                  ? <InlineActivity label="Adding" />
+                  : <InlineActivity label="Saving" />
                 : mode === "create"
                 ? "Add task"
                 : "Save changes"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useBoardStore } from "../store/useBoardStore";
@@ -99,7 +100,7 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
                 disabled={isSaving || !name.trim()}
                 className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
               >
-                {isSaving ? "Saving…" : "Save"}
+                {isSaving ? <InlineActivity label="Saving" /> : "Save"}
               </button>
             </div>
           </div>

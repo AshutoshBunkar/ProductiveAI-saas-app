@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bot,
@@ -21,6 +21,7 @@ import {
   Settings2,
   Sparkles,
   Star,
+  X,
 } from "lucide-react";
 import { AppIcon } from "@/features/ai-apps/components/AppIcon";
 import type { AppSummary } from "@/features/ai-apps/config";
@@ -28,6 +29,7 @@ import { getGeneratedApps } from "@/features/ai-apps/actions";
 import { getDynamicSidebarData } from "./sidebar-actions";
 import { Glass } from "./Glass";
 import BackButton from "./BackButton";
+import { tabTitles } from "./routeTitles";
 import Inbox from "./Inbox";
 import dynamic from "next/dynamic";
 import CreateWorkspaceModal from "./CreateWorkspaceModal";
@@ -47,59 +49,46 @@ type NavigationItem = {
 
 const navigationItems: NavigationItem[] = [
   {
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    href: "/",
+    label: tabTitles["/"], icon: LayoutDashboard, href: "/",
   },
   {
-    label: "AI Assistant",
-    icon: Bot,
-    href: "/ai-assistant",
+    label: tabTitles["/ai-assistant"], icon: Bot, href: "/ai-assistant",
   },
   {
-    label: "Calendar",
-    icon: CalendarDays,
-    href: "/calendar",
+    label: tabTitles["/calendar"], icon: CalendarDays, href: "/calendar",
   },
   {
-    label: "Tasks / Kanban",
-    icon: ClipboardList,
-    href: "/tasks",
+    label: tabTitles["/tasks"], icon: ClipboardList, href: "/tasks",
   },
   {
-    label: "Notes",
-    icon: FileText,
-    href: "/notes",
+    label: tabTitles["/notes"], icon: FileText, href: "/notes",
   },
   {
-    label: "Whiteboard",
-    icon: PenTool,
-    href: "/whiteboard",
+    label: tabTitles["/whiteboard"], icon: PenTool, href: "/whiteboard",
   },
   {
-    label: "Page Spaces",
-    icon: FolderOpen,
-    href: "/pages-spaces",
+    label: tabTitles["/pages-spaces"], icon: FolderOpen, href: "/pages-spaces",
   },
   {
-    label: "AI App Builder",
-    icon: Sparkles,
-    href: "/ai-template-builder",
+    label: tabTitles["/ai-template-builder"], icon: Sparkles, href: "/ai-template-builder",
   },
   {
-    label: "Settings",
-    icon: Settings,
-    href: "/settings",
+    label: tabTitles["/settings"], icon: Settings, href: "/settings",
   },
 ];
 
 // ─── Workspace Items ──────────────────────────────────────────────────────────
 
 const workspaceItems = [
-  { label: "Workspace Settings", icon: Settings2, href: "/workspace-settings" },
+  { label: tabTitles["/workspace-settings"], icon: Settings2, href: "/workspace-settings" },
 ];
 
 // ─── AppShell ─────────────────────────────────────────────────────────────────
+
+function NavigationProgress() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="nav-progress" aria-hidden="true" /> : null;
+}
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -123,11 +112,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => mobile.removeEventListener("change", resetDrawer);
   }, []);
   const [pinnedApps, setPinnedApps] = useState<AppSummary[]>([]);
-  const [workspaces, setWorkspaces] = useState<{id:number; name:string; role:string}[]>([]);
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(null);
+  const [workspaces, setWorkspaces] = useState<{id:number; name:string; role:string; description?:string | null}[]>([]);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [dynamicSidebarData, setDynamicSidebarData] = useState<NonNullable<Awaited<ReturnType<typeof getDynamicSidebarData>>["data"]>>({ recentPages: [], favoritePages: [], recentSpaces: [] });
   const pathname = usePathname();
+  const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId);
+  const mobileTitle = navigationItems.find(item => item.href === pathname)?.label
+    ?? workspaceItems.find(item => item.href === pathname)?.label
+    ?? (pathname.startsWith("/ai-apps/") ? pinnedApps.find(app => pathname === `/ai-apps/${app.id}`)?.appName ?? "AI app"
+      : pathname.includes("/pages/") ? "Page"
+      : pathname.startsWith("/pages-spaces/") ? "Space"
+      : pathname === "/workspaces/create" ? "Create workspace" : "ZSpace");
   
   const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
   const workspaceDropdownRef = useRef<HTMLDivElement>(null);
@@ -220,9 +216,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             }
           }}
           className={[
-            "glass-host liquid-sidebar fixed inset-y-3 left-3 z-50 flex w-[min(260px,85vw)] flex-col transition-[width,translate] duration-300 ease-out md:relative md:inset-auto md:z-20 md:m-4 md:mr-0 md:translate-x-0",
+            "glass-host liquid-sidebar fixed inset-y-3 left-3 z-50 flex w-[min(260px,85vw)] flex-col transition-opacity duration-150 ease-out md:transition-[width] md:relative md:inset-auto md:z-20 md:m-4 md:mr-0",
             isCollapsed ? "sidebar-compact md:w-[72px]" : "md:w-[260px]",
-            isMobileOpen ? "translate-x-0" : "invisible -translate-x-[calc(100%+32px)] md:visible md:translate-x-0",
+            isMobileOpen ? "opacity-100" : "invisible opacity-0 md:visible md:opacity-100",
           ].join(" ")}
         >
           <Glass />
@@ -230,7 +226,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             className="absolute -right-3 top-6 hidden size-7 place-items-center rounded-full before:absolute before:-inset-2 border border-border bg-card text-muted-foreground shadow-sm transition hover:text-foreground md:grid z-10"
-            onClick={() => setIsCollapsed((v) => !v)}
+            onClick={() => { setIsWorkspaceDropdownOpen(false); setIsCollapsed(v => !v); }}
             type="button"
           >
             {isCollapsed ? (
@@ -240,12 +236,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </button>
 
+          <button type="button" aria-label="Close navigation" onClick={() => setIsMobileOpen(false)}
+            className="absolute right-2 top-3 z-10 grid size-11 place-items-center rounded-full hover:bg-secondary md:hidden">
+            <X size={18} />
+          </button>
           {/* Workspace Switcher Top Section */}
-          <div className="relative p-3" ref={workspaceDropdownRef}>
+          <div className="relative p-3 pr-12 md:pr-3" ref={workspaceDropdownRef}>
             <button
               ref={workspaceTrigger}
-              aria-label="Workspace menu" aria-expanded={isWorkspaceDropdownOpen}
-              onClick={() => setIsWorkspaceDropdownOpen(!isWorkspaceDropdownOpen)}
+              aria-label="Workspace menu" title={activeWorkspace?.name ?? "Workspace menu"} aria-expanded={isWorkspaceDropdownOpen}
+              onClick={() => {
+                setIsCollapsed(false);
+                setIsWorkspaceDropdownOpen(!isWorkspaceDropdownOpen);
+              }}
               className={[
                 "flex w-full items-center gap-3 rounded-full min-h-11 p-2 text-left transition hover:bg-secondary",
                 isCollapsed ? "justify-center" : "justify-between",
@@ -256,10 +259,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {!isCollapsed && (
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-foreground">
-                      {workspaces.find(w => w.id === activeWorkspaceId)?.name || "Personal"}
+                      {activeWorkspace?.name ?? (activeWorkspaceId === null ? "Personal" : "Workspace")}
                     </p>
                     <p className="truncate text-xs font-medium text-muted-foreground">
-                      {workspaces.find(w => w.id === activeWorkspaceId)?.role ?? "Private"}
+                      {activeWorkspace?.role ?? (activeWorkspaceId === null ? "Private" : "Switch workspace")}
                     </p>
                   </div>
                 )}
@@ -277,19 +280,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   Workspaces
                 </div>
                 <div className="max-h-48 overflow-y-auto">
-                  {[{ id: null, name: "Personal" }, ...workspaces].map((ws) => {
+                  {[{ id: null, name: "Personal", description: "Your private workspace" }, ...workspaces].map((ws) => {
                     const isActive = ws.id === activeWorkspaceId;
                     return (
                       <button 
                         key={ws.id ?? "personal"}
+                        aria-current={isActive ? "true" : undefined}
                         onClick={() => handleSwitchWorkspace(ws.id)}
                         className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium ${isActive ? "text-foreground bg-secondary/50" : "text-muted-foreground transition hover:bg-secondary hover:text-foreground"}`}
                       >
                         <div className="flex min-w-0 items-center gap-2">
-                          <div className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground">{ws.name.charAt(0).toUpperCase()}</div>
-                          <span className="truncate">{ws.name}</span>
+                          <div aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground">{ws.name.charAt(0).toUpperCase()}</div>
+                          <span className="min-w-0 text-left">
+                            <span className="block truncate text-foreground">{ws.name}</span>
+                            <span className="line-clamp-2 wrap-anywhere text-xs font-normal leading-4 text-muted-foreground">
+                              {ws.description?.trim() || "Tasks, notes and project pages"}
+                            </span>
+                          </span>
                         </div>
-                        {isActive && <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                        {isActive && <div className="ml-1 size-2 shrink-0 rounded-full bg-primary" />}
                       </button>
                     );
                   })}
@@ -318,7 +327,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           {/* Nav */}
-          <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-2 custom-scrollbar">
+          <nav aria-label="Workspace navigation" className="flex-1 space-y-6 overflow-y-auto px-3 py-2 custom-scrollbar">
             
             {/* Core Navigation */}
             <div className="space-y-0.5">
@@ -346,18 +355,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 return (
                   <div key={item.label} className="relative">
                     {item.href ? (
-                      <Link href={item.href} aria-label={item.label} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                      <Link href={item.href} title={isCollapsed ? item.label : undefined} aria-label={item.label} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                        <NavigationProgress />
                         {content}
                       </Link>
                     ) : (
-                      <button type="button" className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                      <button type="button" className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
                         {content}
                       </button>
-                    )}
-                    {isCollapsed && (
-                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
-                        {item.label}
-                      </span>
                     )}
                   </div>
                 );
@@ -383,7 +388,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
-                        <Link aria-label={item.title} key={`fav-${item.id}`} href={`/pages-spaces/${item.spaceId}/pages/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                        <Link title={isCollapsed ? item.title : undefined} aria-label={item.title} key={`fav-${item.id}`} href={`/pages-spaces/${item.spaceId}/pages/${item.id}`} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                          <NavigationProgress />
                           <Star className="h-[18px] w-[18px] shrink-0 text-amber-400 fill-amber-400" />
                           <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                             {item.title}
@@ -409,7 +415,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
-                        <Link aria-label={item.title} key={`rec-${item.id}`} href={`/pages-spaces/${item.spaceId}/pages/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                        <Link title={isCollapsed ? item.title : undefined} aria-label={item.title} key={`rec-${item.id}`} href={`/pages-spaces/${item.spaceId}/pages/${item.id}`} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                          <NavigationProgress />
                           <FileText className="h-[18px] w-[18px] shrink-0 text-muted-foreground" />
                           <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                             {item.title}
@@ -435,7 +442,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         isCollapsed ? "md:justify-center md:px-0" : "",
                       ].join(" ");
                       return (
-                        <Link aria-label={item.name} key={`spc-${item.id}`} href={`/pages-spaces/${item.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                        <Link title={isCollapsed ? item.name : undefined} aria-label={item.name} key={`spc-${item.id}`} href={`/pages-spaces/${item.id}`} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                          <NavigationProgress />
                           <FolderOpen className="h-[18px] w-[18px] shrink-0" style={{ color: item.color }} />
                           <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                             {item.name}
@@ -465,16 +473,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   isCollapsed ? "md:justify-center md:px-0" : "",
                 ].join(" ");
                 return (
-                  <Link key={item.label} href={item.href} aria-label={item.label} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                  <Link key={item.label} href={item.href} title={isCollapsed ? item.label : undefined} aria-label={item.label} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                    <NavigationProgress />
                     <Icon className="h-[18px] w-[18px] shrink-0 text-current" />
                     <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                       {item.label}
                     </span>
-                    {isCollapsed && (
-                      <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
-                        {item.label}
-                      </span>
-                    )}
                   </Link>
                 );
               })}
@@ -497,16 +501,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   ].join(" ");
 
                   return (
-                    <Link key={app.id} aria-label={app.appName} href={`/ai-apps/${app.id}`} className={sharedClass} onClick={() => setIsMobileOpen(false)}>
+                    <Link key={app.id} title={isCollapsed ? app.appName : undefined} aria-label={app.appName} href={`/ai-apps/${app.id}`} className={sharedClass} aria-current={isActive ? "page" : undefined} onClick={() => setIsMobileOpen(false)}>
+                      <NavigationProgress />
                       <AppIcon {...app} />
                       <span className={["min-w-0 flex-1 truncate text-left", isCollapsed ? "md:hidden" : ""].join(" ")}>
                         {app.appName}
                       </span>
-                      {isCollapsed && (
-                        <span className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 hidden -translate-y-1/2 whitespace-nowrap rounded border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-opacity group-hover:block group-hover:opacity-100">
-                          {app.appName}
-                        </span>
-                      )}
                     </Link>
                   );
                 })}
@@ -540,10 +540,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </button>
               {pathname !== "/" && <BackButton />}
               <div className="min-w-0 flex-1 text-center">
-                <p className="truncate text-sm font-semibold text-foreground">{navigationItems.find(item => item.href === pathname)?.label ?? workspaceItems.find(item => item.href === pathname)?.label ?? "ZSpace"}</p>
+                <p className="line-clamp-2 wrap-anywhere text-[15px] leading-5 font-semibold text-foreground">{mobileTitle}</p>
               </div>
-              <Link href="/calendar" aria-label="Open calendar" className="grid size-11 place-items-center rounded-full border border-border bg-card text-foreground shadow-sm transition hover:bg-secondary">
+              <Link href="/calendar" aria-label="Open calendar" title="Open calendar" className="grid size-11 place-items-center rounded-full border border-border bg-card text-foreground shadow-sm transition hover:bg-secondary">
                 <CalendarDays className="h-5 w-5" />
+                <NavigationProgress />
               </Link>
             </div>
           </header>

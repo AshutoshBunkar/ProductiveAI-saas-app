@@ -118,14 +118,16 @@ export function SpacesList({ initialSpaces }: Props) {
     return result;
   }, [spaces, search, activeTab, sortBy]);
 
+  const activeCount = spaces.filter(space => !space.isArchived).length;
+
   return (
     <div className="space-view min-h-0 flex-1 overflow-y-auto w-full max-w-(--workspace-width) mx-auto">
       {error && <p role="alert" className="p-3 text-red-700 dark:text-red-300">{error}</p>}
       {/* Header */}
-      <div className="editor-banner space-heading mb-5 flex flex-wrap justify-between items-center gap-4 rounded-[28px] p-5 sm:p-6">
+      <div className="editor-banner space-heading mb-5 flex flex-wrap justify-between items-center gap-4 workspace-banner">
         <div>
-          <h1 className="wrap-anywhere workspace-title">All Spaces</h1>
-          <p className="text-sm text-muted-foreground mt-1">{spaces.filter(s => !s.isArchived).length} active spaces · Group pages by project here. Use <Link href="/notes" className="underline">Notes</Link> for quick ideas.</p>
+          <h1 className="wrap-anywhere workspace-title">Pages &amp; Spaces</h1>
+          <p className="workspace-caption">{activeCount} active {activeCount === 1 ? "space" : "spaces"} · Group related pages by project. Use <Link href="/notes" className="underline">Notes</Link> for quick ideas.</p>
         </div>
         <div className="flex min-w-0 items-center gap-2 w-full lg:w-auto">
           <div className="glass-host liquid-search relative min-w-0 flex-1 lg:w-60 group rounded-full">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/components/Loading";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   DndContext,
@@ -148,26 +149,17 @@ export default function KanbanBoard() {
       <div className="flex flex-1 flex-col items-center justify-center p-4 text-center">
         <div className="rounded-2xl border-2 border-dashed border-border bg-card p-6">
           <p className="text-base font-semibold text-foreground">
-            No board selected
+            Task boards
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Select a board from the sidebar or create a new one.
+            Open or create a board to organise tasks by stage and track progress.
           </p>
         </div>
       </div>
     );
   }
 
-  if (isLoadingBoard) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
-          <p className="text-sm font-medium text-muted-foreground">Loading board…</p>
-        </div>
-      </div>
-    );
-  }
+  if (isLoadingBoard) return <LoadingSkeleton kind="board" />;
 
   if (!board.role) return <p className="p-5">Unable to load board permissions.</p>;
   if (board.role === "viewer") {

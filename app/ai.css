@@ -88,7 +88,7 @@
   font-weight: 600;
 }
 .ai-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.ai-primary:hover:not(:disabled) { background: hsl(var(--primary) / .9); }
+.ai-primary:hover:not(:disabled) { background: var(--primary-hover); }
 .ai-secondary { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); }
 .ai-icon, .ai-app-icon { width: var(--control-size); flex-shrink: 0; padding: 0; }
 .ai-app-icon { background: #f3f2ed; border: 1px solid #25414a14; }
@@ -119,7 +119,7 @@
   .ai-view :is(button,a):active:not(:disabled) { scale: .96; transition-duration: var(--motion-press); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-view :is(button,a,.animate-spin,.transition-all) { transition: none; animation: none; }
+  .ai-view :is(button,a,.transition-all) { transition: none; animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .ai-view .editor-banner, .ai-composer { background: hsl(var(--card)); }

@@ -23,8 +23,9 @@ export default async function SettingsPage() {
     <AppShell>
       <main className="account-view">
         <div className="account-container">
-          <header className="sr-only md:not-sr-only">
-            <h1 className="workspace-title editor-banner rounded-[28px] p-6">Settings</h1>
+          <header className="editor-banner workspace-banner">
+            <h1 className="workspace-title sr-only md:not-sr-only">Settings</h1>
+            <p className="workspace-caption">Manage your profile, theme, calendar defaults and AI preferences.</p>
           </header>
           <div className="settings-layout">
             <SettingsClient initialSettings={userSettings} initialCategories={categories} />

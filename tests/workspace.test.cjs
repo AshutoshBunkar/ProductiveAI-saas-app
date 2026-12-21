@@ -660,6 +660,7 @@ test("viewer sees every existing task thread with no composer or write actions",
   let isViewer = true;
   const threads = [{id:"first"},{id:"second"}];
   const {default:TaskThread} = load("../features/collaboration/components/TaskThread.tsx",{
+    "@/app/components/Loading":load("../app/components/Loading.tsx",{}),
     "next/dynamic":{default:()=>()=>null},
     "../liveblocks/config":{useStatus:()=>"connected",useThreads:({query})=>{
       assert.equal(query.metadata.taskId,"123");

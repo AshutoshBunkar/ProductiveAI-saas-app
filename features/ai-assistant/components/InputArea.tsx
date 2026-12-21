@@ -1,10 +1,11 @@
 "use client";
 
+import { ActivityDots } from "@/app/components/Loading";
 import { Glass } from "@/app/components/Glass";
 
 import { useRef, useEffect } from "react";
 import { Button } from "./Button";
-import { SendHorizontal, Loader2, Mic, Square } from "lucide-react";
+import { SendHorizontal, Mic, Square } from "lucide-react";
 import { useDictation } from "../lib/useDictation";
 
 interface InputAreaProps {
@@ -37,7 +38,7 @@ export function InputArea({ input, handleInputChange, handleSubmit, isLoading, o
 
   return (
     <>
-      {busy && <p role="status" className="ai-transcript mb-2 max-h-[20dvh] overflow-y-auto rounded-2xl bg-card px-4 py-2 text-sm wrap-anywhere">{label} {livePreview}</p>}
+      {busy && <p role="status" className="ai-transcript mb-2 max-h-[20dvh] overflow-y-auto rounded-2xl bg-card px-4 py-2 text-sm wrap-anywhere"><ActivityDots /> {label} {livePreview}</p>}
       {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
       <form onSubmit={e => busy ? e.preventDefault() : handleSubmit(e)} className="glass-host ai-input relative flex items-end gap-1 rounded-[28px] p-2">
         <Glass />
@@ -68,7 +69,7 @@ export function InputArea({ input, handleInputChange, handleSubmit, isLoading, o
           className="ai-send"
           disabled={!input.trim() || input.length > 8000 || isLoading || busy}
         >
-          {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : <SendHorizontal className="w-6 h-6" />}
+          {isLoading ? <ActivityDots /> : <SendHorizontal className="w-6 h-6" />}
         </Button>
       </form>
       {input.length > 8000 && <p role="alert">Shorten your message to 8000 characters.</p>}

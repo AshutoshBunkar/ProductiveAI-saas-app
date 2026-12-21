@@ -1,5 +1,6 @@
 'use client';
 
+import { LiquidLoader, ActivityDots } from "@/app/components/Loading";
 import { useEditorTheme } from "@/app/components/EditorTheme";
 import { Glass } from "@/app/components/Glass";
 
@@ -10,7 +11,6 @@ import {
   Sparkles,
   Download,
   Check,
-  RefreshCw,
   Trash2,
   FileText,
   X,
@@ -27,12 +27,7 @@ const Excalidraw = dynamic(
   async () => (await import('@excalidraw/excalidraw')).Excalidraw,
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full flex-col items-center justify-center bg-secondary gap-3">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <p className="text-sm font-medium text-muted-foreground">Loading Whiteboard Canvas...</p>
-      </div>
-    ),
+    loading: () => <LiquidLoader label="Preparing the canvas" />,
   }
 );
 
@@ -52,7 +47,9 @@ export default function WhiteboardCanvas() {
         <button className="ml-3 underline" onClick={() => useWhiteboardStore.setState({})}>Retry save</button>
       </div>}
       {board ? <BoardEditor key={board.id} activeBoard={board} failed={failed} /> :
-        <div className="m-auto text-center">
+        <div className="m-auto max-w-md p-5 text-center">
+          <h1 className="workspace-heading mb-2">Whiteboard</h1>
+          <p className="mb-1 text-sm">Sketch a flow, connect ideas or map out a project.</p>
           <p className="mb-4 text-sm">Sketches are saved in this browser for this workspace.</p>
           <button className="min-h-11 rounded-full bg-primary px-4 py-2 text-primary-foreground"
             onClick={() => useWhiteboardStore.getState().createWhiteboard()}>Create a whiteboard</button>
@@ -209,20 +206,20 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
             style={{ backgroundColor: activeBoard.color }}
             className="h-3.5 w-3.5 rounded-full shadow-sm shrink-0"
           />
-          <h1 className="truncate workspace-title">
+          <h1 title={activeBoard.name} className="truncate workspace-title">
             {activeBoard.name}
           </h1>
         </div>
 
         {/* Right: Actions */}
-        <div className="glass-host canvas-actions relative flex items-center gap-1 flex-wrap rounded-[26px] p-1">
+        <div className="glass-host canvas-actions relative flex items-center justify-evenly gap-1 flex-wrap rounded-[26px] p-1">
           <Glass />
           {/* Save indicator */}
-          <div className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground shadow-inner">
+          <div className="canvas-status flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground shadow-inner">
             {failed ? "Unsaved" : saving ? (
               <>
-                <RefreshCw className="h-3 w-3 animate-spin text-primary" />
-                <span className="font-sans">Saving...</span>
+                <ActivityDots />
+                <span className="font-sans">Saving…</span>
               </>
             ) : (
               <>
@@ -414,8 +411,8 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
               >
                 {isGenerating ? (
                   <>
-                    <RefreshCw className="h-4 w-4 animate-spin" />
-                    Generating...
+                    <ActivityDots />
+                    Generating…
                   </>
                 ) : (
                   <>

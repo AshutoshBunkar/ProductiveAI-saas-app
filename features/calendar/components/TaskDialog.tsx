@@ -1,5 +1,6 @@
 "use client";
 
+import { ActivityDots } from "@/app/components/Loading";
 import { useCalendarPreferences } from "./CalendarPreferences";
 
 import React, { useEffect, useCallback } from "react";
@@ -14,8 +15,7 @@ import {
   Tag,
   Palette,
   AlertTriangle,
-  Loader2,
-} from "lucide-react";
+  } from "lucide-react";
 import { taskSchema, defaultTaskValues } from "../validators/taskSchema";
 import type { TaskFormValues } from "../validators/taskSchema";
 import type { Task } from "../types/task";
@@ -406,8 +406,8 @@ export function TaskDialog({
             >
               {isSaving ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving...
+                  <ActivityDots />
+                  Saving…
                 </>
               ) : isEditing ? (
                 "Save changes"

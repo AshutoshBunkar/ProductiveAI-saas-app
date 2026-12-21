@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import React, { useState, useEffect } from "react";
 import { X, Folder } from "lucide-react";
 import { getSpaces } from "../actions";
@@ -95,7 +96,7 @@ export function MovePageModal({ isOpen, onClose, currentSpaceId, onMove }: Props
               disabled={loading || !targetSpaceId}
               className="px-4 py-2 min-h-11 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium rounded-full shadow-sm transition-colors disabled:opacity-50"
             >
-              {loading ? "Moving..." : "Move"}
+              {loading ? <InlineActivity label="Moving" /> : "Move"}
             </button>
           </div>
         </form>

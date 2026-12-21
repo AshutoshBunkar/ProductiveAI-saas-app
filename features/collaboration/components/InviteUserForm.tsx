@@ -3,6 +3,7 @@
 // ─── InviteUserForm ───────────────────────────────────────────────────────────
 // Email invite input with role selector. Shows a copyable invite link on success.
 
+import { ActivityDots } from "@/app/components/Loading";
 import { useState } from "react";
 import { UserPlus, Send, Copy, CheckCircle2 } from "lucide-react";
 import { inviteUserToBoard } from "../services/collaborationService";
@@ -102,11 +103,11 @@ export default function InviteUserForm({ boardId, onInvited }: InviteUserFormPro
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
         >
           {status === "loading" ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            <ActivityDots />
           ) : (
             <Send className="h-3.5 w-3.5" />
           )}
-          Create invite link
+          {status === "loading" ? "Creating link" : "Create invite link"}
         </button>
       </form>
 

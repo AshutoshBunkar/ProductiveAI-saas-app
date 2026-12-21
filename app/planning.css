@@ -1,12 +1,12 @@
 /* Shared frame for the board and calendar. Keep the DnD surfaces unfiltered. */
 .planner {
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-md) var(--gutter);
   scrollbar-gutter: stable;
 }
 .planner-banner {
   border-radius: var(--radius-dock);
-  border: 1px solid hsl(var(--border));
-  padding: 16px 20px;
+  border: 1px solid var(--edge);
+  padding: var(--space-md) var(--banner-padding);
 }
 .planner-dock {
   padding: 4px;
@@ -30,7 +30,7 @@
 }
 .planner-tool:hover:not(:disabled,[aria-pressed="true"]) { background: hsl(var(--card)); }
 .planner-tool:active:not(:disabled) { scale: .96; transition-duration: var(--motion-press); }
-.planner-add:hover:not(:disabled) { background: hsl(var(--primary) / .92); }
+.planner-tool.planner-add:hover:not(:disabled) { background: var(--primary-hover); }
 .planner :is(input,textarea,select):focus-visible {
   outline: var(--focus);
   outline-offset: 1px;

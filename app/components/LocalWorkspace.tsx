@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton, LiquidLoader } from "@/app/components/Loading";
 import BackButton from "./BackButton";
 import { localKey } from "./dashboardData";
 import { useAuth } from "@clerk/nextjs";
@@ -46,6 +47,6 @@ export default function LocalWorkspace({ area, persist, openItem, children }: Pr
 
   if (missing) return <div className="flex items-center gap-3 p-6"><BackButton /><p role="alert">This item is unavailable in this workspace. <a className="underline" href={`/${area}`}>Open the list</a></p></div>;
   if (failed) return <div className="flex items-center gap-3 p-6"><BackButton /><p role="alert">Unable to load this workspace. Refresh to retry.</p></div>;
-  if (!userId || loadedFor !== userId) return <p className="p-6">Loading workspace…</p>;
+  if (!userId || loadedFor !== userId) return area === "notes" ? <LoadingSkeleton kind="notes" /> : <LiquidLoader label="Opening whiteboard" />;
   return children;
 }

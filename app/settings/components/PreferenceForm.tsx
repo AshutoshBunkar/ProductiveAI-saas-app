@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { useState, type ReactNode } from "react";
 import { updateUserSettings } from "../actions";
 import { notificationSchema, type Preferences, type Notifications } from "../preferences";
@@ -90,10 +91,10 @@ export default function PreferenceForm({tab, settings, onSave}: Props) {
       </>}
     </fieldset>
     <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
-      <button disabled={saving || !dirty} className="account-primary">
-        {saving ? "Saving…" : "Save changes"}
+      <button disabled={saving || !dirty} className="account-primary min-w-36" aria-busy={saving}>
+        {saving ? <InlineActivity label="Saving" /> : "Save changes"}
       </button>
-      <span role="status" className={state==="error" ? "account-error" : "text-muted-foreground"}>{state==="saved" ? "Changes saved." : state==="error" ? "Could not save. Try again." : dirty ? "Unsaved changes" : ""}</span>
+      <span role="status" className={state==="error" ? "account-error" : "text-muted-foreground"}>{saving ? <span className="sr-only">Saving changes</span> : state==="saved" ? "Changes saved." : state==="error" ? "Could not save. Try again." : dirty ? "Unsaved changes" : ""}</span>
     </div>
   </form>;
 }

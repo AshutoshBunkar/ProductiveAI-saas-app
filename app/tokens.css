@@ -10,6 +10,9 @@
   --space-md: 1rem;
   --space-lg: 1.5rem;
   --gutter: clamp(.75rem, 2.4vw, 2rem);
+  --banner-padding: clamp(1rem, 2vw, 1.5rem);
+  --primary-hover: color-mix(in srgb, hsl(var(--primary)), hsl(var(--foreground)) 14%);
+  --selected-rim: inset 0 1px 0 #ffffff52, inset 0 -1px 0 #001e2824, var(--shadow-soft);
   --radius: .5rem;
   --radius-field: 1rem;
   --radius-panel: 1.5rem;
@@ -86,6 +89,12 @@ html { background-color: hsl(var(--background)); }
   outline-offset: 2px;
 }
 button:disabled { cursor: not-allowed; }
+@media (max-width: 767px) {
+  :root { --gutter: .75rem; --radius-dock: 1.5rem; }
+  :is(.liquid-shell,.editor-workspace,.account-scene) :is(.account-field,.ai-input textarea,.liquid-search input) {
+    font-size: 1rem;
+  }
+}
 .dashboard-panel {
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-soft);

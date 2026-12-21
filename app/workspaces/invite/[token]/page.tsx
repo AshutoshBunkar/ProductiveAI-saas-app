@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import AccountScene from "@/app/components/AccountScene";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -59,7 +60,7 @@ export default function AcceptInvitePage() {
         <h1 className="text-xl font-medium tracking-tight">Workspace Invitation</h1>
         
         {!isLoaded ? (
-          <p className="text-muted-foreground">Loading...</p>
+          <p className="text-muted-foreground" role="status"><InlineActivity label="Checking your account" /></p>
         ) : !isSignedIn ? (
           <div className="flex flex-col items-center gap-4">
             <p className="text-muted-foreground">Please sign in to accept this invitation.</p>
@@ -70,7 +71,7 @@ export default function AcceptInvitePage() {
             </SignInButton>
           </div>
         ) : status === "loading" ? (
-          <p className="text-muted-foreground">Accepting invitation...</p>
+          <p className="text-muted-foreground" role="status"><InlineActivity label="Accepting invitation" /></p>
         ) : status === "error" ? (
           <div className="flex flex-col gap-2 w-full">
             <div role="alert" className="account-error">

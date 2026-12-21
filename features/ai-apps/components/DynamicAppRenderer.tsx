@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineActivity } from "@/app/components/Loading";
 import { Glass } from "@/app/components/Glass";
 
 import Link from "next/link";
@@ -75,7 +76,7 @@ export default function DynamicAppRenderer({id,initial,original}:{
         <Glass />
         <Link href="/ai-template-builder" className="ai-nav-button"><ArrowLeft size={16}/>App library</Link>
         {config && <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span role="status" className="text-muted-foreground">{status==="saved"?"Saved":status==="saving"?"Saving…":"Unsaved"}</span>
+          <span role="status" className="text-muted-foreground">{status==="saved"?"Saved":status==="saving"?<InlineActivity label="Saving" />:"Unsaved"}</span>
           {status==="failed" && <button className="font-semibold underline" onClick={()=>void queue.flush()}>Retry</button>}
           <button className="ai-nav-button" onClick={()=>download(config)}><Download size={16}/>Export JSON</button>
         </div>}
@@ -86,7 +87,7 @@ export default function DynamicAppRenderer({id,initial,original}:{
         <button className="ml-2 underline" onClick={()=>download(original)}>Download original JSON</button>
       </div>}
       {config && <>
-        <header className="editor-banner rounded-[28px] p-5 sm:p-6">
+        <header className="editor-banner workspace-banner">
           <div className="flex items-center gap-3"><span className="ai-app-icon"><AppIcon {...config}/></span>
             <h1 className="min-w-0 wrap-anywhere workspace-title">{config.appName}</h1>
             <button className="ai-secondary ml-auto shrink-0" onClick={()=>{
