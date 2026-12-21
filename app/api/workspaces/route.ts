@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { eq } from "drizzle-orm";
 import { users, workspaces, workspaceMembers, userSettings } from "@/db/schema";
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
     const clerkUser = await currentUser();
     if (!clerkUser) return new NextResponse("Unauthorized", { status: 401 });

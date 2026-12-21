@@ -6,16 +6,15 @@ import { notFound } from "next/navigation";
 export default async function SpacePage({ params }: { params: Promise<{ spaceId: string }> }) {
   const { spaceId } = await params;
   
-  try {
-    const { space, pages } = await getSpaceWithPages(parseInt(spaceId, 10));
-
-    return (
-      <AppShell>
-        <SpaceDetail space={space} pages={pages} />
-      </AppShell>
-    );
-  } catch (error) {
+  if (!/^\d+$/.test(spaceId)) notFound();
+  const { space, pages } = await getSpaceWithPages(Number(spaceId)).catch((error) => {
     console.error(error);
     notFound();
-  }
+  });
+
+  return (
+    <AppShell>
+      <SpaceDetail space={space} pages={pages} />
+    </AppShell>
+  );
 }

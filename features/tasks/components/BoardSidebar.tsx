@@ -30,7 +30,7 @@ export default function BoardSidebar({ isCollapsed, onToggle }: Props) {
       <aside
         className={[
           "board-list flex shrink-0 flex-col rounded-[24px] border border-border bg-card transition-[width] duration-300",
-          isCollapsed ? "w-[68px]" : "w-[214px]",
+          isCollapsed ? "min-[1152px]:w-[68px]" : "min-[1152px]:w-[214px]",
         ].join(" ")}
       >
         {/* Header */}

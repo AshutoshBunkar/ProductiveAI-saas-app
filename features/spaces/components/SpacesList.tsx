@@ -121,7 +121,7 @@ export function SpacesList({ initialSpaces }: Props) {
   const activeCount = spaces.filter(space => !space.isArchived).length;
 
   return (
-    <div className="space-view min-h-0 flex-1 overflow-y-auto w-full max-w-(--workspace-width) mx-auto">
+    <div role="main" className="space-view min-h-0 flex-1 overflow-y-auto w-full max-w-(--workspace-width) mx-auto">
       {error && <p role="alert" className="p-3 text-red-700 dark:text-red-300">{error}</p>}
       {/* Header */}
       <div className="editor-banner space-heading mb-5 flex flex-wrap justify-between items-center gap-4 workspace-banner">

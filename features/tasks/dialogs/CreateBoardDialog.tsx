@@ -3,7 +3,7 @@
 import { InlineActivity } from "@/app/components/Loading";
 import { useState } from "react";
 import { X } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createBoardSchema, type CreateBoardForm } from "../validators";
 import { useBoardStore } from "../store/useBoardStore";
@@ -21,7 +21,7 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
@@ -30,7 +30,7 @@ export default function CreateBoardDialog({ isOpen, onClose }: Props) {
     defaultValues: { name: "", color: BOARD_COLORS[0].value },
   });
 
-  const selectedColor = watch("color");
+  const selectedColor = useWatch({ control, name: "color" });
 
   const onSubmit = async (data: CreateBoardForm) => {
     setIsSubmitting(true);

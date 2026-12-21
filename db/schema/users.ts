@@ -6,7 +6,6 @@ import {
   integer,
   boolean,
   jsonb,
-  pgEnum,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { workspaces } from "./workspaces";

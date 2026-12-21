@@ -179,7 +179,7 @@ function NotesContent({ sync, missing }: { sync: ReturnType<typeof useNotesSync>
           {missing ? "The requested note is unavailable." : "Another device changed this note. Check the latest version and any recovered copies."}
         </p>}
         {/* Editor */}
-        <div className="editor-sheet min-h-0 flex-1 overflow-hidden">
+        <div role="main" className="editor-sheet min-h-0 flex-1 overflow-hidden">
           <NotesEditor key={(activeNoteId ?? "none") + ":" + sync.editorVersion} />
         </div>
       </div>

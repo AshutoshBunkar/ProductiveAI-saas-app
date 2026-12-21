@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import type { LucideIcon } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
@@ -31,11 +31,13 @@ import { Glass } from "./Glass";
 import BackButton from "./BackButton";
 import { tabTitles } from "./routeTitles";
 import Inbox from "./Inbox";
-import dynamic from "next/dynamic";
+import UserProfileSidebar from "./UserProfileSidebar";
 import CreateWorkspaceModal from "./CreateWorkspaceModal";
 
-// The account menu depends on Clerk's browser session.
-const UserProfileSidebar = dynamic(() => import("./UserProfileSidebar"), { ssr: false });
+// Keep Clerk's account menu client-only without fetching a separate JS chunk.
+const subscribeToHydration = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -102,6 +104,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [isMobileOpen]);
 
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)");
     function resetDrawer() {
@@ -134,27 +137,34 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const result = await getGeneratedApps(true).catch(() => null);
       if (active && result) setPinnedApps(result.success ? result.apps : []);
     }
-    async function fetchData() {
-      const [resSidebar, resWorkspaces] = await Promise.all([
-        getDynamicSidebarData(),
-        fetch("/api/workspaces").then(res => res.json()).catch(() => [])
-      ]);
-      
-      if (!active) return;
-      
-      if (resSidebar.success && resSidebar.data) {
+    async function refreshPages() {
+      // A disconnected server action rejects before it can return a result.
+      const resSidebar = await getDynamicSidebarData().catch(() => null);
+      if (active && resSidebar?.success && resSidebar.data) {
         setDynamicSidebarData(resSidebar.data);
       }
-      
-      if (resWorkspaces && Array.isArray(resWorkspaces.workspaces)) {
+    }
+    async function refreshWorkspaces() {
+      const resWorkspaces = await fetch("/api/workspaces")
+        .then(res => res.ok ? res.json() : null).catch(() => null);
+      if (active && Array.isArray(resWorkspaces?.workspaces)) {
         setWorkspaces(resWorkspaces.workspaces);
         setActiveWorkspaceId(resWorkspaces.activeWorkspaceId);
       }
     }
-    void refreshApps();
-    void fetchData();
+    function refreshSidebar() {
+      void refreshApps();
+      void refreshPages();
+      void refreshWorkspaces();
+    }
+    refreshSidebar();
+    window.addEventListener("online", refreshSidebar);
     window.addEventListener("app-library-change", refreshApps);
-    return () => {active = false; window.removeEventListener("app-library-change", refreshApps);};
+    return () => {
+      active = false;
+      window.removeEventListener("online", refreshSidebar);
+      window.removeEventListener("app-library-change", refreshApps);
+    };
   }, [pathname]);
 
   const handleSwitchWorkspace = async (workspaceId: number | null) => {
@@ -518,7 +528,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <Inbox collapsed={isCollapsed}/>
-          <UserProfileSidebar isCollapsed={isCollapsed} />
+          {hydrated && <UserProfileSidebar isCollapsed={isCollapsed} />}
         </aside>
 
         {/* Main content */}

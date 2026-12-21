@@ -15,7 +15,7 @@ export default async function EditorPage({ params }: { params: Promise<{ spaceId
 
   return (
     <AppShell>
-      <div className="space-view flex min-h-0 flex-1 flex-col max-w-5xl mx-auto w-full">
+      <div role="main" className="space-view flex min-h-0 flex-1 flex-col max-w-5xl mx-auto w-full">
         {/* Breadcrumb */}
         <div className="glass-host editor-bar relative flex items-center gap-2 text-sm text-foreground font-medium rounded-full min-h-14 px-5">
           <Glass />

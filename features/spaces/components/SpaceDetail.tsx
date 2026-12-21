@@ -129,7 +129,7 @@ export function SpaceDetail({ space, pages: initialPages }: Props) {
   }, [pages, search, activeTab, sortBy]);
 
   return (
-    <div className="space-view min-h-0 flex-1 overflow-y-auto">
+    <div role="main" className="space-view min-h-0 flex-1 overflow-y-auto">
       {error && <p role="alert" className="p-3 text-red-700 dark:text-red-300">{error}</p>}
       <div className="w-full max-w-(--workspace-width) mx-auto">
         {/* Breadcrumb & Header */}

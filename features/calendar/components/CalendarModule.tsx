@@ -196,18 +196,23 @@ export default function CalendarModule() {
       {/* ── Main content grid ── */}
       <div className="calendar-layout mt-4 grid gap-4">
         {/* Left: Calendar */}
-        <div className="min-w-0 overflow-x-auto rounded-[24px]" role="region" aria-label="Calendar grid" tabIndex={0}>
-          <CalendarGrid
-            view={cal.view}
-            monthGrid={cal.monthGrid}
-            weekDays={cal.weekDays}
-            tasks={tasks}
-            onDayClick={cal.handleDayClick}
-            onAddTask={openCreateDialog}
-            onEditTask={openEditDialog}
-            onDeleteTask={handleDeleteTask}
-            onDuplicateTask={handleDuplicateTask}
-          />
+        <div className="@container min-w-0">
+          <p id="calendar-scroll-help" className={`mb-2 px-2 text-sm text-foreground ${cal.view === "week" ? "@min-[980px]:hidden" : "@min-[700px]:hidden"}`}>
+            Scroll sideways to see all seven days.
+          </p>
+          <div className="min-w-0 overflow-x-auto rounded-[24px]" role="region" aria-label="Calendar grid" aria-describedby="calendar-scroll-help" tabIndex={0}>
+            <CalendarGrid
+              view={cal.view}
+              monthGrid={cal.monthGrid}
+              weekDays={cal.weekDays}
+              tasks={tasks}
+              onDayClick={cal.handleDayClick}
+              onAddTask={openCreateDialog}
+              onEditTask={openEditDialog}
+              onDeleteTask={handleDeleteTask}
+              onDuplicateTask={handleDuplicateTask}
+            />
+          </div>
         </div>
 
         {/* Right: Draft panel */}

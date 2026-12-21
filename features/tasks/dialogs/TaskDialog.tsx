@@ -1,9 +1,9 @@
 "use client";
 
 import { InlineActivity } from "@/app/components/Loading";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X, Calendar, FileText, ChevronDown } from "lucide-react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { createTaskSchema } from "../validators";
@@ -42,7 +42,6 @@ export default function TaskDialog(props: Props) {
 
   const [saveError, setSaveError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedLabelIds, setSelectedLabelIds] = useState<number[]>([]);
   const [showLabelPicker, setShowLabelPicker] = useState(false);
 
   const task = mode === "edit" ? props.task : undefined;
@@ -52,7 +51,7 @@ export default function TaskDialog(props: Props) {
     register,
     handleSubmit,
     control,
-    watch,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<TaskFormValues>({
@@ -69,19 +68,15 @@ export default function TaskDialog(props: Props) {
     },
   });
 
-  useEffect(() => {
-    if (task) {
-      setSelectedLabelIds(task.labels.map((l) => l.id));
-    }
-  }, [task]);
+  const selectedLabelIds = useWatch({ control, name: "labelIds" }) ?? [];
 
-  const watchedPriority = watch("priority");
-  const hasCalendarDay = !!(watch("dueDate") || task?.scheduledDate);
+  const [watchedPriority, dueDate] = useWatch({ control, name: ["priority", "dueDate"] });
+  const hasCalendarDay = !!(dueDate || task?.scheduledDate);
 
   const toggleLabel = (id: number) => {
-    setSelectedLabelIds((prev) =>
-      prev.includes(id) ? prev.filter((lid) => lid !== id) : [...prev, id]
-    );
+    setValue("labelIds", selectedLabelIds.includes(id)
+      ? selectedLabelIds.filter((labelId) => labelId !== id)
+      : [...selectedLabelIds, id], { shouldDirty: true });
   };
 
   const onSubmit = async (data: TaskFormValues) => {
@@ -104,7 +99,6 @@ export default function TaskDialog(props: Props) {
         await updateTask(task!.id, task!.columnId!, changed ? payload : fields);
       }
       reset();
-      setSelectedLabelIds([]);
       onClose();
     } catch {
       setSaveError("Could not save this task. Check your access and try again.");
@@ -115,7 +109,6 @@ export default function TaskDialog(props: Props) {
 
   const handleClose = () => {
     reset();
-    setSelectedLabelIds([]);
     onClose();
   };
 
