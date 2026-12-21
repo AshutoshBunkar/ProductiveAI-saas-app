@@ -1,0 +1,89 @@
+/* Only the selected scene is fetched. A solid base remains while it decodes. */
+:root {
+  --alpine: url("/scenes/alpine-1660.webp");
+  --misty-hills: url("/scenes/mist-1660.webp");
+  --prism: url("/scenes/prism-1660.webp");
+  --veil: 242 250 249;
+  --panel-opacity: .87;
+  --edge: #ffffffb8;
+}
+@media (max-width: 700px) {
+  :root {
+    --alpine: url("/scenes/alpine-800.webp");
+    --misty-hills: url("/scenes/mist-800.webp");
+    --prism: url("/scenes/prism-800.webp");
+  }
+}
+[data-theme="dark"] {
+  --veil: 4 15 25;
+  --panel-opacity: .83;
+  --edge: #d9ffff2b;
+}
+[data-scene] {
+  --art: var(--alpine);
+  --scene-light: 85 206 196;
+  --crop: 65%;
+  --wash: .74;
+  background:
+    radial-gradient(ellipse at 8% 15%, rgb(var(--scene-light) / .17), transparent 54%),
+    linear-gradient(140deg, rgb(var(--veil) / var(--wash)), rgb(var(--veil) / calc(var(--wash) - .12)) 55%, rgb(var(--veil) / var(--wash))),
+    var(--art) var(--crop) center / cover no-repeat hsl(var(--background));
+}
+[data-scene="dashboard"] { --wash: .62; }
+[data-scene="account"] { --wash: .21; --crop: 76%; }
+[data-scene="tasks"], [data-scene="notes"], [data-scene="workspace-settings"] {
+  --art: var(--misty-hills);
+  --scene-light: 85 211 158;
+  --crop: 85%;
+}
+[data-scene="notes"] { --crop: 28%; --scene-light: 255 212 165; }
+[data-scene="workspace-settings"] { --wash: .78; --crop: 50%; }
+[data-scene="calendar"], [data-scene="whiteboard"], [data-scene="settings"],
+[data-scene="ai-assistant"], [data-scene="ai-template-builder"], [data-scene="ai-apps"] {
+  --art: var(--prism);
+  --scene-light: 139 140 255;
+}
+[data-scene="calendar"] { --scene-light: 61 208 248; --crop: 12%; }
+[data-scene="whiteboard"] { --wash: .84; --crop: 35%; }
+[data-scene="settings"] { --wash: .8; --scene-light: 135 192 251; }
+[data-scene="ai-template-builder"] { --wash: .65; --crop: 80%; --scene-light: 172 113 255; }
+[data-scene="ai-apps"] { --crop: 23%; --scene-light: 45 186 244; }
+[data-scene="pages-spaces"] { --scene-light: 175 150 244; --crop: 30%; }
+.dashboard-scene {
+  background: linear-gradient(100deg, #031a2bef, #06203588 44%, transparent 79%),
+    var(--art) 75% 39% / cover #103349;
+  box-shadow: var(--glass-rim), var(--shadow-glass);
+}
+@container (max-width: 760px) {
+  .dashboard-scene {
+    background-image: linear-gradient(110deg, #051c31ee, #03182b99 65%, #021a2a42), var(--art);
+    background-position: 82% center;
+  }
+}
+.editor-banner, .planner-banner {
+  background: linear-gradient(105deg, rgb(var(--mist) / .99), rgb(var(--mist) / .92) 45%, rgb(var(--mist) / .68)),
+    var(--art) right 43% / cover;
+  box-shadow: var(--glass-rim), var(--shadow-soft);
+}
+[data-scene] :is(.dashboard-panel,.account-card,.ai-panel,.editor-list) {
+  background-color: hsl(var(--card) / var(--panel-opacity));
+  border-color: var(--edge);
+  box-shadow: var(--glass-rim), var(--shadow-soft);
+}
+.dashboard-metrics .dashboard-panel:hover {
+  border-color: hsl(var(--ring));
+  background-color: hsl(var(--card));
+}
+.dashboard-metrics + p {
+  color: hsl(var(--foreground));
+  background: hsl(var(--background) / .76);
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: var(--radius-field);
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  [data-scene] { --art: none; --panel-opacity: 1; background: hsl(var(--background)); }
+  .dashboard-scene { background: #103349; }
+  .editor-banner, .planner-banner { background: hsl(var(--card)); }
+}
+

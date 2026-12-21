@@ -18,7 +18,7 @@ import {
 } from "./dashboardData";
 
 const icons = { Note: StickyNote, Whiteboard: PenTool, Page: FileText, Space: FolderOpen, Board: Columns3, Task: CheckCircle2 };
-const panel = "min-w-0 rounded-[24px] border border-border bg-card shadow-[0_4px_16px_#13252906]";
+const panel = "min-w-0 dashboard-panel border border-border bg-card";
 const action = "glass-host liquid-action";
 const tabs = ["Upcoming", "Today", "Overdue", "All open"] as const;
 type Tab = typeof tabs[number];

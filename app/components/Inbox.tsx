@@ -3,10 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, X } from "lucide-react";
 import Link from "next/link";
-import type { Preferences } from "@/app/settings/preferences";
 
 type InboxData = {
-  theme: Preferences["theme"];
   reminders: {id:number; title:string; date:string; time:string|null}[];
   invites: {id:number; name:string; token:string}[];
 };
@@ -17,15 +15,6 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(()=>{
     let request: AbortController | undefined;
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    let theme: Preferences["theme"] = "system";
-    function apply() {
-      document.documentElement.dataset.theme = theme==="system" ? (media.matches ? "dark" : "light") : theme;
-    }
-    function change(e: Event) {
-      theme = (e as CustomEvent).detail;
-      apply();
-    }
     async function refresh() {
       if (document.hidden) return;
       request?.abort();
@@ -36,8 +25,6 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
         if (!res.ok) throw new Error();
         const inbox: InboxData = await res.json();
         if (signal.aborted) return;
-        theme = inbox.theme;
-        apply();
         setData(inbox);
         setFailed(false);
       } catch {
@@ -46,18 +33,13 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
     }
     void refresh();
     const timer = window.setInterval(refresh,60000);
-    media.addEventListener("change",apply);
     document.addEventListener("visibilitychange",refresh);
     window.addEventListener("preferences-changed",refresh);
-    window.addEventListener("zspace-theme",change);
     return ()=>{
       request?.abort();
       clearInterval(timer);
-      media.removeEventListener("change",apply);
       document.removeEventListener("visibilitychange",refresh);
       window.removeEventListener("preferences-changed",refresh);
-      window.removeEventListener("zspace-theme",change);
-      delete document.documentElement.dataset.theme;
     };
   },[]);
   const count = data ? data.invites.length + data.reminders.length : 0;

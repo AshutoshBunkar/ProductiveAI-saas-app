@@ -13,7 +13,7 @@ export default function AIAssistantLayout({
   children: React.ReactNode;
 }) {
   return (
-    <EditorTheme>
+    <EditorTheme scene="ai-assistant">
       <div className="ai-view ai-chat flex h-dvh flex-col gap-3 overflow-hidden p-2 md:flex-row md:gap-5 md:p-4">
         <Sidebar />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>

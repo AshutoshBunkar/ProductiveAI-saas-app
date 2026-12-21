@@ -3,7 +3,7 @@ import { Glass } from "./Glass";
 
 export default function AccountScene({ children }: { children: ReactNode }) {
   return (
-    <div className="account-scene">
+    <div data-scene="account" className="account-scene">
       <div className="account-frame glass-host">
         <Glass />
         <div className="mb-4 flex items-center justify-center gap-2 font-semibold tracking-tight">

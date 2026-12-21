@@ -11,5 +11,5 @@ export default function NotesLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <EditorTheme>{children}</EditorTheme>;
+  return <EditorTheme scene="notes">{children}</EditorTheme>;
 }

@@ -63,7 +63,7 @@ export function Glass() {
       if (!map) return;
       displacement.setAttribute("scale", String(scale));
       image.setAttribute("href", map);
-      el.style.backdropFilter = "url(#" + id + ")";
+      el.style.backdropFilter = "url(#" + id + ") blur(var(--glass-blur))";
     };
     const glint = (event: PointerEvent) => {
       if (motion.matches || reduced.matches) return;

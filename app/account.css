@@ -3,7 +3,6 @@
   place-items: center;
   min-height: 100dvh;
   padding: 24px clamp(8px, 3vw, 32px);
-  background: linear-gradient(160deg, #15333612, #102e3670), url("/sea-ridges.svg") 76% center / cover #25414a;
 }
 .account-frame {
   position: relative;
@@ -14,13 +13,13 @@
   --tint: rgb(var(--mist) / .84);
 }
 .account-auth :is(.cl-rootBox, .cl-cardBox) { width: 100%; min-width: 0; max-width: 100%; }
-.account-view { flex: 1; min-height: 0; overflow: auto; padding: clamp(12px, 2.4vw, 32px); }
+.account-view { flex: 1; min-height: 0; overflow: auto; padding: var(--gutter); }
 .account-container { max-width: calc(var(--workspace-width) - 4rem); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .account-card, .account-status, .account-dialog {
   color: hsl(var(--foreground));
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
-  border-radius: 24px;
+  border-radius: var(--radius-panel);
   overflow-wrap: anywhere;
 }
 .account-card, .account-status { padding: clamp(16px, 2.2vw, 28px); }
@@ -28,11 +27,11 @@
 .account-dialog {
   max-height: 90dvh;
   overflow-y: auto;
-  border-radius: 28px;
-  box-shadow: 0 24px 72px #0d222c33;
+  border-radius: var(--radius-dock);
+  box-shadow: var(--shadow-panel);
 }
 .settings-layout, .workspace-layout { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
-.settings-dock { position: relative; border-radius: 28px; --tint: rgb(var(--mist) / .78); }
+.settings-dock { position: relative; border-radius: var(--radius-dock); --tint: var(--glass-toolbar); }
 .settings-dock nav { flex-wrap: wrap; }
 @media (min-width: 1050px) {
   .settings-layout { grid-template-columns: 224px minmax(0, 1fr); }
@@ -44,14 +43,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: var(--space-sm);
+  min-height: var(--control-size);
   padding: 8px 16px;
-  border-radius: 999px;
-  font-size: .875rem;
-  font-weight: 550;
+  border-radius: var(--radius-pill);
+  font-size: var(--type-control);
+  font-weight: 600;
   line-height: 1.35;
-  transition: transform 420ms cubic-bezier(.2,.8,.25,1.25), background-color 160ms;
+  transition: transform var(--motion-spring), background-color var(--motion-hover);
 }
 .settings-tab { justify-content: start; gap: 10px; padding-inline: 12px; }
 .account-secondary { border: 1px solid hsl(var(--border)); }
@@ -66,13 +65,13 @@
   background: hsl(var(--background));
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
-  border-radius: 14px;
+  border-radius: var(--radius-field);
   padding: 10px 12px;
-  min-height: 44px;
+  min-height: var(--control-size);
   max-width: 100%;
-  font-size: .875rem;
+  font-size: var(--type-control);
 }
-.account-color { width: 44px; height: 44px; padding: 4px; cursor: pointer; }
+.account-color { width: var(--control-size); height: var(--control-size); padding: 4px; cursor: pointer; }
 .account-color::-webkit-color-swatch { border: none; border-radius: 7px; }
 .account-switch {
   appearance: none;
@@ -96,7 +95,7 @@
 .account-switch:checked { background: hsl(var(--primary)); }
 .account-switch:checked::before { transform: translateX(18px); }
 :is(.account-view, .account-dialog, .account-scene) :is(button, input, select, textarea):focus-visible {
-  outline: 2px solid hsl(var(--ring));
+  outline: var(--focus);
   outline-offset: 2px;
 }
 :is(.account-primary, .account-danger, .account-secondary, .account-field):disabled {
@@ -108,7 +107,7 @@
 }
 .account-switch:disabled { opacity: .75; cursor: not-allowed; }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.settings-tab, .account-primary, .account-secondary, .account-danger):enabled:active { transform: scale(.96); transition-duration: 110ms; }
+  :is(.settings-tab, .account-primary, .account-secondary, .account-danger):enabled:active { transform: scale(.96); transition-duration: var(--motion-press); }
 }
 @media (prefers-reduced-motion: reduce) {
   .settings-tab, .account-primary, .account-secondary, .account-danger, .account-switch::before { transition: none; }

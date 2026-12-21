@@ -29,8 +29,11 @@ import { getDynamicSidebarData } from "./sidebar-actions";
 import { Glass } from "./Glass";
 import BackButton from "./BackButton";
 import Inbox from "./Inbox";
-import UserProfileSidebar from "./UserProfileSidebar";
+import dynamic from "next/dynamic";
 import CreateWorkspaceModal from "./CreateWorkspaceModal";
+
+// The account menu depends on Clerk's browser session.
+const UserProfileSidebar = dynamic(() => import("./UserProfileSidebar"), { ssr: false });
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -192,7 +195,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [isWorkspaceDropdownOpen]);
 
   return (
-    <div className="liquid-shell flex min-h-dvh flex-col bg-background text-foreground">
+    <div data-scene={pathname.split("/")[1] || "dashboard"} className="liquid-shell flex min-h-dvh flex-col bg-background text-foreground">
       {isMobileOpen && (
         <button
           aria-label="Close sidebar"

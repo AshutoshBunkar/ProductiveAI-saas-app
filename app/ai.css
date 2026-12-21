@@ -5,16 +5,11 @@
 }
 .ai-chat {
   scrollbar-gutter: auto;
-  background:
-    radial-gradient(ellipse 420px 90% at left, #759d933d, transparent),
-    repeating-radial-gradient(ellipse 320px 450px at -100px 44%, #557b7929 0 1px, transparent 2px 16px)
-      left center / 280px 100% no-repeat;
 }
-.ai-history { --tint: rgb(var(--mist) / .78); }
+.ai-history { --tint: var(--glass-toolbar); }
 .ai-prompts { grid-template-columns: repeat(auto-fit,minmax(min(100%,265px),1fr)); }
 .ai-composer {
   padding-bottom: max(12px,env(safe-area-inset-bottom));
-  background: repeating-radial-gradient(ellipse 240px 170px at 60% 325%, #557b7930 0 1px, transparent 2px 13px);
   border-radius: 32px;
 }
 .ai-input {
@@ -23,7 +18,7 @@
 }
 .ai-chat .ai-input:focus-within,
 .ai-view :is(button,a,select,input,textarea):focus-visible {
-  outline: 2px solid hsl(var(--ring));
+  outline: var(--focus);
   outline-offset: 2px;
 }
 .editor-workspace .ai-view .ai-input textarea:focus-visible,
@@ -31,9 +26,9 @@
 .ai-mic[aria-pressed="true"] { background: hsl(var(--destructive) / .12); }
 .ai-view .ai-send:disabled { background: hsl(var(--card)); color: hsl(var(--muted-foreground)); opacity: 1; }
 .ai-error, .ai-view [role="alert"] {
-  border-radius: 16px;
+  border-radius: var(--radius-field);
   padding: 10px 14px;
-  font-size: .875rem;
+  font-size: var(--type-control);
   color: #942537;
   background: #ffedf0;
   overflow-wrap: anywhere;
@@ -55,7 +50,7 @@
   overflow: auto;
   background: #13272c;
   color: #eef6f3;
-  border-radius: 16px;
+  border-radius: var(--radius-field);
   font-size: .9em;
   padding: 1em;
 }
@@ -69,13 +64,13 @@
 .ai-markdown table { display: block; overflow-x: auto; text-align: left; }
 .ai-markdown :is(th,td) { border: 1px solid currentColor; min-width: 7em; padding: .45em .7em; }
 
-.ai-library { padding: 16px 28px 48px; }
+.ai-library { padding: var(--space-md) var(--gutter) 48px; }
 .ai-panel {
   background: hsl(var(--card));
-  border-radius: 24px;
+  border-radius: var(--radius-panel);
   border: 1px solid hsl(var(--border));
   padding: clamp(16px, 2vw, 24px);
-  box-shadow: 0 4px 16px #13252908;
+  box-shadow: var(--shadow-soft);
   overflow-wrap: anywhere;
 }
 .ai-app-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,280px),1fr)); }
@@ -85,29 +80,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  border-radius: 999px;
-  gap: 8px;
+  min-height: var(--control-size);
+  border-radius: var(--radius-pill);
+  gap: var(--space-sm);
   padding: 8px 16px;
-  font-size: .875rem;
-  font-weight: 500;
+  font-size: var(--type-control);
+  font-weight: 600;
 }
 .ai-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .ai-primary:hover:not(:disabled) { background: hsl(var(--primary) / .9); }
 .ai-secondary { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); }
-.ai-icon, .ai-app-icon { width: 44px; flex-shrink: 0; padding: 0; }
+.ai-icon, .ai-app-icon { width: var(--control-size); flex-shrink: 0; padding: 0; }
 .ai-app-icon { background: #f3f2ed; border: 1px solid #25414a14; }
 .ai-secondary:hover, .ai-icon:not(.ai-delete):hover { background: hsl(var(--secondary)); }
 .ai-nav-button:hover { background: hsl(var(--card)); }
 .ai-field {
   background: hsl(var(--background));
   border: 1px solid hsl(var(--border));
-  border-radius: 16px;
+  border-radius: var(--radius-field);
 }
-.ai-library button:disabled { cursor: default; opacity: .55; }
+.ai-library button:disabled { cursor: not-allowed; opacity: .55; }
 @media (max-width: 767px) {
   .ai-library { padding: 0 12px 32px; }
-  .ai-chat { background-size: 100% 100px; background-repeat: no-repeat; background-position: top; }
   .ai-history-list {
     height: min(52dvh,460px);
     padding: 12px;
@@ -116,13 +110,13 @@
     box-shadow: var(--shadow-panel);
   }
   .ai-app-nav { font-size: .75rem; }
-  .ai-nav-button { padding: 0 9px; font-size: .875rem; }
+  .ai-nav-button { padding: 0 9px; font-size: var(--type-control); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .ai-view :is(button,a) {
-    transition: background-color 150ms, color 150ms, border-color 150ms, scale 420ms cubic-bezier(.2,1.52,.4,1);
+    transition: background-color var(--motion-hover), color var(--motion-hover), border-color var(--motion-hover), scale var(--motion-spring);
   }
-  .ai-view :is(button,a):active:not(:disabled) { scale: .96; transition-duration: 110ms; }
+  .ai-view :is(button,a):active:not(:disabled) { scale: .96; transition-duration: var(--motion-press); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-view :is(button,a,.animate-spin,.transition-all) { transition: none; animation: none; }

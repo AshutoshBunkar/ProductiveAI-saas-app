@@ -1,0 +1,92 @@
+:root {
+  --workspace-width: 100rem;
+  --font-ui: "Inter Variable", Inter, "Segoe UI Variable", system-ui, sans-serif;
+  --type-hero: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+  --type-title: clamp(1.5rem, 1.25rem + .8vw, 1.875rem);
+  --type-heading: clamp(1.125rem, 1rem + .4vw, 1.25rem);
+  --type-control: .875rem;
+  --control-size: 44px;
+  --space-sm: .5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --gutter: clamp(.75rem, 2.4vw, 2rem);
+  --radius: .5rem;
+  --radius-field: 1rem;
+  --radius-panel: 1.5rem;
+  --radius-dock: 1.75rem;
+  --radius-pill: 999px;
+  --motion-hover: 160ms;
+  --motion-press: 100ms;
+  --motion-spring: 240ms cubic-bezier(.2,.85,.35,1.12);
+  --focus: 2px solid hsl(var(--ring));
+  --glass-blur: 12px;
+  --glass-toolbar: rgb(var(--mist) / .82);
+  --glass-menu: rgb(var(--mist) / .96);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / var(--glint)), inset 0 0 0 1px #ffffff24;
+  color-scheme: light;
+  --mist: 243 248 248;
+  --glint: .78;
+  --background: 173 24% 93%;
+  --foreground: 195 44% 14%;
+  --card: 180 33% 99%;
+  --card-foreground: var(--foreground);
+  --primary: 183 85% 24%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 172 32% 89%;
+  --secondary-foreground: var(--foreground);
+  --muted: 180 18% 90%;
+  --muted-foreground: 193 23% 33%;
+  --accent: 174 37% 86%;
+  --accent-foreground: 184 76% 20%;
+  --destructive: 353 70% 42%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 180 17% 81%;
+  --input: 185 18% 54%;
+  --ring: 183 85% 24%;
+  --sidebar: var(--card);
+  --shadow-soft: 0 4px 16px #1325290a;
+  --shadow-glass: 0 8px 24px #13252914;
+  --shadow-panel: 0 16px 40px #13252926;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --mist: 21 36 46;
+  --glint: .22;
+  --background: 205 55% 6%;
+  --foreground: 198 50% 96%;
+  --card: 204 37% 13%;
+  --primary: 174 66% 63%;
+  --primary-foreground: 196 62% 9%;
+  --secondary: 200 31% 19%;
+  --muted: 201 30% 17%;
+  --muted-foreground: 197 24% 74%;
+  --accent: 189 40% 23%;
+  --accent-foreground: 174 62% 85%;
+  --destructive: 354 70% 47%;
+  --border: 200 23% 27%;
+  --input: 197 20% 49%;
+  --ring: 174 66% 63%;
+  --shadow-soft: 0 4px 16px #0002;
+  --shadow-glass: 0 8px 24px #0003;
+  --shadow-panel: 0 16px 40px #0005;
+}
+
+html { background-color: hsl(var(--background)); }
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-changing, .theme-changing :is(body,.liquid-shell,.editor-workspace,.glass-layer,.bg-card,.bg-background,.account-card,.account-field,.settings-tab,.account-primary) {
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-dialog-in, .slash-menu, .animate-context-in { animation: none !important; }
+}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+button:disabled { cursor: not-allowed; }
+.dashboard-panel {
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-soft);
+}

@@ -11,5 +11,5 @@ export default function WhiteboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <EditorTheme>{children}</EditorTheme>;
+  return <EditorTheme scene="whiteboard">{children}</EditorTheme>;
 }
