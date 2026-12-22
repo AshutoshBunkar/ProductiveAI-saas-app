@@ -2,7 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, tasks, boards, boardColumns, conversations, pages, spaces, workspaces } from "@/db";
-import { actorFor, boardScope, inWorkspace, personalTasks } from "@/db/access";
+import { actorFor, boardScope, inWorkspace, contentScope, visibleTasks } from "@/db/access";
 import { DashboardClient } from "./components/DashboardClient";
 import AppShell from "./components/AppShell";
 
@@ -21,15 +21,15 @@ export default async function HomePage() {
       id: tasks.id, title: tasks.title, status: tasks.status, priority: tasks.priority,
       scheduledDate: tasks.scheduledDate, dueDate: tasks.dueDate, reminderDate: tasks.reminderDate,
       reminderTime: tasks.reminderTime, updatedAt: tasks.updatedAt, boardId: boardColumns.boardId,
-    }).from(tasks).leftJoin(boardColumns, eq(boardColumns.id, tasks.columnId)).where(personalTasks(actor)),
+    }).from(tasks).leftJoin(boardColumns, eq(boardColumns.id, tasks.columnId)).where(visibleTasks(actor)),
     db.select({ id: boards.id, title: boards.name, updatedAt: boards.updatedAt })
       .from(boards).where(boardScope(actor)),
     db.select({ id: spaces.id, title: spaces.name, updatedAt: spaces.updatedAt })
-      .from(spaces).where(and(eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor), eq(spaces.isArchived, false))),
+      .from(spaces).where(and(contentScope(spaces, actor), eq(spaces.isArchived, false))),
     db.select({ id: pages.id, title: pages.title, updatedAt: pages.updatedAt, spaceId: pages.spaceId })
       .from(pages).innerJoin(spaces, eq(spaces.id, pages.spaceId))
-      .where(and(eq(pages.userId, actor.id), inWorkspace(pages.workspaceId, actor), eq(pages.isArchived, false),
-        eq(spaces.userId, actor.id), inWorkspace(spaces.workspaceId, actor), eq(spaces.isArchived, false))),
+      .where(and(contentScope(pages, actor), eq(pages.isArchived, false),
+        contentScope(spaces, actor), eq(spaces.isArchived, false))),
     db.$count(conversations, and(eq(conversations.userId, actor.id), inWorkspace(conversations.workspaceId, actor))),
   ]);
 

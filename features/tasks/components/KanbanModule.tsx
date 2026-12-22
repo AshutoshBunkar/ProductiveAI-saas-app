@@ -3,6 +3,7 @@
 import { LoadingSkeleton } from "@/app/components/Loading";
 import { useEffect, useState } from "react";
 import { useBoardStore } from "../store/useBoardStore";
+import { fetchBoards } from "../services/boardService";
 import BoardSidebar from "./BoardSidebar";
 import BoardHeader from "./BoardHeader";
 import KanbanBoard from "./KanbanBoard";
@@ -21,6 +22,19 @@ export default function KanbanModule() {
   useEffect(() => {
     loadBoards();
     loadLabels();
+    let disposed = false;
+    async function refreshList() {
+      const state = useBoardStore.getState();
+      if (document.hidden || state.isLoadingBoards || state.isMoving || state.isLoadingBoard) return;
+      const rows = await fetchBoards().catch(() => null);
+      if (!rows || disposed || state.boards !== useBoardStore.getState().boards) return;
+      if (rows.length !== state.boards.length || rows.some((row, i) => row.id !== state.boards[i].id || row.name !== state.boards[i].name)) {
+        await loadBoards();
+      }
+    }
+    const timer = window.setInterval(refreshList, 20000);
+    window.addEventListener("focus", refreshList);
+    return () => { disposed = true; clearInterval(timer); window.removeEventListener("focus", refreshList); };
   }, [loadBoards, loadLabels]);
 
   if (isLoadingBoards) return <LoadingSkeleton kind="board" />;

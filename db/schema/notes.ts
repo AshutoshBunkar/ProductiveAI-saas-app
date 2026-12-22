@@ -21,7 +21,7 @@ export const notes = pgTable("notes", {
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   workspaceId: integer("workspace_id").references(() => workspaces.id, { onDelete: "cascade" }),
   noteId: text("note_id").notNull(),
-  document: jsonb("document").$type<import("@/features/notes/types").Note>(),
+  document: jsonb("document").$type<import("@/features/notes/types").Note | import("@/features/whiteboard/types").Whiteboard>(),
   revision: integer("revision").notNull().default(1),
 }, table => [index("notes_user_workspace_idx").on(table.userId, table.workspaceId)]);
 

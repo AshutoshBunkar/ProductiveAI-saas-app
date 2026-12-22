@@ -120,3 +120,99 @@
   .account-switch { appearance: auto; }
   .account-switch::before { display: none; }
 }
+
+/* All account steps use one glass surface, including Clerk verification and recovery. */
+.account-scene[data-scene] {
+  grid-template-columns: minmax(0, 1fr);
+  --art: var(--prism);
+  --crop: 52%;
+  --wash: .32;
+}
+.account-scene .account-frame {
+  width: min(100%, 454px);
+  padding: clamp(20px, 4vw, 32px) clamp(18px, 4vw, 36px) 22px;
+  border-radius: 30px;
+  --tint: rgb(var(--mist) / .91);
+  --glass-blur: 22px;
+  box-shadow: var(--glass-rim), 0 24px 80px #02172c38;
+}
+.account-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  margin-bottom: 24px;
+}
+.account-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #042932;
+  background: linear-gradient(135deg, #baffed, #58daca 52%, #63bcff);
+  box-shadow: inset 0 1px 1px #fff9, 0 5px 16px #0ca5a42b;
+}
+.account-frame .account-status,
+.account-auth :is(.cl-cardBox, .cl-card, .cl-footer, .cl-footerAction) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.account-frame .account-status { padding-block: 4px 12px; }
+.account-auth .cl-card { gap: 24px; }
+.account-auth .cl-headerTitle {
+  font: 650 clamp(1.35rem, 5vw, 1.65rem)/1.25 var(--font-ui);
+  letter-spacing: -.035em;
+}
+.account-auth :is(.cl-headerTitle, .cl-formFieldLabel, .cl-socialButtonsBlockButtonText, .cl-identityPreviewText) {
+  color: hsl(var(--foreground));
+}
+.account-auth :is(.cl-headerSubtitle, .cl-dividerText, .cl-footerActionText, .cl-formFieldHintText) {
+  color: hsl(var(--muted-foreground));
+}
+.account-auth :is(.cl-socialButtonsBlockButton, .cl-formFieldInput, .cl-otpCodeFieldInput) {
+  background: hsl(var(--card) / .8);
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--input) / .65);
+  box-shadow: var(--shadow-soft);
+  border-radius: 14px;
+  min-height: 46px;
+}
+.account-auth .cl-formFieldInput::placeholder { color: hsl(var(--muted-foreground)); }
+.account-auth .cl-socialButtonsBlockButton:hover { background: hsl(var(--secondary)); }
+.account-auth .cl-dividerLine { background: hsl(var(--border)); }
+.account-auth .cl-formButtonPrimary {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: var(--selected-rim);
+  border: none;
+  min-height: 46px;
+  font-size: .95rem;
+  font-weight: 650;
+}
+.account-auth .cl-formButtonPrimary:hover { background: var(--primary-hover); }
+.account-auth :is(.cl-footerActionLink, .cl-formFieldAction, .cl-identityPreviewEditButton) {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+.account-auth .cl-footer {
+  border-top: 1px solid hsl(var(--border));
+  margin-top: 24px;
+  padding-top: 18px;
+}
+@media (max-width: 480px) {
+  .account-auth .cl-formFieldInput { font-size: 16px; }
+  .account-scene .account-frame { border-radius: 24px; }
+}
+.account-auth .cl-cardBox { overflow: visible; }
+.account-auth .cl-footerAction { justify-content: center; padding-bottom: 14px; }
+.account-auth .cl-card { padding-inline: 3px; }

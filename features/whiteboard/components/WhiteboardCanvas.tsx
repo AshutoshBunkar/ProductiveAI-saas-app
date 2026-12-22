@@ -31,7 +31,7 @@ const Excalidraw = dynamic(
   }
 );
 
-export default function WhiteboardCanvas() {
+export default function WhiteboardCanvas({ status }: { status: string }) {
   const board = useWhiteboardStore(selectActiveWhiteboard);
   const failed = useStorageError();
   useEffect(() => {
@@ -46,11 +46,11 @@ export default function WhiteboardCanvas() {
         Browser storage is full or blocked. Changes are in memory only. Export before leaving.
         <button className="ml-3 underline" onClick={() => useWhiteboardStore.setState({})}>Retry save</button>
       </div>}
-      {board ? <BoardEditor key={board.id} activeBoard={board} failed={failed} /> :
+      {board ? <BoardEditor key={board.id} status={status} activeBoard={board} failed={failed} /> :
         <div className="m-auto max-w-md p-5 text-center">
           <h1 className="workspace-heading mb-2">Whiteboard</h1>
           <p className="mb-1 text-sm">Sketch a flow, connect ideas or map out a project.</p>
-          <p className="mb-4 text-sm">Sketches are saved in this browser for this workspace.</p>
+          <p className="mb-4 text-sm">{status === "Saved locally" ? "Personal sketches are saved in this browser." : "Workspace sketches are shared with your team."}</p>
           <button className="min-h-11 rounded-full bg-primary px-4 py-2 text-primary-foreground"
             onClick={() => useWhiteboardStore.getState().createWhiteboard()}>Create a whiteboard</button>
         </div>}
@@ -58,7 +58,7 @@ export default function WhiteboardCanvas() {
   );
 }
 
-function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: boolean}) {
+function BoardEditor({activeBoard, failed, status}: {status: string; activeBoard: Whiteboard; failed: boolean}) {
   const theme = useEditorTheme();
   const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
   const [initialData] = useState(() => structuredClone({
@@ -73,17 +73,19 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
   const request = useRef<AbortController | null>(null);
   const [saver] = useState(() => createSceneSaver(activeBoard, scene => {
     useWhiteboardStore.getState().updateWhiteboardContent(activeBoard.id, scene);
-  }, setSaving));
+  }, setSaving, status !== "Saved locally"));
 
   useLayoutEffect(() => {
     const flush = () => saver.flush();
     const hidden = () => { if (document.hidden) flush(); };
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", flush);
+    window.addEventListener("flush-whiteboard", flush);
     return () => {
       request.current?.abort();
       document.removeEventListener("visibilitychange", hidden);
       window.removeEventListener("pagehide", flush);
+      window.removeEventListener("flush-whiteboard", flush);
       flush();
     };
   }, [saver]);
@@ -224,7 +226,7 @@ function BoardEditor({activeBoard, failed}: {activeBoard: Whiteboard; failed: bo
             ) : (
               <>
                 <Check className="h-3 w-3 text-emerald-600 font-bold" />
-                <span className="text-primary font-sans">Saved locally</span>
+                <span className="text-primary font-sans">{status}</span>
               </>
             )}
           </div>

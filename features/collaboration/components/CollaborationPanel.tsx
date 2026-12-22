@@ -62,7 +62,7 @@ export default function CollaborationPanel({
   const handleRoleChange = (memberId: number, role: BoardMemberRole) =>
     change(() => updateMemberRole(boardId, memberId, role));
   const handleRemove = async (memberId: number) => {
-    if (confirm("Remove this member from the board?")) await change(() => removeBoardMember(boardId, memberId));
+    if (confirm("Remove the direct board role? Workspace members will regain default editor access.")) await change(() => removeBoardMember(boardId, memberId));
   };
 
   if (!isOpen) return null;
@@ -126,6 +126,7 @@ export default function CollaborationPanel({
             </div>
           </section>
 
+          <p className="text-sm text-muted-foreground">Team boards are editable by workspace members by default. Direct roles below override that access. Remove a teammate in Workspace settings to revoke team access.</p>
           {/* Members */}
           <section aria-labelledby="members-heading">
             <h3 id="members-heading" className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

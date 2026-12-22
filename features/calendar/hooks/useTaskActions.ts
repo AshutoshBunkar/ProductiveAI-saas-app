@@ -26,17 +26,20 @@ export function useTaskActions() {
 
   // ── Load all tasks ─────────────────────────────────────────────────────────
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true);
+  const loadTasks = useCallback(async (quiet = false) => {
+    const before = useCalendarStore.getState().tasks;
+    if (!quiet) setLoading(true);
     try {
       const fetched = await taskService.getAll();
+      if (quiet && (before !== useCalendarStore.getState().tasks || document.querySelector('[role="dialog"]'))) return;
       setTasks(fetched);
       setError(null);
     } catch {
+      if (quiet) return;
       setTasks([]);
       setError("Unable to load tasks. Please sign in or retry.");
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [setLoading, setTasks, setError]);
 

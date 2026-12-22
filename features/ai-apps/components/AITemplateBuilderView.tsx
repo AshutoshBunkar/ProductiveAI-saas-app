@@ -3,7 +3,7 @@
 import { InlineActivity } from "@/app/components/Loading";
 import { Glass } from "@/app/components/Glass";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Pin, PinOff, Search, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +18,14 @@ export default function AITemplateBuilderView({initialApps,loadError}:{initialAp
   const [error,setError] = useState("");
   const [search,setSearch] = useState("");
   const router = useRouter();
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.hidden && !document.querySelector('[role="dialog"], dialog[open]')) router.refresh();
+    };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [router]);
 
   async function run(action:string, job:()=>Promise<void>) {
     if (busy) return;
@@ -62,7 +70,7 @@ export default function AITemplateBuilderView({initialApps,loadError}:{initialAp
       <div className="ai-library mx-auto max-w-(--workspace-width) space-y-6">
         <header className="editor-banner workspace-banner">
           <h1 className="workspace-title">AI App Builder</h1>
-          <p className="workspace-caption max-w-lg">Build a private tracker with tables, checklists, calendars or boards. Custom code and formulas are not supported.</p>
+          <p className="workspace-caption max-w-lg">Build a tracker with tables, checklists, calendars or boards. Team workspace apps are shared with all members.</p>
         </header>
         <section className="ai-panel space-y-4">
           {!plan ? <>

@@ -2,95 +2,86 @@
 
 import { InlineActivity } from "@/app/components/Loading";
 import AccountScene from "@/app/components/AccountScene";
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { useUser, SignInButton } from "@clerk/nextjs";
+import { syncPath } from "@/app/components/authPaths";
+import { useState } from "react";
+import { useParams } from "next/navigation";
+import { useUser, useClerk } from "@clerk/nextjs";
+import Link from "next/link";
+import { UsersRound } from "lucide-react";
+
+const problems = {
+  invalid: "This link is invalid or no longer available. Ask for a new invitation.",
+  expired: "This invitation has expired. Ask a workspace admin for a new link.",
+  recipient: "This invitation requires the verified email address it was created for. Check your account or switch accounts.",
+  retry: "We couldn’t accept the invitation. Check your connection and try again.",
+  switch: "You joined the workspace, but we couldn’t open it. Retry or select it from the dashboard.",
+};
 
 export default function AcceptInvitePage() {
   const { token } = useParams<{ token: string }>();
-  const router = useRouter();
-  const { isLoaded, isSignedIn } = useUser();
-  const [status, setStatus] = useState<"loading" | "error" | "success">("loading");
-  const [errorMsg, setErrorMsg] = useState("");
+  const { isLoaded, isSignedIn, user } = useUser();
+  const { signOut } = useClerk();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<keyof typeof problems | null>(null);
+  const path = "/workspaces/invite/" + encodeURIComponent(token);
+  const suffix = "?redirect_url=" + encodeURIComponent(path);
 
-  useEffect(() => {
-    if (!isLoaded) return;
-    if (!isSignedIn) {
-      // Keep loading state but prompt for login
-      return;
-    }
-
-    async function accept() {
-      try {
-        const res = await fetch(`/api/workspaces/invites/${token}/accept`, {
-          method: "POST"
-        });
-        
-        if (!res.ok) {
-          throw new Error(await res.text());
-        }
-        
-        const data = await res.json();
-        
-        // Optionally switch to this workspace automatically
-        if (data.workspaceId) {
-          await fetch("/api/workspaces/active", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ workspaceId: data.workspaceId })
-          });
-        }
-        
-        setStatus("success");
-        setTimeout(() => {
-          router.push("/");
-        }, 2000);
-      } catch (err) {
-        setStatus("error");
-        setErrorMsg((err instanceof Error && err.message) || "Failed to accept invite.");
+  async function accept() {
+    setBusy(true);
+    setProblem(null);
+    const request = (method: string, body: object) => ({
+      method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    let joined = false;
+    try {
+      const response = await fetch("/api/workspaces/accept", request("POST", { token }));
+      const data = await response.json().catch(() => null);
+      if (response.status === 401 || data?.code === "sync") {
+        window.location.replace(syncPath(path));
+        return;
       }
+      if (!response.ok || !data?.success || !Number.isSafeInteger(data.workspaceId)) {
+        const code = data?.code;
+        setProblem(code === "recipient" || code === "expired" || code === "invalid" ? code : "retry");
+        return;
+      }
+      joined = true;
+      const active = await fetch("/api/workspaces/active", request("PUT", { workspaceId: data.workspaceId }));
+      if (!active.ok || (await active.json()).activeWorkspaceId !== data.workspaceId) {
+        setProblem("switch");
+        return;
+      }
+      window.location.replace("/");
+    } catch {
+      setProblem(joined ? "switch" : "retry");
+    } finally {
+      setBusy(false);
     }
-    
-    accept();
-  }, [token, isLoaded, isSignedIn, router]);
+  }
 
   return (
     <AccountScene>
       <main className="account-status flex flex-col items-center gap-4">
-        <h1 className="text-xl font-medium tracking-tight">Workspace Invitation</h1>
-        
-        {!isLoaded ? (
-          <p className="text-muted-foreground" role="status"><InlineActivity label="Checking your account" /></p>
-        ) : !isSignedIn ? (
-          <div className="flex flex-col items-center gap-4">
-            <p className="text-muted-foreground">Please sign in to accept this invitation.</p>
-            <SignInButton mode="modal">
-              <button className="account-primary">
-                Sign In
+        <UsersRound size={32} className="text-primary" aria-hidden />
+        <h1 className="text-2xl font-semibold tracking-tight">Workspace invitation</h1>
+        {!isLoaded ? <p role="status"><InlineActivity label="Checking your account" /></p>
+          : !isSignedIn ? <>
+            <p className="text-muted-foreground">Use the email address that received this invitation.</p>
+            <a className="account-primary w-full" href={"/sign-in" + suffix}>Sign in to continue</a>
+            <a className="account-secondary w-full" href={"/sign-up" + suffix}>Create an account</a>
+          </> : <>
+            <p className="text-sm text-muted-foreground">Signed in as <strong className="text-foreground">{user.primaryEmailAddress?.emailAddress}</strong></p>
+            {problem ? <p role="alert" className="account-error">{problems[problem]}</p>
+              : <p className="text-sm text-muted-foreground">Joining will switch your active workspace. Members can see your name and email.</p>}
+            {problem !== "invalid" && problem !== "expired" && (
+              <button className="account-primary w-full" disabled={busy} onClick={accept}>
+                {busy ? <InlineActivity label="Joining workspace" /> : problem ? "Try again" : "Accept invitation"}
               </button>
-            </SignInButton>
-          </div>
-        ) : status === "loading" ? (
-          <p className="text-muted-foreground" role="status"><InlineActivity label="Accepting invitation" /></p>
-        ) : status === "error" ? (
-          <div className="flex flex-col gap-2 w-full">
-            <div role="alert" className="account-error">
-              {errorMsg}
-            </div>
-            <button 
-              onClick={() => router.push("/")}
-              className="account-secondary mt-2"
-            >
-              Go to Dashboard
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2 w-full">
-            <div role="status" className="rounded-2xl bg-secondary p-4 text-sm font-medium text-primary">
-              Invitation accepted! Redirecting...
-            </div>
-          </div>
-        )}
+            )}
+            <button className="account-secondary w-full" disabled={busy}
+              onClick={() => void signOut({ redirectUrl: "/sign-in" + suffix })}>Sign out and switch accounts</button>
+            <Link href="/" className="text-sm font-medium text-primary">Go to dashboard</Link>
+          </>}
       </main>
     </AccountScene>
   );

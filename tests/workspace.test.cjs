@@ -30,7 +30,7 @@ local.exec(`
     color, due_date, category_slug, scheduled_date, reminder_date, reminder_time, position DEFAULT 0,
     calendar_sync DEFAULT 0, linked_note_id, created_at DEFAULT CURRENT_TIMESTAMP, updated_at DEFAULT CURRENT_TIMESTAMP);
   INSERT INTO users VALUES (1,'owner','A','a',NULL),(2,'editor','B','b',NULL),
-    (3,'viewer','C','c',NULL),(4,'outsider','D','d',NULL),(5,'removed','E','e',NULL);
+    (3,'viewer','C','c',NULL),(4,'teammate','D','d',NULL),(6,'outsider','F','f',NULL),(5,'removed','E','e',NULL);
   INSERT INTO user_settings VALUES (1,10),(2,10),(3,10),(4,10),(5,10);
   INSERT INTO workspace_members VALUES (1,10),(2,10),(3,10),(4,10);
   INSERT INTO boards VALUES (1,1,10),(2,1,20),(3,1,NULL),(4,5,NULL);
@@ -74,6 +74,7 @@ for (const [name, role, read, edit, own] of [
   ["owner", "owner", [1], [1], [1]],
   ["editor", "editor", [1], [1], []],
   ["viewer", "viewer", [1], [], []],
+  ["teammate", "editor", [1], [1], []],
   ["outsider", null, [], [], []],
   ["removed", null, [4], [4], [4]],
 ]) {
@@ -117,7 +118,7 @@ test("Liveblocks only grants the selected board role", async () => {
     "@clerk/nextjs/server": { auth: async () => ({ userId }), currentUser: async () => ({ fullName: "Test" }) },
   });
   const request = room => route.POST({ json: async () => ({ room }) });
-  for (const [name, permission] of [["owner","full"],["editor","full"],["viewer","read"]]) {
+  for (const [name, permission] of [["owner","full"],["teammate","full"],["editor","full"],["viewer","read"]]) {
     userId = name;
     assert.equal(await (await request("board_1")).text(), "board_1:" + permission);
     assert.equal((await request("board_2")).status, 403);
@@ -206,9 +207,9 @@ test("calendar rescheduling and explicit clears update one row without reopening
     assert.equal((await update({ scheduledDate: "2027-01-07", status: "scheduled" })).status, 200);
     const result = await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks"));
     const list = await result.json();
-    assert.deepEqual(list.map(task => task.id), ["103"]);
-    assert.equal(list[0].status, "completed");
-    assert.equal(rules.calendarDate(list[0]), "2027-01-07");
+    assert.deepEqual(list.map(task => task.id), ["101", "103"]);
+    assert.equal(list[1].status, "completed");
+    assert.equal(rules.calendarDate(list[1]), "2027-01-07");
     assert.equal((await update({ scheduledDate: null, reminderDate: null, reminderTime: null })).status, 200);
     const row = local.prepare("select * from tasks where id=103").get();
     assert.equal(row.scheduled_date, null);
@@ -292,15 +293,15 @@ test("dashboard loads only the selected workspace and authorized metadata", asyn
     const read = async () => (await page.default()).props.children.props.data;
     const a = await read();
     assert.equal(a.workspaceName, "Classes");
-    assert.deepEqual(a.tasks.map(t => [t.id, t.boardId]), [[103, 1]]);
+    assert.deepEqual(a.tasks.map(t => [t.id, t.boardId]), [[100, 1], [101, null], [103, 1]]);
     assert.deepEqual(a.boards.map(b => b.id), [1]);
-    assert.deepEqual(a.spaces.map(s => s.id), [1]);
+    assert.deepEqual(a.spaces.map(s => s.id), [1,4]);
     assert.deepEqual(a.pages.map(p => p.id), [11]);
     assert.equal(a.chatCount, 0);
     local.exec("update user_settings set active_workspace_id=20 where user_id=1");
     const b = await read();
     assert.equal(b.workspaceName, "Projects");
-    assert.deepEqual(b.tasks, []);
+    assert.deepEqual(b.tasks.map(task => task.id), [102]);
     assert.deepEqual(b.boards.map(board => board.id), [2]);
     assert.deepEqual(b.pages.map(p => p.id), [12]);
     assert.equal(b.chatCount, 1);
@@ -346,9 +347,10 @@ test("Notes API scopes reads, validates changes and rejects stale writes", async
   assert.equal((await write(0, { ...note, content: "bad" })).status, 422);
   assert.equal((await write(0, note)).status, 200);
   assert.equal((await write(0, note)).status, 409);
-  assert.deepEqual(await (await api("editor").GET(req("editor:10"))).json(), []);
+  assert.deepEqual((await (await api("teammate").GET(req("teammate:10"))).json())[0].document, note);
+  assert.equal((await api("removed").GET(req("removed:10"))).status, 403);
   assert.deepEqual((await (await owner.GET(req("owner:10"))).json())[0].document, note);
-  assert.equal((await write(1, null)).status, 200);
+  assert.equal((await api("teammate").PUT(req("teammate:10", { noteId: note.id, revision: 1, document: null }))).status, 200);
   assert.equal((await write(1, note)).status, 409);
   assert.equal((await (await owner.GET(req("owner:10"))).json())[0].document, null);
 });
@@ -574,7 +576,7 @@ test("only the owner can change membership, and invalid IDs cannot select anothe
   const editor = await access.actorFor("editor");
   assert.equal(await access.boardRole(editor,1),"viewer");
   assert.equal((await call("DELETE")).status,204);
-  assert.equal(await access.boardRole(editor,1),null);
+  assert.equal(await access.boardRole(editor,1),"editor"); // Workspace access remains.
 });
 
 test("quiet board updates preserve local edits, ignore stale requests and clear revoked data", async () => {
@@ -733,7 +735,7 @@ test("calendar edits, Kanban completion and deletion share one task throughout",
   const route = taskRoute("calendar/tasks/[id]");
   const param = id => ({params:Promise.resolve({id})});
   const update = (body,id="103")=>route.PUT({json:async()=>body},param(id));
-  const list = async()=> (await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks"))).json();
+  const list = async()=> (await (await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks"))).json()).filter(task => task.id === "103");
   for (const id of ["103xyz","103.5","0","2147483648"]) {
     assert.equal((await update({title:"invalid"},id)).status,400);
     assert.equal((await route.DELETE({},param(id))).status,400);
@@ -755,4 +757,66 @@ test("calendar edits, Kanban completion and deletion share one task throughout",
   assert.equal((await route.DELETE({},param("103"))).status,200);
   assert.deepEqual(await list(),[]);
   assert.equal(local.prepare("select count(*) n from tasks where id=103").get().n,0);
+});
+
+test("team whiteboards sync edits across accounts and reject stale or out-of-scope writes", async t => {
+  local.exec("savepoint team_board; CREATE TABLE IF NOT EXISTS notes(key text primary key,user_id,workspace_id,note_id,document,revision)");
+  t.after(() => local.exec("rollback to team_board; release team_board"));
+  const api = userId => load("../app/api/whiteboard/route.ts", { ...mocks,
+    "@clerk/nextjs/server": { auth: async () => ({ userId }) } });
+  const req = (user, body) => new Request("https://example.com/api/whiteboard", {
+    headers: { "x-board-scope": user + ":10" }, ...(body && { method: "PUT", body: JSON.stringify(body) }) });
+  const board = { id: "board_demo", name: "Design", color: "#333333", elements: [], files: {}, appState: {},
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  const save = (user, revision, document) => api(user).PUT(req(user, {id: board.id, revision, document}));
+  assert.equal((await save("owner",0,board)).status,200);
+  const read = async user => (await api(user).GET(req(user))).json();
+  assert.equal((await read("teammate"))[0].document.name,"Design");
+  assert.equal((await save("teammate",1,{...board,name:"Edited"})).status,200);
+  assert.equal((await save("owner",1,board)).status,409);
+  assert.equal((await read("owner"))[0].document.name,"Edited");
+  assert.equal((await save("removed",2,null)).status,403);
+  assert.equal((await api("outsider").GET(req("outsider"))).status,403);
+  assert.equal((await save("owner",2,null)).status,200);
+  assert.equal((await read("teammate"))[0].document,null);
+});
+
+test("team calendar allows teammate changes but never elevates board viewers",async t=>{
+  local.exec("savepoint team_calendar");
+  t.after(()=>local.exec("rollback to team_calendar; release team_calendar"));
+  const write = (name,id) => taskRoute("calendar/tasks/[id]",name).PUT(
+    {json:async()=>({title:"Shared update"})},{params:Promise.resolve({id})});
+  assert.equal((await write("teammate","101")).status,200);
+  assert.equal((await write("teammate","103")).status,200);
+  for(const name of ["viewer","removed","outsider"]) assert.equal((await write(name,"103")).status,404);
+  assert.equal(local.prepare("select title from tasks where id=101").get().title,"Shared update");
+});
+
+test("workspace cancellation and recipient decline only delete pending invitations", async t=>{
+  local.exec(`
+    SAVEPOINT invite_changes;
+    ALTER TABLE workspace_members ADD role DEFAULT 'member';
+    UPDATE workspace_members SET role='owner' WHERE user_id=1;
+    UPDATE workspace_members SET role='admin' WHERE user_id=2;
+    CREATE TABLE workspace_invites(id,workspace_id,email,token,status,role);
+    INSERT INTO workspace_invites VALUES (1,10,'guest@test.io','pending','pending','member'),
+      (2,10,'guest@test.io','admin','pending','admin'),(3,10,'guest@test.io','joined','accepted','member'),
+      (4,20,'guest@test.io','elsewhere','pending','member');
+  `);
+  t.after(()=>local.exec("rollback to invite_changes; release invite_changes"));
+  const deps = id => ({...mocks,"@clerk/nextjs/server":{currentUser:async()=>({id,
+    emailAddresses:[{emailAddress:"guest@test.io",verification:{status:id==="guest"?"verified":"unverified"}}]})}});
+  const cancel = (user,id) => load("../app/api/workspaces/[id]/invites/route.ts",deps(user))
+    .DELETE({url:"https://example.com/?inviteId="+id},{params:Promise.resolve({id:"10"})});
+  const decline = (user,token) => load("../app/api/workspaces/accept/route.ts",{...deps(user),"../acceptInvite":{}})
+    .DELETE({json:async()=>({token})});
+  assert.equal((await cancel("teammate",1)).status,403);
+  assert.equal((await cancel("editor",2)).status,409);
+  assert.equal((await cancel("owner",4)).status,409);
+  assert.equal((await cancel("owner",3)).status,409);
+  assert.equal((await cancel("editor",1)).status,204);
+  assert.equal((await cancel("owner",1)).status,409);
+  assert.equal((await decline("other","admin")).status,403);
+  assert.equal((await decline("guest","admin")).status,204);
+  assert.equal((await decline("guest","joined")).status,409);
 });

@@ -81,10 +81,11 @@ export default function CalendarModule() {
       }
     });
     const refresh = () => {
-      if (!document.querySelector('[role="dialog"]')) loadTasks();
+      if (!document.hidden && !document.querySelector('[role="dialog"],[aria-pressed="true"][aria-roledescription="draggable"]')) void loadTasks(true);
     };
+    const timer = window.setInterval(refresh, 15000);
     window.addEventListener("focus", refresh);
-    return () => { active = false; window.removeEventListener("focus", refresh); };
+    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [loadTasks]);
 
   // ── Dialog handlers ─────────────────────────────────────────────────────────

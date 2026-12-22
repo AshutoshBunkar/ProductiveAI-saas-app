@@ -1,7 +1,8 @@
+import { endMembership } from "@/app/api/workspaces/endMembership";
 import { NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import { users, workspaceMembers } from "@/db/schema";
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string, memberId: string }> }) {
@@ -16,7 +17,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
     const body = await req.json();
     const { role } = body;
-    if (!["owner", "admin", "member"].includes(role)) return new NextResponse("Invalid role", { status: 400 });
+    if (!["admin", "member"].includes(role)) return new NextResponse("Invalid role", { status: 400 });
 
     const [dbUser] = await db.select({ id: users.id }).from(users).where(eq(users.clerkId, clerkUser.id)).limit(1);
     if (!dbUser) return new NextResponse("User not found", { status: 404 });
@@ -32,7 +33,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return new NextResponse("Forbidden: Only owners can manage roles", { status: 403 });
     }
 
-    if (targetUserId === dbUser.id && role !== "owner") {
+    if (targetUserId === dbUser.id) {
       return new NextResponse("Another owner must change your role", { status: 403 });
     }
 
@@ -40,9 +41,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const [updated] = await db
       .update(workspaceMembers)
       .set({ role })
-      .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, targetUserId)))
+      .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, targetUserId), ne(workspaceMembers.role, "owner")))
       .returning();
 
+    if (!updated) return new NextResponse("Member unavailable", { status: 404 });
     return NextResponse.json(updated);
   } catch (error) {
     console.error("[WORKSPACE_MEMBERS_PUT]", error);
@@ -70,29 +72,11 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, dbUser.id)))
       .limit(1);
 
-    // Can delete if requester is admin/owner OR if target is self
-    if (!membership) return new NextResponse("Forbidden", { status: 403 });
-    
-    if (targetUserId !== dbUser.id && membership.role !== "owner" && membership.role !== "admin") {
-      return new NextResponse("Forbidden: Only admins can remove others", { status: 403 });
+    if (!membership || membership.role === "member" || targetUserId === dbUser.id) {
+      return new NextResponse("Cannot remove this member", { status: 403 });
     }
-
-    // Admins cannot remove owners
-    if (membership.role === "admin" && targetUserId !== dbUser.id) {
-      const [targetMembership] = await db
-        .select({ role: workspaceMembers.role })
-        .from(workspaceMembers)
-        .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, targetUserId)))
-        .limit(1);
-      
-      if (targetMembership?.role === "owner") {
-        return new NextResponse("Forbidden: Admins cannot remove owners", { status: 403 });
-      }
-    }
-
-    if (targetUserId === dbUser.id) return new NextResponse("Use the leave workspace action", { status: 403 });
-    await db.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, targetUserId)));
-
+    const removed = await endMembership(workspaceId, targetUserId, membership.role);
+    if (!removed) return new NextResponse("Cannot remove this member", { status: 403 });
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     console.error("[WORKSPACE_MEMBERS_DELETE]", error);

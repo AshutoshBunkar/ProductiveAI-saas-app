@@ -1,5 +1,5 @@
 import { schedulingStatus } from "@/features/tasks/taskRules";
-import { actorFor, personalTasks } from "@/db/access";
+import { actorFor, visibleTasks } from "@/db/access";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
@@ -67,7 +67,7 @@ export async function GET(request: Request) {
 
     // Build conditions — show calendar tasks OR board tasks with calendarSync = true
     const conditions = [
-      personalTasks(dbUser), ne(tasks.status, "cancelled"),
+      visibleTasks(dbUser), ne(tasks.status, "cancelled"),
       or(isNull(tasks.columnId), eq(tasks.calendarSync, true), isNotNull(tasks.scheduledDate), isNotNull(tasks.dueDate)),
     ];
     const day = sql`coalesce(${tasks.scheduledDate}, ${tasks.dueDate})`;

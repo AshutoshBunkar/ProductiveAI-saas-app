@@ -1,3 +1,4 @@
+import { endMembership } from "@/app/api/workspaces/endMembership";
 import { NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/db";
@@ -25,21 +26,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (!membership) return new NextResponse("Not a member", { status: 400 });
 
-    // Ensure owners cannot leave without transferring ownership (simplified: prevent owner from leaving)
-    if (membership.role === "owner") {
-      // Check if there are other owners
-      const owners = await db
-        .select({ id: workspaceMembers.id })
-        .from(workspaceMembers)
-        .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.role, "owner")));
-      
-      if (owners.length <= 1) {
-        return new NextResponse("Cannot leave as the sole owner. Delete the workspace instead.", { status: 400 });
-      }
+    if (!await endMembership(workspaceId, dbUser.id, "leave")) {
+      return new NextResponse("The sole owner cannot leave the workspace.", { status: 400 });
     }
-
-    await db.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, dbUser.id)));
-
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[WORKSPACE_LEAVE_POST]", error);

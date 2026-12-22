@@ -12,9 +12,10 @@ import {
 } from "lucide-react";
 import { useNotesSync } from "@/features/notes/hooks/useNotesSync";
 import { useNotesStore } from "@/features/notes/store";
+import { useBoardDocuments } from "@/features/whiteboard/useBoardDocuments";
 import { useWhiteboardStore } from "@/features/whiteboard/store";
 import {
-  localItems, localKey, recentItems, taskHref, taskSummary,
+  localKey, recentItems, taskHref, taskSummary,
   type DashboardData, type RecentItem,
 } from "./dashboardData";
 
@@ -39,7 +40,7 @@ function Agenda({ data, now }: { data: DashboardData; now: Date }) {
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div>
-          <h2 className="workspace-heading">My tasks</h2>
+          <h2 className="workspace-heading">{data.workspaceId ? "Team tasks" : "My tasks"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{stats.completed} of {stats.total} completed · {stats.open.length} open</p>
           <button onClick={() => { setTab("Overdue"); setLimit(6); }} className={`mt-2 text-sm font-semibold hover:underline ${stats.overdue.length ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground"}`}>
             {stats.overdue.length} overdue
@@ -100,8 +101,13 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   const [creating, setCreating] = useState<"notes" | "whiteboard" | null>(null);
   const busy = creating !== null;
   const [error, setError] = useState("");
-  const [local, setLocal] = useState<{ boards: RecentItem[] | null }>();
   const { userId, workspaceId } = data;
+  const boardSync = useBoardDocuments(userId, workspaceId);
+  const boards = useWhiteboardStore(state => state.whiteboards);
+  const boardItems: RecentItem[] | undefined = boardSync.ready && boardSync.status !== "Workspace changed" ? boards.map(b => ({
+    id: b.id, type: "Whiteboard", title: b.name, timestamp: Date.parse(b.updatedAt),
+    href: "/whiteboard?item=" + encodeURIComponent(b.id),
+  })) : undefined;
   const notesSync = useNotesSync(userId, workspaceId);
   const notes = useNotesStore(state => state.notes);
   const available = notesSync.ready && !["Workspace changed", "Storage unavailable"].includes(notesSync.status);
@@ -111,16 +117,13 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   })) : undefined;
 
   useEffect(() => {
-    const read = (area: "whiteboard") => {
-      try { return localItems(area, localStorage.getItem(localKey(area, userId, workspaceId))); }
-      catch { return null; }
-    };
-    const sync = () => {
-      setNow(new Date());
-      setLocal({ boards: read("whiteboard") });
-    };
+    const sync = () => setNow(new Date());
     const refresh = () => { setCreating(null); sync(); router.refresh(); };
-    const timer = window.setInterval(() => setNow(new Date()), 30000);
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setNow(new Date());
+      if (workspaceId) router.refresh();
+    }, 30000);
     sync();
     window.addEventListener("focus", refresh);
     window.addEventListener("pageshow", refresh);
@@ -143,10 +146,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         throw new Error();
       }
       if (area === "whiteboard") {
-        const { persist } = useWhiteboardStore;
-        persist.setOptions({ name: localKey(area, userId, workspaceId) });
-        await persist.rehydrate();
-        if (!persist.hasHydrated()) throw new Error();
+        if (useWhiteboardStore.persist.getOptions().name !== localKey(area, userId, workspaceId)) throw new Error();
       } else if (useNotesStore.persist.getOptions().name !== localKey(area, userId, workspaceId)) {
         throw new Error();
       }
@@ -158,13 +158,13 @@ export function DashboardClient({ data }: { data: DashboardData }) {
     }
   }
 
-  const items = recentItems(data, [...(noteItems ?? []), ...(local?.boards ?? [])]);
+  const items = recentItems(data, [...(noteItems ?? []), ...(boardItems ?? [])]);
   const results = items.filter(item => (kind === "All" || item.type === kind) &&
     item.title.toLowerCase().includes(query.trim().toLowerCase()));
   const metrics = [
     { name: "Boards", count: data.boards.length, href: "/tasks", icon: Columns3 },
     { name: "Notes", count: noteItems?.length, href: "/notes", icon: StickyNote },
-    { name: "Whiteboards", count: local?.boards?.length, href: "/whiteboard", icon: PenTool },
+    { name: "Whiteboards", count: boardItems?.length, href: "/whiteboard", icon: PenTool },
     { name: "Spaces", count: data.spaces.length, href: "/pages-spaces", icon: FolderOpen },
     { name: "Saved chats", count: data.chatCount, href: "/ai-assistant", icon: Bot },
   ];
@@ -188,7 +188,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           <div className="liquid-actions mt-5 flex flex-wrap gap-2">
             <Link href="/calendar?new=task" className="liquid-action liquid-primary"><Plus className="size-4"/>New task</Link>
             <button className={action} disabled={busy || !available} aria-busy={creating === "notes"} onClick={() => createLocal("notes")}><Glass />{creating === "notes" ? <ActivityDots /> : <StickyNote className="size-4"/>}New note</button>
-            <button className={action} disabled={busy} aria-busy={creating === "whiteboard"} onClick={() => createLocal("whiteboard")}><Glass />{creating === "whiteboard" ? <ActivityDots /> : <PenTool className="size-4"/>}New whiteboard</button>
+            <button className={action} disabled={busy || !boardItems} aria-busy={creating === "whiteboard"} onClick={() => createLocal("whiteboard")}><Glass />{creating === "whiteboard" ? <ActivityDots /> : <PenTool className="size-4"/>}New whiteboard</button>
             <Link href="/ai-assistant" className={action}><Glass /><Bot className="size-4"/>Ask AI</Link>
           </div>
         </header>
@@ -202,7 +202,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               </Link>
             ))}
           </nav>
-          <p className="mt-2 text-xs text-muted-foreground">Notes · {notesSync.status} {notesSync.status === "Local only" && <button className="underline" onClick={notesSync.retry}>Retry</button>} · Whiteboards are saved in this browser. {local && !local.boards && "Whiteboards could not be read."}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Notes · {notesSync.status} {notesSync.status === "Local only" && <button className="underline" onClick={notesSync.retry}>Retry</button>} · Whiteboards · {boardSync.status}</p>
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           {now ? <Agenda data={data} now={now} /> : <div className={panel + " p-6"}><LoadingSkeleton kind="agenda" /></div>}

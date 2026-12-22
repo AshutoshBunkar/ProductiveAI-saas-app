@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
 import type { Whiteboard, IndicatorColor } from './types';
 
-function generateId(): string {
+export function generateId(): string {
   return `board_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
@@ -21,6 +21,8 @@ export const INDICATOR_COLORS: IndicatorColor[] = [
 ];
 
 interface WhiteboardState {
+  revisions: Record<string, number>;
+  pending: Record<string, boolean>;
   whiteboards: Whiteboard[];
   activeWhiteboardId: string | null;
 }
@@ -51,7 +53,7 @@ const storage: StateStorage = {
 export const useWhiteboardStore = create<WhiteboardState & WhiteboardActions>()(
   persist(
     (set, get) => ({
-      whiteboards: [],
+      whiteboards: [], revisions: {}, pending: {},
       activeWhiteboardId: null,
       createWhiteboard(name) {
         const id = generateId();
@@ -61,21 +63,21 @@ export const useWhiteboardStore = create<WhiteboardState & WhiteboardActions>()(
           color: INDICATOR_COLORS[get().whiteboards.length % INDICATOR_COLORS.length].hex,
           createdAt: ts, updatedAt: ts,
         };
-        set(state => ({ whiteboards: [board, ...state.whiteboards], activeWhiteboardId: id }));
+        set(state => ({ pending: { ...state.pending, [id]: true }, whiteboards: [board, ...state.whiteboards], activeWhiteboardId: id }));
         return id;
       },
       renameWhiteboard(id, name) {
-        set(state => ({ whiteboards: state.whiteboards.map(board => board.id === id
+        set(state => ({ pending: { ...state.pending, [id]: true }, whiteboards: state.whiteboards.map(board => board.id === id
           ? { ...board, name: name.trim() || 'Untitled Board', updatedAt: now() } : board) }));
       },
       deleteWhiteboard(id) {
         const whiteboards = get().whiteboards.filter(board => board.id !== id);
-        set({ whiteboards, activeWhiteboardId: get().activeWhiteboardId === id
+        set({ pending: { ...get().pending, [id]: true }, whiteboards, activeWhiteboardId: get().activeWhiteboardId === id
           ? whiteboards[0]?.id ?? null : get().activeWhiteboardId });
       },
       updateWhiteboardContent(id, scene) {
         if (!get().whiteboards.some(board => board.id === id)) return;
-        set(state => ({ whiteboards: state.whiteboards.map(board => board.id === id
+        set(state => ({ pending: { ...state.pending, [id]: true }, whiteboards: state.whiteboards.map(board => board.id === id
           ? { ...board, ...scene, updatedAt: now() } : board) }));
       },
       setActiveWhiteboard(id) {
@@ -96,7 +98,8 @@ export const useWhiteboardStore = create<WhiteboardState & WhiteboardActions>()(
         const activeWhiteboardId = whiteboards.find(b => b.id === data?.activeWhiteboardId)?.id
           ?? whiteboards[0]?.id ?? null;
         useStorageError.setState(false);
-        return { ...current, whiteboards, activeWhiteboardId };
+        return { ...current, whiteboards, activeWhiteboardId,
+          revisions: data?.revisions ?? {}, pending: data?.pending ?? {} };
       },
       storage: createJSONStorage(() => storage),
     }

@@ -43,6 +43,14 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
       window.removeEventListener("preferences-changed",refresh);
     };
   },[]);
+  async function decline(token: string) {
+    if (!confirm("Decline this workspace invitation? The link will stop working.")) return;
+    const response = await fetch("/api/workspaces/accept", {
+      method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
+    }).catch(() => null);
+    if (!response?.ok) alert("Unable to decline. The invitation may have changed.");
+    window.dispatchEvent(new Event("preferences-changed"));
+  }
   const count = data ? data.invites.length + data.reminders.length : 0;
   return <div className="mt-auto px-3">
     <button className="relative flex w-full items-center gap-3 min-h-11 rounded-full p-3 text-sm hover:bg-secondary"
@@ -63,7 +71,8 @@ export default function Inbox({collapsed}: {collapsed: boolean}) {
           : !data ? <span role="status"><InlineActivity label="Loading notifications" /></span> : !count ? "No pending alerts." : null}
         {data?.invites.map(i=><div key={i.id} className="rounded-lg border border-border p-3">
           <p className="break-words">Invitation to {i.name}</p>
-          <a className="font-medium text-primary" href={"/workspaces/invite/"+encodeURIComponent(i.token)}>Accept invitation and switch workspace</a>
+          <a className="font-medium text-primary" href={"/workspaces/invite/"+encodeURIComponent(i.token)}>Review invitation</a>
+          <button className="account-danger ml-3" onClick={() => decline(i.token)}>Decline</button>
         </div>)}
         {data?.reminders.map(r=><Link key={r.id} className="block rounded-lg border border-border p-3 hover:bg-secondary"
           href="/calendar" onClick={()=>dialog.current?.close()}>

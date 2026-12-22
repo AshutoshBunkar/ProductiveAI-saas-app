@@ -1,8 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { z } from "zod";
 import { db, notes } from "@/db";
-import { actorFor, inWorkspace } from "@/db/access";
+import { actorFor, contentScope } from "@/db/access";
 
 const id = z.string().regex(/^note_[a-zA-Z0-9_-]{1,120}$/);
 const change = z.object({
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     if (actor instanceof Response) return actor;
     const rows = await db.select({
       noteId: notes.noteId, revision: notes.revision, document: notes.document,
-    }).from(notes).where(and(eq(notes.userId, actor.id), inWorkspace(notes.workspaceId, actor)));
+    }).from(notes).where(and(contentScope(notes, actor), like(notes.noteId, "note%")));
     return Response.json(rows, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return new Response("Notes unavailable", { status: 503 });
@@ -51,13 +51,19 @@ export async function PUT(request: Request) {
       return new Response("Invalid note", { status: 422 });
     }
     const { noteId, document, revision } = parsed.data;
-    const key = `${actor.id}:${actor.workspaceId ?? "personal"}:${noteId}`;
+    const key = actor.workspaceId === null ? `${actor.id}:personal:${noteId}` : `team:${actor.workspaceId}:${noteId}`;
+    // Older team notes used creator-specific keys. Never insert another copy on a stale device.
+    if (!revision && actor.workspaceId !== null) {
+      const [existing] = await db.select({ key: notes.key }).from(notes)
+        .where(and(contentScope(notes, actor), eq(notes.noteId, noteId))).limit(1);
+      if (existing) return new Response("Note changed", { status: 409 });
+    }
     const result = revision === 0
       ? await db.insert(notes).values({
           key, userId: actor.id, workspaceId: actor.workspaceId, noteId, document, revision: 1,
         }).onConflictDoNothing().returning({ revision: notes.revision })
       : await db.update(notes).set({ document, revision: revision + 1 }).where(and(
-          eq(notes.key, key), eq(notes.userId, actor.id), inWorkspace(notes.workspaceId, actor),
+          eq(notes.noteId, noteId), contentScope(notes, actor),
           eq(notes.revision, revision),
         )).returning({ revision: notes.revision });
     return result.length ? Response.json(result[0]) : new Response("Note changed", { status: 409 });

@@ -130,3 +130,25 @@ test("workspace storage stays separate and a failed write can be retried", async
   store.getState().updateWhiteboardContent(id,{elements:[]});
   assert.deepEqual(store.getState().whiteboards,[]);
 });
+
+test("a concurrent whiteboard edit preserves a recovered copy and avoids stale replacement", () => {
+  const {mergeBoards} = load("features/whiteboard/useBoardDocuments.ts", {
+    "@/app/components/dashboardData": {}, "./store": {generateId: () => "board_copy"},
+  });
+  const local = { id:"board_a", name:"Sketch", updatedAt:"local" };
+  const state = {whiteboards:[local], activeWhiteboardId:local.id, revisions:{board_a:1}, pending:{board_a:true}};
+  const remote = {id:local.id,revision:2,document:{...local,updatedAt:"remote"}};
+  const merged = mergeBoards(state,[remote]);
+  assert.equal(merged.conflict,true);
+  assert.equal(merged.snapshot.activeWhiteboardId,"board_copy");
+  assert.deepEqual(merged.snapshot.pending,{board_copy:true});
+  assert.equal(merged.snapshot.whiteboards[0].updatedAt,"remote");
+  assert.equal(merged.snapshot.whiteboards[1].updatedAt,"local");
+  assert.equal(mergeBoards(merged.snapshot,[remote]).snapshot.whiteboards.length,2);
+});
+
+test("shared canvas panning and zoom alone do not create workspace edits", () => {
+  const save = createSceneSaver({elements:[],files:{},appState:{}},()=>assert.fail("unexpected change"),()=>{},true);
+  save.change([], {scrollX:30,scrollY:22,zoom:{value:1.4}}, {});
+  save.flush();
+});

@@ -87,12 +87,15 @@ test("Gemini previews are validated and never create apps without confirmation",
   assert.equal((await actions.getGeneratedApps()).success,false);
 });
 
-test("apps remain private to account and workspace, including direct edits, pins and deletes",async t=>{
+test("workspace apps allow teammate edits and reject other workspaces and Personal",async t=>{
   const {state,actions}=fixture(t);
   const created=await actions.createGeneratedApp(plan);
   assert.equal(created.success,true);
   const id=created.id;
-  for(const actor of [{id:2,workspaceId:10},{id:1,workspaceId:20},{id:1,workspaceId:null}]) {
+  state.actor={id:2,workspaceId:10};
+  assert.equal((await actions.getGeneratedApp(id)).success,true);
+  assert.equal((await actions.updateGeneratedApp(id,1,config.emptyApp(plan))).success,true);
+  for(const actor of [{id:2,workspaceId:null},{id:1,workspaceId:20},{id:1,workspaceId:null}]) {
     state.actor=actor;
     assert.deepEqual((await actions.getGeneratedApps()).apps,[]);
     assert.equal((await actions.getGeneratedApp(id)).success,false);

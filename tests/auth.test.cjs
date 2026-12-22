@@ -158,3 +158,67 @@ test("A missing server cookie permits one refresh then stops redirecting", async
   await guest.render("sync-user/SyncRecovery.tsx", props);
   assert.deepEqual(guest.redirects, ["/sign-in"]);
 });
+
+test("Workspace invitations survive authentication and sync", () => {
+  const path = "/workspaces/invite/" + "a".repeat(64);
+  const url = new URL(paths.syncPath(paths.destination(path)), "https://app.test");
+  assert.equal(url.searchParams.get("next"), path);
+});
+
+function invitation({ status = "pending", verified = true, expired = false, member = false, role = "member" } = {}) {
+  const invite = { id: 1, workspaceId: 7, email: "a@example.test", status, role,
+    expiresAt: new Date(Date.now() + (expired ? -60000 : 60000)) };
+  const reads = [[{ id: 3 }], [invite], member ? [{ id: 4 }] : []];
+  let writes = 0;
+  const db = {
+    select() { return this; }, from() { return this; }, where() { return this; },
+    limit() { return reads.shift(); },
+    execute() { writes++; return { rows: [{ workspace_id: 7 }] }; },
+  };
+  const { acceptWorkspaceInvite } = load("api/workspaces/acceptInvite.ts", {
+    "@/db": { db }, "@/db/schema": { users: {}, workspaceMembers: {}, workspaceInvites: {} },
+    "@clerk/nextjs/server": { currentUser: async () => ({
+      id: "abc", emailAddresses: [{ emailAddress: "A@example.test", verification: { status: verified ? "verified" : "unverified" } }],
+    }) },
+  });
+  return { accept: () => acceptWorkspaceInvite("a".repeat(64)), writes: () => writes };
+}
+
+test("Only verified, valid invitations can add workspace members", async () => {
+  for (const [options, code] of [[{ verified: false }, 403], [{ expired: true }, 410],
+    [{ role: "owner" }, 404], [{ status: "accepted" }, 410], [{ status: "revoked" }, 410]]) {
+    const flow = invitation(options);
+    assert.equal((await flow.accept()).status, code);
+    assert.equal(flow.writes(), 0);
+  }
+  for (const existing of [false, true]) {
+    const flow = invitation(existing ? { status: "accepted", member: true } : {});
+    assert.deepEqual(await (await flow.accept()).json(), { success: true, workspaceId: 7 });
+    assert.equal(flow.writes(), existing ? 0 : 1);
+  }
+});
+
+test("Workspace link generation uses the request origin and limits admin invitations to owners", async () => {
+  async function create(role) {
+    const reads = [[{ id: 2 }], [{ role }], [], []];
+    const db = {
+      select() { return this; }, from() { return this; }, where() { return this; },
+      innerJoin() { return this; }, limit() { return reads.shift(); }, insert() { return this; },
+      values(row) { return { returning: () => [row] }; },
+    };
+    const { POST } = load("api/workspaces/[id]/invites/route.ts", {
+      "@/db": { db }, "@/db/schema": { users: {}, workspaceMembers: {}, workspaceInvites: {} },
+      "@clerk/nextjs/server": { currentUser: async () => profile },
+      crypto: { default: require("node:crypto") },
+    });
+    return POST(new Request("https://zspace.example/api/workspaces/7/invites", {
+      method: "POST", body: JSON.stringify({ email: " Guest@example.test ", role: "admin" }),
+    }), { params: Promise.resolve({ id: "7" }) });
+  }
+  assert.equal((await create("admin")).status, 403);
+  const response = await create("owner");
+  assert.equal(response.status, 201);
+  const data = await response.json();
+  assert.equal(data.email, "guest@example.test");
+  assert.match(data.inviteUrl, /^https:\/\/zspace\.example\/workspaces\/invite\/[a-f0-9]{64}$/);
+});

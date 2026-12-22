@@ -41,7 +41,7 @@ async function run<T>(operation:(actor: Actor) => Promise<T>) {
 // Legacy apps have no workspace marker and belong to Personal. Only the server sets this marker.
 function scope(actor:Actor, id?:number) {
   const workspace = sql`${apps.jsonConfig}->>'workspaceId'`;
-  return and(eq(apps.userId,actor.id), id === undefined ? undefined : eq(apps.id,id),
+  return and(actor.workspaceId === null ? eq(apps.userId,actor.id) : undefined, id === undefined ? undefined : eq(apps.id,id),
     actor.workspaceId === null ? sql`${workspace} is null` : sql`${workspace} = ${String(actor.workspaceId)}`);
 }
 

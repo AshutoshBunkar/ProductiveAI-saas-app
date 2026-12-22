@@ -32,11 +32,15 @@ export default async function RootLayout({
         <ThemeBootstrap cacheKey={cacheKey} />
         <ClerkProvider appearance={{
           variables: {
-            colorPrimary: "#25414a",
-            colorBackground: "#fcfcfa",
-            colorForeground: "#202929",
-            colorMutedForeground: "#526463",
-            colorRing: "#557b79",
+            colorPrimary: "hsl(var(--primary))",
+            colorPrimaryForeground: "hsl(var(--primary-foreground))",
+            colorInput: "hsl(var(--card))",
+            colorInputForeground: "hsl(var(--foreground))",
+            colorNeutral: "hsl(var(--foreground))",
+            colorBackground: "hsl(var(--card))",
+            colorForeground: "hsl(var(--foreground))",
+            colorMutedForeground: "hsl(var(--muted-foreground))",
+            colorRing: "hsl(var(--ring))",
             fontFamily: "var(--font-ui)",
             borderRadius: "1rem",
           },

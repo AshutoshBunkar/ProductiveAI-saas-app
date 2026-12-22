@@ -77,7 +77,7 @@ export default function CreateWorkspaceModal({ onClose, onSuccess }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 md:p-6 flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">Keep tasks, notes and pages together for a project. You can invite teammates from Workspace settings.</p>
+          <p className="text-sm text-muted-foreground">Members can see and edit workspace content. Personal items and AI chats stay private. You can invite teammates from Workspace settings.</p>
           {error && (
             <div role="alert" className="account-error text-sm">
               {error}

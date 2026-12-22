@@ -48,7 +48,7 @@ export default function CreateWorkspacePage() {
             </div>
             <h1 className="workspace-title">Create workspace</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Keep tasks, notes and pages together for a project. Invite teammates from Workspace settings.
+              Members can see and edit workspace content. Personal items and AI chats stay private. Invite teammates from Workspace settings.
             </p>
           </div>
 

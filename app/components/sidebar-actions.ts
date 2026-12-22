@@ -1,6 +1,6 @@
 "use server";
 
-import { actorFor, inWorkspace } from "@/db/access";
+import { actorFor, contentScope } from "@/db/access";
 
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
@@ -16,8 +16,8 @@ export async function getDynamicSidebarData() {
 
     if (!dbUser) return { success: false, error: "User not found" };
 
-    const visibleSpace = and(eq(spaces.userId, dbUser.id), inWorkspace(spaces.workspaceId, dbUser), eq(spaces.isArchived, false));
-    const visiblePage = and(eq(pages.userId, dbUser.id), inWorkspace(pages.workspaceId, dbUser), eq(pages.isArchived, false), visibleSpace);
+    const visibleSpace = and(contentScope(spaces, dbUser), eq(spaces.isArchived, false));
+    const visiblePage = and(contentScope(pages, dbUser), eq(pages.isArchived, false), visibleSpace);
 
     const recentPagesRaw = await db
       .select({ id: pages.id, spaceId: pages.spaceId, title: pages.title })

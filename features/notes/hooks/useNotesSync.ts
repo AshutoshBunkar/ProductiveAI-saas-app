@@ -112,9 +112,13 @@ export function useNotesSync(userId: string, workspaceId: number | null, onReady
       document.addEventListener("visibilitychange", flush);
       await sync();
     }
+    const poll = workspaceId ? window.setInterval(() => {
+      if (!document.hidden && started && !running) refresh();
+    }, 15000) : undefined;
     start().catch(() => { if (!stopped) setStatus("Storage unavailable"); });
     return () => {
       if (valid() && !pulling && pendingChanges(store.getState()).length) void sync();
+      window.clearInterval(poll);
       stopped = true;
       clearTimeout(timer);
       unsubscribe();

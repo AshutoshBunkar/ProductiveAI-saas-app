@@ -1,5 +1,5 @@
 import { schedulingStatus } from "@/features/tasks/taskRules";
-import { actorFor, personalTasks, validLinks } from "@/db/access";
+import { actorFor, visibleTasks, validLinks } from "@/db/access";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
@@ -74,7 +74,7 @@ export async function PUT(
     const [existing] = await db
       .select()
       .from(tasks)
-      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)))
+      .where(and(eq(tasks.id, taskId), visibleTasks(dbUser, true)))
       .limit(1);
 
     if (!existing) {
@@ -117,7 +117,7 @@ export async function PUT(
     const [updated] = await db
       .update(tasks)
       .set(updateSet)
-      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)))
+      .where(and(eq(tasks.id, taskId), visibleTasks(dbUser, true)))
       .returning();
 
     return NextResponse.json(normalizeTask(updated));
@@ -158,7 +158,7 @@ export async function DELETE(
     const [existing] = await db
       .select()
       .from(tasks)
-      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)))
+      .where(and(eq(tasks.id, taskId), visibleTasks(dbUser, true)))
       .limit(1);
 
     if (!existing) {
@@ -167,7 +167,7 @@ export async function DELETE(
 
     await db
       .delete(tasks)
-      .where(and(eq(tasks.id, taskId), personalTasks(dbUser, true)));
+      .where(and(eq(tasks.id, taskId), visibleTasks(dbUser, true)));
 
     return NextResponse.json({ success: true });
   } catch (error) {
