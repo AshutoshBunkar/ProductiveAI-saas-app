@@ -62,7 +62,7 @@ export default function AITemplateBuilderView({initialApps,loadError}:{initialAp
       <div className="ai-library mx-auto max-w-(--workspace-width) space-y-6">
         <header className="editor-banner workspace-banner">
           <h1 className="workspace-title">AI App Builder</h1>
-          <p className="workspace-caption max-w-lg">Describe a tracker or pick a starter. Your apps are private to you in this workspace.</p>
+          <p className="workspace-caption max-w-lg">Build a private tracker with tables, checklists, calendars or boards. Custom code and formulas are not supported.</p>
         </header>
         <section className="ai-panel space-y-4">
           {!plan ? <>

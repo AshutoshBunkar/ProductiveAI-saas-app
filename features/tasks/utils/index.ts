@@ -90,7 +90,7 @@ export function filterTasks(
   }
 
   if (filters.searchQuery.trim()) {
-    const q = filters.searchQuery.toLowerCase();
+    const q = filters.searchQuery.trim().toLowerCase();
     result = result.filter(
       (t) =>
         t.title.toLowerCase().includes(q) ||

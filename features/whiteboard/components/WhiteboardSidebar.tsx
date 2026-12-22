@@ -33,7 +33,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
   const deleteWhiteboard = useWhiteboardStore((s) => s.deleteWhiteboard);
   const setActiveWhiteboard = useWhiteboardStore((s) => s.setActiveWhiteboard);
 
-  const query = search.toLowerCase();
+  const query = search.trim().toLowerCase();
   const filteredBoards = useMemo(() => {
     const list = [...whiteboards].sort(
       (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -114,7 +114,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
 
       {/* Whiteboards List */}
       <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1">
-        {filteredBoards.length === 0 && !search && (
+        {filteredBoards.length === 0 && !query && (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-muted-foreground">
               <PenTool className="h-6 w-6" />
@@ -229,7 +229,7 @@ export function WhiteboardSidebar({ isOpen, onClose }: WhiteboardSidebarProps) {
           );
         })}
 
-        {search && filteredBoards.length === 0 && (
+        {query && filteredBoards.length === 0 && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
             No boards match &ldquo;{search}&rdquo;
           </p>

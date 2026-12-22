@@ -44,6 +44,8 @@ export const PRIORITY_CONFIG: Record<
 
 // ─── Board Color Palette ──────────────────────────────────────────────────────
 
+export const PRIORITIES = Object.keys(PRIORITY_CONFIG) as Priority[];
+
 export const BOARD_COLORS = [
   { label: "Indigo",  value: "#6366f1" },
   { label: "Violet",  value: "#8b5cf6" },

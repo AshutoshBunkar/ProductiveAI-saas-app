@@ -6,6 +6,7 @@ export const taskSchema = z
   .object({
     title: z
       .string()
+      .trim()
       .min(1, "Title is required")
       .max(200, "Title must be 200 characters or less"),
     description: z
@@ -23,7 +24,7 @@ export const taskSchema = z
     reminderDate: z.string().optional().or(z.literal("")),
     reminderTime: z
       .string()
-      .regex(/^\d{2}:\d{2}$/, "Time must be in HH:MM format")
+      .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Time must be in HH:MM format")
       .optional()
       .or(z.literal("")),
     dueDate: z.string().optional().or(z.literal("")),

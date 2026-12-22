@@ -1,7 +1,8 @@
+import { generationError, generationModels, withModelFallback } from "@/features/gemini";
 import { aiPreferences } from "@/features/user/ai";
 import { currentActor, inWorkspace, personalTasks, boardScope } from "@/db/access";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { streamText, tool, stepCountIs, type ModelMessage } from "ai";
+import { wrapLanguageModel, streamText, tool, stepCountIs, type ModelMessage } from "ai";
 import { z } from "zod";
 import { db } from "@/db";
 import { conversations, messages, tasks, boards } from "@/db/schema";
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
   }
   const prefs = await aiPreferences(actor.id);
   if (!prefs.aiFeaturesEnabled) return new Response("Enable AI in Settings to continue.", {status: 403});
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_GEN_AI_API_KEY;
   if (!apiKey) return new Response("Gemini is not configured.", { status: 503 });
   const google = createGoogleGenerativeAI({ apiKey });
   const title = prompt.data.replace(/\s+/g, " ").slice(0, 64);
@@ -59,8 +60,15 @@ export async function POST(req: Request) {
   const history = await db.select({ role: messages.role, content: messages.content }).from(messages)
     .where(eq(messages.conversationId, chatId)).orderBy(desc(messages.id)).limit(24);
   const context: ModelMessage[] = [];
-  for (const row of history.reverse()) {
-    if (row.role === "user" || row.role === "assistant") context.push({ role: row.role, content: row.content });
+  // A failed generation leaves a user-only turn in history. Keep it visible in
+  // the transcript, but never send an unanswered command again on the next turn.
+  history.reverse();
+  for (let i = 1; i < history.length; i++) {
+    const previous = history[i - 1];
+    const reply = history[i];
+    if (previous.role === "user" && reply.role === "assistant" && reply.content.trim()) {
+      context.push({ role: "user", content: previous.content }, { role: "assistant", content: reply.content });
+    }
   }
   context.push({ role: "user", content: prompt.data });
   await db.batch([
@@ -71,8 +79,29 @@ export async function POST(req: Request) {
 
   // Destructive tools require an explicit command matching the exact resource and ID.
   const deletion = /^delete (task|board) #?([1-9]\d{0,9})$/i.exec(prompt.data);
+  const models = generationModels(process.env);
+  let actionAttempted = false;
+  let firstRequest = true;
+  let activeModel = google(models.primary);
+  const model = wrapLanguageModel({
+    model: activeModel,
+    middleware: {
+      specificationVersion: "v3",
+      wrapStream: async ({ params }) => {
+        // Once tools run, continue on the same model without replaying any actions.
+        if (!firstRequest) return activeModel.doStream(params);
+        firstRequest = false;
+        return withModelFallback(models, name => {
+          if (name !== models.primary) activeModel = google(name);
+          return activeModel.doStream(params);
+        });
+      },
+    },
+  });
   const result = streamText({
-    model: google(process.env.GEMINI_MODEL || "gemini-3.5-flash"),
+    onError: () => {}, // The UI stream handler below reports sanitized failures.
+    model,
+    maxRetries: 0,
     system: `You are ZSpace's productivity assistant. Today is ${today}. Use concise Markdown. Tone: ${prefs.aiTone}. Assistant role: ${prefs.aiBehavior}.
 Only create tasks and boards when requested. Ask for missing names. For deletion require the exact command
 "delete task #123" or "delete board #123". Report success only after a successful tool result.
@@ -90,6 +119,7 @@ You cannot read notes, browse the web, or deliver reminders. Ask users to paste 
           dueDate: z.iso.date().optional(),
         }),
         execute: async ({ title, description, priority, dueDate }) => {
+          actionAttempted = true;
           const [task] = await db.insert(tasks).values({
             ...owner, title, description, priority: priority ?? prefs.defaultTaskPriority, dueDate,
             scheduledDate: dueDate, status: dueDate ? "scheduled" : "draft",
@@ -101,6 +131,7 @@ You cannot read notes, browse the web, or deliver reminders. Ask users to paste 
         description: "Create a Kanban board with default columns",
         inputSchema: z.object({ name: z.string().trim().min(1).max(50) }),
         execute: async ({ name }) => {
+          actionAttempted = true;
           // One PostgreSQL statement so column creation cannot leave a partial board.
           const result = await db.execute<{ board_id: number }>(sql`
             with created as (
@@ -119,6 +150,7 @@ You cannot read notes, browse the web, or deliver reminders. Ask users to paste 
         description: "Delete a task by explicit command",
         inputSchema: z.object({ taskId: id }),
         execute: async ({ taskId }) => {
+          actionAttempted = true;
           if (deletion?.[1].toLowerCase() !== "task" || Number(deletion[2]) !== taskId) return { success: false };
           const rows = await db.delete(tasks).where(and(eq(tasks.id, taskId), personalTasks(actor, true))).returning({ id: tasks.id });
           return { success: rows.length === 1 };
@@ -128,6 +160,7 @@ You cannot read notes, browse the web, or deliver reminders. Ask users to paste 
         description: "Delete an owned board by explicit command",
         inputSchema: z.object({ boardId: id }),
         execute: async ({ boardId }) => {
+          actionAttempted = true;
           if (deletion?.[1].toLowerCase() !== "board" || Number(deletion[2]) !== boardId) return { success: false };
           const rows = await db.delete(boards).where(and(eq(boards.id, boardId), boardScope(actor, "owner"))).returning({ id: boards.id });
           return { success: rows.length === 1 };
@@ -141,6 +174,7 @@ You cannot read notes, browse the web, or deliver reminders. Ask users to paste 
   });
   return result.toUIMessageStreamResponse({
     headers: { "X-Conversation-Id": String(chatId) },
-    onError: () => "Gemini could not finish. Check your workspace before repeating an action.",
+    onError: error => generationError(error, "assistant") +
+      (actionAttempted ? " Check your workspace before repeating an action." : ""),
   });
 }

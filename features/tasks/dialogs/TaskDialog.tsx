@@ -8,8 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { createTaskSchema } from "../validators";
 import { useBoardStore } from "../store/useBoardStore";
-import { PRIORITY_CONFIG } from "../constants";
-import type { BoardTask, Priority } from "../types";
+import { PRIORITIES, PRIORITY_CONFIG } from "../constants";
+import type { BoardTask } from "../types";
 
 // Use the schema's output type (with defaults resolved) for the form
 type TaskFormValues = z.output<typeof createTaskSchema>;
@@ -32,7 +32,6 @@ interface EditProps {
 
 type Props = CreateProps | EditProps;
 
-const PRIORITIES: Priority[] = ["low", "medium", "high", "urgent"];
 
 export default function TaskDialog(props: Props) {
   const { mode, isOpen, onClose } = props;

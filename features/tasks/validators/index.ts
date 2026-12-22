@@ -51,6 +51,7 @@ export const createTaskSchema = z.object({
   columnId: z.number().int().positive().nullable().optional(),
   title: z
     .string()
+    .trim()
     .min(1, "Task title is required")
     .max(200, "Maximum 200 characters"),
   description: z.string().max(2000).nullable().optional(),
@@ -69,7 +70,7 @@ export const createTaskSchema = z.object({
 
 export const updateTaskSchema = z.object({
   columnId: z.number().int().positive().nullable().optional(),
-  title: z.string().min(1).max(200).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
   description: z.string().max(2000).nullable().optional(),
   priority: priorityEnum.optional(),
   status: statusEnum.optional(),

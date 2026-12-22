@@ -57,7 +57,7 @@ export function NotesSidebar({ isOpen, onClose }: NotesSidebarProps) {
   const duplicateNote = useNotesStore((s) => s.duplicateNote);
   const setNoteColor = useNotesStore((s) => s.setNoteColor);
 
-  const query = search.toLowerCase();
+  const query = search.trim().toLowerCase();
   const filterNotes = (notes: typeof pinned) =>
     query ? notes.filter((n) => n.title.toLowerCase().includes(query)) : notes;
 
@@ -65,6 +65,7 @@ export function NotesSidebar({ isOpen, onClose }: NotesSidebarProps) {
   const filteredRest = filterNotes(rest);
 
   function handleNewNote() {
+    setSearch('');
     createNote();
     onClose();
   }
@@ -79,8 +80,7 @@ export function NotesSidebar({ isOpen, onClose }: NotesSidebarProps) {
     setRenamingId(null);
   }
 
-  const allVisible = [...filteredPinned, ...filteredRest];
-  const hasNotes = allVisible.length > 0 || trashed.length > 0;
+  const hasMatches = filteredPinned.length > 0 || filteredRest.length > 0;
 
   return (
     <aside
@@ -134,19 +134,19 @@ export function NotesSidebar({ isOpen, onClose }: NotesSidebarProps) {
 
       {/* Notes list */}
       <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1">
-        {!hasNotes && (
+        {!query && !hasMatches && (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-muted-foreground">
               <FileText className="h-6 w-6" />
             </span>
-            <p className="text-sm text-muted-foreground">No notes yet</p>
+            <p className="text-sm text-muted-foreground">No active notes</p>
             <button
               type="button"
               onClick={handleNewNote}
               className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition hover:-translate-y-0.5"
             >
               <Plus className="h-4 w-4" />
-              Create first note
+              Create a note
             </button>
           </div>
         )}
@@ -229,7 +229,7 @@ export function NotesSidebar({ isOpen, onClose }: NotesSidebarProps) {
           </section>
         )}
 
-        {search && allVisible.length === 0 && (
+        {query && !hasMatches && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
             No notes match &ldquo;{search}&rdquo;
           </p>

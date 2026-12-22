@@ -5,7 +5,7 @@ const { runInNewContext } = require("node:vm");
 const ts = require("typescript");
 
 // Exercise the route handlers without a Clerk session or live provider credentials.
-function loadRoute(path, userId, fetch) {
+function loadRoute(path, userId, fetch, Gemini = class {}) {
   const source = readFileSync(require.resolve("../app/api/" + path + "/route.ts"), "utf8");
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -16,16 +16,22 @@ function loadRoute(path, userId, fetch) {
     process: { env: { ASSEMBLYAI_API_KEY: "test", GEMINI_API_KEY: "test" } },
     fetch,
     require(name) {
+      if (name === "@/features/gemini") return generation;
       if (name === "@/features/user/ai") return { aiAllowed: async () => userId !== "disabled" };
       if (name === "@/features/whiteboard/diagram") return {};
       if (name === "@clerk/nextjs/server") return { auth: async () => ({ userId }) };
       if (name === "next/server") return { NextResponse: Response };
-      if (name === "@google/generative-ai") return { GoogleGenerativeAI: class {} };
+      if (name === "@google/generative-ai") return { GoogleGenerativeAI: Gemini };
       throw new Error("Unexpected import " + name);
     },
   });
   return handlers;
 }
+
+const generation = {};
+new Function("exports", ts.transpileModule(readFileSync("features/gemini.ts","utf8"), {
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText)(generation);
 
 const voiceRoutes = ["assemblyai/token", "assemblyai/agent-token"];
 for (const path of [...voiceRoutes, "ai-refine", "whiteboard/generate-diagram"]) {
@@ -119,4 +125,31 @@ test("navigation during microphone permission releases the late stream without o
   await pending;
   assert.ok(mic.stopped && mic.closed);
   assert.equal(mic.ws, undefined);
+});
+
+test("notes reject unusable input and safely recover from a model outage", async () => {
+  const models = [];
+  let result = "Refined text";
+  class Gemini {
+    getGenerativeModel({model}) {
+      models.push(model);
+      return {generateContent:async()=>{
+        if (models.length===1) throw Object.assign(Error("private"), {status:503});
+        if (result instanceof Error) throw result;
+        return {response:{text:()=>result}};
+      }};
+    }
+  }
+  const {POST} = loadRoute("ai-refine","demo",undefined,Gemini);
+  const send = (body={text:"draft",action:"simplify"}) => POST({json:async()=>body});
+  for (const body of [null,{text:" ",action:"simplify"},{text:"x",action:"constructor"}])
+    assert.equal((await send(body)).status,400);
+  assert.equal(models.length,0);
+  assert.equal((await (await send()).json()).result,"Refined text");
+  assert.equal(models.length,2);
+  assert.notEqual(models[0],models[1]);
+  result = " ";
+  assert.equal((await send()).status,502);
+  result = new Error("private");
+  assert.doesNotMatch(await (await send()).text(),/private/);
 });

@@ -133,8 +133,10 @@ export const useBoardStore = create<BoardState>()(
         set((s) => {
           s.boards = boards;
           const requested = Number(new URLSearchParams(window.location.search).get("board"));
-          s.activeBoardId = boards.find(b => b.id === requested)?.id
+          const nextId = boards.find(b => b.id === requested)?.id
             ?? boards.find(b => b.id === s.activeBoardId)?.id ?? boards[0]?.id ?? null;
+          if (nextId !== s.activeBoardId) s.filters = defaultFilters;
+          s.activeBoardId = nextId;
           s.columns = {};
           s.tasks = {};
           s.isLoadingBoards = false;
@@ -195,7 +197,11 @@ export const useBoardStore = create<BoardState>()(
 
     setActiveBoard: async (boardId) => {
       if (get().activeBoardId === boardId && get().isLoadingBoard) return;
-      set((s) => { s.activeBoardId = boardId; s.error = null; });
+      set((s) => {
+        if (s.activeBoardId !== boardId) s.filters = defaultFilters;
+        s.activeBoardId = boardId;
+        s.error = null;
+      });
       await get().loadBoardDetail(boardId);
     },
 
@@ -206,6 +212,7 @@ export const useBoardStore = create<BoardState>()(
         s.columns[board.id] = columns;
         columns.forEach((c) => { s.tasks[c.id] = []; });
         s.activeBoardId = board.id;
+        s.filters = defaultFilters;
         s.isLoadingBoard = false;
       });
     },
@@ -226,9 +233,11 @@ export const useBoardStore = create<BoardState>()(
       notifySaved(boardId);
       set((s) => {
         s.boards = s.boards.filter((b) => b.id !== boardId);
+        for (const col of s.columns[boardId] ?? []) delete s.tasks[col.id];
         delete s.columns[boardId];
         if (s.activeBoardId === boardId) {
           s.activeBoardId = s.boards[0]?.id ?? null;
+          s.filters = defaultFilters;
           s.isLoadingBoard = false;
         }
       });
@@ -394,7 +403,10 @@ export const useBoardStore = create<BoardState>()(
 
     loadLabels: async () => {
       const labels = await fetchLabels();
-      set((s) => { s.labels = labels; });
+      set((s) => {
+        s.labels = labels;
+        s.filters.labelIds = s.filters.labelIds.filter(id => labels.some(label => label.id === id));
+      });
     },
 
     createLabel: async (name, color) => {
@@ -411,6 +423,12 @@ export const useBoardStore = create<BoardState>()(
       set((s) => {
         const idx = s.labels.findIndex((l) => l.id === labelId);
         if (idx !== -1) s.labels[idx] = updated;
+        for (const tasks of Object.values(s.tasks)) {
+          for (const task of tasks) {
+            const index = task.labels.findIndex(label => label.id === labelId);
+            if (index !== -1) task.labels[index] = updated;
+          }
+        }
       });
     },
 
@@ -420,6 +438,7 @@ export const useBoardStore = create<BoardState>()(
       notifySaved(changedBoard);
       set((s) => {
         s.labels = s.labels.filter((l) => l.id !== labelId);
+        s.filters.labelIds = s.filters.labelIds.filter(id => id !== labelId);
         // Remove from all tasks
         Object.keys(s.tasks).forEach((colId) => {
           s.tasks[Number(colId)] = s.tasks[Number(colId)].map((t) => ({

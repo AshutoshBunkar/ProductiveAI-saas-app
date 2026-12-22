@@ -31,7 +31,7 @@ function normalizeTask(t: typeof tasks.$inferSelect) {
 }
 
 const updateTaskSchema = z.object({
-  title: z.string().min(1).max(200).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
   description: z.string().max(2000).optional().nullable(),
   categorySlug: z.string().optional(),
   priority: z.enum(["low", "medium", "high", "urgent"] as const).optional(),
@@ -39,7 +39,7 @@ const updateTaskSchema = z.object({
   status: z.enum(["draft", "scheduled", "in_progress", "completed", "cancelled"] as const).optional(),
   scheduledDate: z.iso.date().optional().nullable(),
   reminderDate: z.iso.date().optional().nullable(),
-  reminderTime: z.string().optional().nullable(),
+  reminderTime: z.iso.time({ precision: -1 }).or(z.literal("")).optional().nullable(),
   dueDate: z.iso.date().optional().nullable(),
   calendarSync: z.boolean().optional(),
   columnId: z.never().optional(), // Board moves require the dedicated move endpoint.
@@ -64,9 +64,9 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const taskId = parseInt(id, 10);
+    const taskId = Number(id);
 
-    if (isNaN(taskId)) {
+    if (!/^[1-9]\d{0,9}$/.test(id) || taskId > 2147483647) {
       return NextResponse.json({ error: "Invalid task id" }, { status: 400 });
     }
 
@@ -81,7 +81,7 @@ export async function PUT(
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = updateTaskSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -148,9 +148,9 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const taskId = parseInt(id, 10);
+    const taskId = Number(id);
 
-    if (isNaN(taskId)) {
+    if (!/^[1-9]\d{0,9}$/.test(id) || taskId > 2147483647) {
       return NextResponse.json({ error: "Invalid task id" }, { status: 400 });
     }
 

@@ -20,8 +20,9 @@ export default function BoardSidebar({ isCollapsed, onToggle }: Props) {
   const activeBoardId = useBoardStore((s) => s.activeBoardId);
   const setActiveBoard = useBoardStore((s) => s.setActiveBoard);
 
-  function getBoardTaskCount(boardId: number): number {
-    const cols = columns[boardId] ?? [];
+  function getBoardTaskCount(boardId: number, total = 0): number {
+    const cols = columns[boardId];
+    if (!cols) return total;
     return cols.reduce((sum, col) => sum + (tasks[col.id]?.length ?? 0), 0);
   }
 
@@ -120,7 +121,7 @@ export default function BoardSidebar({ isCollapsed, onToggle }: Props) {
                   key={board.id}
                   board={board}
                   isActive={activeBoardId === board.id}
-                  taskCount={getBoardTaskCount(board.id)}
+                  taskCount={getBoardTaskCount(board.id, board.totalTasks)}
                   onClick={() => setActiveBoard(board.id)}
                 />
               )

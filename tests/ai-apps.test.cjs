@@ -54,6 +54,7 @@ function fixture(t) {
     }
   }
   const mocks = {
+    "@/features/gemini": require("../features/gemini.ts"),
     "@/db":{db},"@/db/schema":schema,"@/db/access":{currentActor:async()=>state.actor},
     "next/cache":{revalidatePath(){}}, "./config":config,
     "@google/generative-ai":{...require("@google/generative-ai"),GoogleGenerativeAI:Gemini},
@@ -171,4 +172,40 @@ test("rapid edits are serialized and a failed latest save can be retried",async(
   await queue.flush();
   assert.deepEqual(calls,[[1,"first"],[2,"last"],[2,"last"]]);
   assert.equal(queue.dirty(),false);
+});
+
+test("calculator prompts explain the tracker limit without spending a request", async t => {
+  const {state, actions} = fixture(t);
+  const result = await actions.generateAppConfig("build a simple calculator");
+  assert.match(result.error, /cannot run calculations/);
+  assert.equal(state.calls, 0);
+  assert.equal((await actions.generateAppConfig("Calculator inventory tracker")).success, true);
+});
+
+test("Gemini retries unavailable models once and respects explicit overrides", async () => {
+  const {generationModels, withModelFallback, generationError} = require("../features/gemini.ts");
+  const models = generationModels({});
+  assert.notEqual(models.primary, models.fallback);
+  assert.equal(generationModels({GEMINI_MODEL:"custom"}).fallback, "");
+  assert.equal(generationModels({GEMINI_MODEL:"a", GEMINI_FALLBACK_MODEL:"a"}).fallback, "");
+  for (const error of [{statusCode:503}, {status:503}, {status:404}]) {
+    const calls = [];
+    const result = await withModelFallback(models, async name => {
+      calls.push(name);
+      if (name === models.primary) throw error;
+      return "ok";
+    });
+    assert.deepEqual(calls, [models.primary, models.fallback]);
+    assert.equal(result, "ok");
+  }
+  for (const status of [400, 403, 429, 503]) {
+    let calls = 0;
+    await assert.rejects(withModelFallback(models, async () => {
+      calls++;
+      throw Object.assign(new Error("provider-secret"), {status});
+    }));
+    assert.equal(calls, status === 503 ? 2 : 1);
+  }
+  assert.match(generationError({lastError:{statusCode:429}}, "assistant"), /quota/);
+  assert.match(generationError({status:503}, "builder"), /temporarily unavailable/);
 });

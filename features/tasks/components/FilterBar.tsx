@@ -5,10 +5,8 @@ import { Glass } from "@/app/components/Glass";
 import { useMemo } from "react";
 import { Search, X, Calendar, Tag } from "lucide-react";
 import { useBoardStore } from "../store/useBoardStore";
-import { PRIORITY_CONFIG } from "../constants";
-import type { Priority } from "../types";
+import { PRIORITIES, PRIORITY_CONFIG } from "../constants";
 
-const PRIORITIES: Priority[] = ["low", "medium", "high"];
 const DUE_DATE_OPTIONS = [
   { key: "today" as const, label: "Today" },
   { key: "week" as const, label: "This week" },

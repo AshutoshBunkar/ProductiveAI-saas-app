@@ -1,5 +1,6 @@
 "use server";
 
+import { generationError, generationModels, withModelFallback } from "@/features/gemini";
 import { GoogleGenerativeAI, SchemaType, type Schema } from "@google/generative-ai";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -53,29 +54,29 @@ export async function generateAppConfig(prompt:string) {
   return run(async actor => {
     const input = promptSchema.safeParse(prompt);
     if (!input.success) return failure("Enter a description of 1 to 500 characters.");
+    if (/\bcalculator\b/i.test(input.data) && !/\b(track(?:er|ing)?|log|history|inventory)\b/i.test(input.data)) {
+      return failure("This builder creates trackers and cannot run calculations. Try a calculation log with columns for the expression and result.");
+    }
     const [preference] = await db.select({enabled:userSettings.aiFeaturesEnabled}).from(userSettings)
       .where(eq(userSettings.userId,actor.id)).limit(1);
     if (preference?.enabled === false) return failure("AI is turned off in Settings. Choose a starter or enable AI to generate a design.");
     const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_GEN_AI_API_KEY;
     if (!key) return failure("Gemini is not configured. You can still use a starter app.");
     try {
-      const model = new GoogleGenerativeAI(key).getGenerativeModel({
-        model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+      const client = new GoogleGenerativeAI(key);
+      const result = await withModelFallback(generationModels(process.env), model => client.getGenerativeModel({
+        model,
         generationConfig: {responseMimeType:"application/json",responseSchema},
         systemInstruction: `Design a practical productivity tracker. Return an app name of up to 80 characters,
 a description of up to 300 characters, and 1-8 useful sections with short titles.
 Each section has 1-6 unique column names, each at most 40 characters. The first field is the required entry title.
 Use ["Notes"] for notes. Calendar includes its own date and kanban includes its own status.
 Completion stats are automatic. Omit sample data, executable code, integrations, and promises of automation.`,
-      });
-      const result = await model.generateContent(input.data, {timeout:30000});
+      }).generateContent(input.data, {timeout:25000}));
       const plan = blueprint.safeParse(JSON.parse(result.response.text()));
       if (plan.success) return {success:true as const, plan:plan.data};
     } catch (error) {
-      if (error instanceof Error && "status" in error && error.status === 429) {
-        return failure("Gemini quota reached. Try a starter or retry later.");
-      }
-      if (!(error instanceof SyntaxError)) return failure("Gemini is unavailable. Retry or choose a starter.");
+      if (!(error instanceof SyntaxError)) return failure(generationError(error, "builder"));
     }
     return failure("Gemini returned an invalid design. Try a shorter description.");
   });

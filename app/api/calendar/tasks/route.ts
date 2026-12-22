@@ -32,7 +32,7 @@ function normalizeTask(t: typeof tasks.$inferSelect) {
 }
 
 const createTaskSchema = z.object({
-  title: z.string().min(1).max(200),
+  title: z.string().trim().min(1).max(200),
   description: z.string().max(2000).optional().nullable(),
   categorySlug: z.string().default("work"),
   priority: z.enum(["low", "medium", "high", "urgent"] as const).default("medium"),
@@ -40,7 +40,7 @@ const createTaskSchema = z.object({
   status: z.enum(["draft", "scheduled", "in_progress", "completed", "cancelled"] as const).default("draft"),
   scheduledDate: z.iso.date().optional().nullable(),
   reminderDate: z.iso.date().optional().nullable(),
-  reminderTime: z.string().optional().nullable(),
+  reminderTime: z.iso.time({ precision: -1 }).or(z.literal("")).optional().nullable(),
   dueDate: z.iso.date().optional().nullable(),
   calendarSync: z.boolean().optional(),
 });
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = createTaskSchema.safeParse(body);
 
     if (!parsed.success) {

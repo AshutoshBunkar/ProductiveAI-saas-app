@@ -53,17 +53,23 @@ export function NotesBubbleMenu({ editor }: NotesBubbleMenuProps) {
 
     editor.on('selectionUpdate', update);
     editor.on('focus', update);
-    editor.on('blur', () => {
+    let blurTimer: ReturnType<typeof setTimeout>;
+    function onBlur() {
+      clearTimeout(blurTimer);
       // Small delay to allow click on menu buttons
-      setTimeout(() => {
-        if (!menuRef.current?.contains(document.activeElement)) {
+      blurTimer = setTimeout(() => {
+        if (!editor.isFocused && !menuRef.current?.contains(document.activeElement)) {
           setVisible(false);
           setShowAiMenu(false);
         }
       }, 150);
-    });
+    }
+    editor.on('blur', onBlur);
 
     return () => {
+      clearTimeout(blurTimer);
+      editor.off('blur', onBlur);
+      editor.off('focus', update);
       editor.off('selectionUpdate', update);
     };
   }, [editor]);

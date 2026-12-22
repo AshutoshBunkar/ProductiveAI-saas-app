@@ -89,6 +89,8 @@ interface AiRefineMenuProps {
 export function AiRefineMenu({ editor, onClose }: AiRefineMenuProps) {
   const [loading, setLoading] = useState<AiAction | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), [editor]);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -100,16 +102,20 @@ export function AiRefineMenu({ editor, onClose }: AiRefineMenuProps) {
   }, [onClose]);
 
   async function handleAction(action: AiAction) {
-    const { from, to } = editor.state.selection;
+    if (pending.current) return;
+    const { doc, selection: { from, to } } = editor.state;
     const selectedText = editor.state.doc.textBetween(from, to, ' ');
     if (!selectedText.trim()) return;
 
+    const controller = new AbortController();
+    pending.current = controller;
     setLoading(action);
     setErrorMsg(null);
 
     try {
       const response = await fetch('/api/ai-refine', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: selectedText, action }),
       });
@@ -121,20 +127,26 @@ export function AiRefineMenu({ editor, onClose }: AiRefineMenuProps) {
       }
 
       const refined = data.result?.trim();
+      if (controller.signal.aborted || editor.isDestroyed) return;
+      if (editor.state.doc !== doc) {
+        setErrorMsg("The note changed. Select the text again to refine it.");
+        return;
+      }
       if (refined) {
         editor
           .chain()
           .focus()
-          .deleteRange({ from, to })
-          .insertContentAt(from, refined)
+          .insertContentAt({ from, to }, { type: "text", text: refined })
           .run();
         onClose();
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       const msg = err instanceof Error ? err.message : 'Unknown error';
       console.error('AI Refine error:', msg);
       setErrorMsg(msg);
     } finally {
+      pending.current = null;
       setLoading(null);
     }
   }

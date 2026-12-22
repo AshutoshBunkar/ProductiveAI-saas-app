@@ -60,6 +60,7 @@ test("diagram endpoint validates before Gemini and returns safe, actionable erro
     }
   }
   const {POST} = load("app/api/whiteboard/generate-diagram/route.ts", {
+    "@/features/gemini":load("features/gemini.ts"),
     "@/features/user/ai":{aiAllowed:async()=>true},
     "@clerk/nextjs/server":{auth:async()=>({userId:"demo"})},
     "next/server":{NextResponse:Response},

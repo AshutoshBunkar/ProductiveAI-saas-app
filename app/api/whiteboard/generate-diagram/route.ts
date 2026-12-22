@@ -1,3 +1,4 @@
+import { generationError, generationModels, withModelFallback } from "@/features/gemini";
 import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Choose a diagram type and enter 1 to 2000 characters." }, { status: 400 });
   }
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_GEN_AI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "Gemini is not configured." }, { status: 503 });
 
   const { prompt, diagramType } = parsed.data;
@@ -66,19 +67,18 @@ export async function POST(req: NextRequest) {
     architecture: "Show system components and label the data moving between them.",
   };
   try {
-    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
-      model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+    const client = new GoogleGenerativeAI(apiKey);
+    const result = await withModelFallback(generationModels(process.env), model => client.getGenerativeModel({
+      model,
       systemInstruction: systemPrompt + "\n" + instructions[diagramType],
       generationConfig: { responseMimeType: "application/json" },
-    });
-    const result = await model.generateContent(prompt, { signal: req.signal, timeout: 30000 });
+    }).generateContent(prompt, { signal: req.signal, timeout: 25000 }));
     const diagram = diagramSchema.safeParse(JSON.parse(result.response.text()));
     if (diagram.success) return NextResponse.json(diagram.data);
   } catch (error) {
     if (!(error instanceof SyntaxError)) {
       const limited = error instanceof Error && "status" in error && error.status === 429;
-      return NextResponse.json({ error: limited ? "Gemini quota reached. Try again later." :
-        "Gemini could not generate a diagram. Please try again." }, { status: limited ? 429 : 502 });
+      return NextResponse.json({ error: generationError(error, "whiteboard") }, { status: limited ? 429 : 502 });
     }
   }
   return NextResponse.json({ error: "Gemini returned an incomplete diagram. Try a simpler description." }, { status: 502 });

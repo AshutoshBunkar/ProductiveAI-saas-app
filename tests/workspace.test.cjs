@@ -58,6 +58,7 @@ function load(file, mocks) {
   return exports;
 }
 const mocks = {
+    "@/features/gemini": require("../features/gemini.ts"),
   "@/features/user/ai": {aiPreferences:async()=>({aiFeaturesEnabled:true, defaultTaskPriority:"medium",aiTone:"friendly",aiBehavior:"helpful"})},
   "@/features/tasks/constants": require("../features/tasks/constants/index.ts"),
   "@/db": { db, ...schema }, "@/db/schema": schema,
@@ -460,6 +461,7 @@ test("assistant rejects malformed prompts before generating or saving anything",
 
 test("AI SDK streams a tool result and persists the final reply using trusted history", async t => {
   seedChat(t);
+  local.exec("INSERT INTO messages(conversation_id,role,content) VALUES (3,'assistant','saved response'), (3,'user','unanswered command')");
   const { MockLanguageModelV3, simulateReadableStream } = require("ai/test");
   const original = process.env.GEMINI_API_KEY;
   process.env.GEMINI_API_KEY = "test";
@@ -497,6 +499,8 @@ test("AI SDK streams a tool result and persists the final reply using trusted hi
   assert.equal(calls.length,2);
   assert.doesNotMatch(JSON.stringify(calls[0].prompt),/forged/);
   assert.match(JSON.stringify(calls[0].prompt),/saved prompt/);
+  assert.match(JSON.stringify(calls[0].prompt),/saved response/);
+  assert.doesNotMatch(JSON.stringify(calls[0].prompt),/unanswered command/);
   assert.equal(local.prepare("select scheduled_date from tasks where title='Practice' and workspace_id=10 and user_id=1").get().scheduled_date,"2027-01-02");
   assert.equal(local.prepare("select content from messages where conversation_id=3 order by id desc").get().content,"Scheduled.");
 });
@@ -683,4 +687,72 @@ test("viewer sees every existing task thread with no composer or write actions",
   assert.equal(render()[2].props.threadId,"first");
   threads.length = 0;
   assert.equal(render()[2].props.metadata.taskId,"123");
+});
+
+test("board filters support urgent searches, survive refresh and clear on switch", async () => {
+  const utils = require("../features/tasks/utils/index.ts");
+  const {PRIORITIES} = require("../features/tasks/constants/index.ts");
+  assert.deepEqual(PRIORITIES, ["low","medium","high","urgent"]);
+  const api = { fetchBoardDetail: async id => ({board:{id, role:"owner"}, columns:[]}) };
+  const {useBoardStore:store} = load("../features/tasks/store/useBoardStore.ts",{
+    "@/features/tasks/taskRules":rules, "../utils":utils, "../services/boardService":api,
+  });
+  store.setState({activeBoardId:1, boards:[{id:1},{id:2}]});
+  const state = store.getState;
+  const original = state().filters;
+  state().setFilterPriority("urgent");
+  state().setSearchQuery("  exam  ");
+  await state().loadBoardDetail(1,true);
+  const rows = [{title:"Exam prep", priority:"urgent"},{title:"Exam prep",priority:"low"}];
+  assert.deepEqual(utils.filterTasks(rows,state().filters),[rows[0]]);
+  state().toggleFilterLabel(3);
+  await state().setActiveBoard(2);
+  assert.deepEqual(state().filters,original);
+});
+
+test("renaming and deleting labels refreshes task cards and clears stale filters", async () => {
+  const api = {apiUpdateLabel:async(id,data)=>({id,...data}),apiDeleteLabel:async()=>{}};
+  const {useBoardStore:store} = load("../features/tasks/store/useBoardStore.ts", {
+    "@/features/tasks/taskRules":rules, "../utils":{}, "../services/boardService":api,
+  });
+  const label = {id:3,name:"before"};
+  store.setState({labels:[label],tasks:{11:[{labels:[{...label}]}]}});
+  const state = store.getState;
+  state().toggleFilterLabel(3);
+  await state().updateLabel(3,"after","#223344");
+  assert.equal(state().tasks[11][0].labels[0].name,"after");
+  await state().deleteLabel(3);
+  assert.deepEqual(state().tasks[11][0].labels,[]);
+  assert.deepEqual(state().filters.labelIds,[]);
+});
+
+test("calendar edits, Kanban completion and deletion share one task throughout", async t => {
+  local.exec("savepoint lifecycle");
+  t.after(()=>local.exec("rollback to lifecycle; release lifecycle"));
+  local.exec("insert into board_columns(id,board_id,name) values(13,1,'Done')");
+  const route = taskRoute("calendar/tasks/[id]");
+  const param = id => ({params:Promise.resolve({id})});
+  const update = (body,id="103")=>route.PUT({json:async()=>body},param(id));
+  const list = async()=> (await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks"))).json();
+  for (const id of ["103xyz","103.5","0","2147483648"]) {
+    assert.equal((await update({title:"invalid"},id)).status,400);
+    assert.equal((await route.DELETE({},param(id))).status,400);
+  }
+  for (const body of [{title:"  "},{reminderTime:"27:01"}]) {
+    assert.equal((await update(body)).status,400);
+    assert.equal((await taskRoute("calendar/tasks").POST({json:async()=>({title:"Demo",...body})})).status,400);
+  }
+  assert.equal((await update({title:"  Revision  ",priority:"urgent",scheduledDate:"2027-01-12",reminderTime:"09:30"})).status,200);
+  assert.equal((await list())[0].title,"Revision");
+  assert.equal((await taskRoute("tasks/board-tasks/move","editor").PUT({
+    json:async()=>({taskId:103,targetColumnId:13,newPosition:0}),
+  })).status,200);
+  const rows = await list();
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].status,"completed");
+  assert.equal(rows[0].priority,"urgent");
+  assert.equal(rows[0].scheduledDate,"2027-01-12");
+  assert.equal((await route.DELETE({},param("103"))).status,200);
+  assert.deepEqual(await list(),[]);
+  assert.equal(local.prepare("select count(*) n from tasks where id=103").get().n,0);
 });
