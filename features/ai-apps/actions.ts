@@ -1,5 +1,6 @@
 "use server";
 
+import { reserve, UsageError } from "@/features/usage";
 import { generationError, generationModels, withModelFallback } from "@/features/gemini";
 import { GoogleGenerativeAI, SchemaType, type Schema } from "@google/generative-ai";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -62,20 +63,23 @@ export async function generateAppConfig(prompt:string) {
     if (preference?.enabled === false) return failure("AI is turned off in Settings. Choose a starter or enable AI to generate a design.");
     const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_GEN_AI_API_KEY;
     if (!key) return failure("Gemini is not configured. You can still use a starter app.");
+    const denial = await reserve("gemini");
+    if (denial) return failure(denial.message);
     try {
       const client = new GoogleGenerativeAI(key);
       const result = await withModelFallback(generationModels(process.env), model => client.getGenerativeModel({
         model,
-        generationConfig: {responseMimeType:"application/json",responseSchema},
+        generationConfig: {maxOutputTokens:4096,responseMimeType:"application/json",responseSchema},
         systemInstruction: `Design a practical productivity tracker. Return an app name of up to 80 characters,
 a description of up to 300 characters, and 1-8 useful sections with short titles.
 Each section has 1-6 unique column names, each at most 40 characters. The first field is the required entry title.
 Use ["Notes"] for notes. Calendar includes its own date and kanban includes its own status.
 Completion stats are automatic. Omit sample data, executable code, integrations, and promises of automation.`,
-      }).generateContent(input.data, {timeout:25000}));
+      }).generateContent(input.data, {timeout:25000}), () => reserve("gemini"));
       const plan = blueprint.safeParse(JSON.parse(result.response.text()));
       if (plan.success) return {success:true as const, plan:plan.data};
     } catch (error) {
+      if (error instanceof UsageError) return failure(error.message);
       if (!(error instanceof SyntaxError)) return failure(generationError(error, "builder"));
     }
     return failure("Gemini returned an invalid design. Try a shorter description.");

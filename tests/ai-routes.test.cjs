@@ -5,7 +5,7 @@ const { runInNewContext } = require("node:vm");
 const ts = require("typescript");
 
 // Exercise the route handlers without a Clerk session or live provider credentials.
-function loadRoute(path, userId, fetch, Gemini = class {}) {
+function loadRoute(path, userId, fetch, Gemini = class {}, reserve = async () => null) {
   const source = readFileSync(require.resolve("../app/api/" + path + "/route.ts"), "utf8");
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -16,6 +16,7 @@ function loadRoute(path, userId, fetch, Gemini = class {}) {
     process: { env: { ASSEMBLYAI_API_KEY: "test", GEMINI_API_KEY: "test" } },
     fetch,
     require(name) {
+      if (name === "@/features/usage") return {reserve, UsageError: class extends Error {}};
       if (name === "@/features/gemini") return generation;
       if (name === "@/features/user/ai") return { aiAllowed: async () => userId !== "disabled" };
       if (name === "@/features/whiteboard/diagram") return {};
@@ -152,4 +153,34 @@ test("notes reject unusable input and safely recover from a model outage", async
   assert.equal((await send()).status,502);
   result = new Error("private");
   assert.doesNotMatch(await (await send()).text(),/private/);
+});
+
+test("both voice routes stop before fetching when the shared voice budget is exhausted",async t=>{
+  for(const path of voiceRoutes){
+    const fetch = t.mock.fn();
+    const {GET} = loadRoute(path,"user",fetch,undefined,async provider=>{
+      assert.equal(provider,"assemblyai");
+      return {response:()=>Response.json({error:"limited"},{status:429})};
+    });
+    assert.equal((await GET()).status,429);
+    assert.equal(fetch.mock.callCount(),0);
+  }
+});
+
+test("a fallback needs a separate reservation",async t=>{
+  const call = t.mock.fn(async()=>{throw Object.assign(Error("unavailable"),{status:503})});
+  const blocked = Error("quota");
+  await assert.rejects(generation.withModelFallback({primary:"a",fallback:"b"},call,async()=>blocked),/quota/);
+  assert.equal(call.mock.callCount(),1);
+});
+
+test("dictation requests a short token with a provider-enforced session limit", async ()=>{
+  let request;
+  const {GET} = loadRoute("assemblyai/token","user",async (_,options)=>{
+    request=options;
+    return Response.json({token:"temporary"});
+  });
+  assert.equal((await GET()).status,200);
+  assert.equal(request.cache,"no-store");
+  assert.deepEqual(JSON.parse(request.body),{product:"streaming",expires_in_seconds:5,max_session_duration_seconds:120});
 });

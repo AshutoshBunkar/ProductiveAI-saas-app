@@ -1,3 +1,4 @@
+import { reserve } from "@/features/usage";
 import { generationError, generationModels, withModelFallback } from "@/features/gemini";
 import { aiPreferences } from "@/features/user/ai";
 import { currentActor, inWorkspace, personalTasks, boardScope } from "@/db/access";
@@ -50,6 +51,8 @@ export async function POST(req: Request) {
   if (!prefs.aiFeaturesEnabled) return new Response("Enable AI in Settings to continue.", {status: 403});
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_GEN_AI_API_KEY;
   if (!apiKey) return new Response("Gemini is not configured.", { status: 503 });
+  const denial = await reserve("gemini");
+  if (denial) return denial.response(true);
   const google = createGoogleGenerativeAI({ apiKey });
   const title = prompt.data.replace(/\s+/g, " ").slice(0, 64);
   const owner = { userId: actor.id, workspaceId: actor.workspaceId };
@@ -70,6 +73,12 @@ export async function POST(req: Request) {
       context.push({ role: "user", content: previous.content }, { role: "assistant", content: reply.content });
     }
   }
+  // Drop complete turns so long transcripts cannot consume an unbounded input budget.
+  let remaining = 16000;
+  for (let i = context.length - 2; i >= 0; i -= 2) {
+    remaining -= context[i].content.length + context[i + 1].content.length;
+    if (remaining < 0) { context.splice(0, i + 2); break; }
+  }
   context.push({ role: "user", content: prompt.data });
   await db.batch([
     db.insert(messages).values({ conversationId: chatId, role: "user", content: prompt.data }),
@@ -89,12 +98,16 @@ export async function POST(req: Request) {
       specificationVersion: "v3",
       wrapStream: async ({ params }) => {
         // Once tools run, continue on the same model without replaying any actions.
-        if (!firstRequest) return activeModel.doStream(params);
+        if (!firstRequest) {
+          const blocked = await reserve("gemini");
+          if (blocked) throw blocked;
+          return activeModel.doStream(params);
+        }
         firstRequest = false;
         return withModelFallback(models, name => {
           if (name !== models.primary) activeModel = google(name);
           return activeModel.doStream(params);
-        });
+        }, () => reserve("gemini"));
       },
     },
   });
@@ -102,6 +115,7 @@ export async function POST(req: Request) {
     onError: () => {}, // The UI stream handler below reports sanitized failures.
     model,
     maxRetries: 0,
+    maxOutputTokens: 2048,
     system: `You are ZSpace's productivity assistant. Today is ${today}. Use concise Markdown. Tone: ${prefs.aiTone}. Assistant role: ${prefs.aiBehavior}.
 Only create tasks and boards when requested. Ask for missing names. For deletion require the exact command
 "delete task #123" or "delete board #123". Report success only after a successful tool result.

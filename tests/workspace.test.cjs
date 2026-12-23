@@ -58,6 +58,7 @@ function load(file, mocks) {
   return exports;
 }
 const mocks = {
+    "@/features/usage": { reserve: async () => null, UsageError: class extends Error {} },
     "@/features/gemini": require("../features/gemini.ts"),
   "@/features/user/ai": {aiPreferences:async()=>({aiFeaturesEnabled:true, defaultTaskPriority:"medium",aiTone:"friendly",aiBehavior:"helpful"})},
   "@/features/tasks/constants": require("../features/tasks/constants/index.ts"),

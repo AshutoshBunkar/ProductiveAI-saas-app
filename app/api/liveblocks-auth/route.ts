@@ -1,3 +1,4 @@
+import { reserve } from "@/features/usage";
 import { actorFor, boardRole } from "@/db/access";
 // ─── Liveblocks Auth Route ────────────────────────────────────────────────────
 // Exchanges a Clerk session for a signed Liveblocks access token.
@@ -43,6 +44,9 @@ export async function POST(req: NextRequest) {
   }
   const role = await boardRole(dbUser, Number(roomId.slice(6)));
   if (!role) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+
+  const denial = await reserve("liveblocks");
+  if (denial) return denial.response();
 
   // 6. Issue a Liveblocks token
   const name =

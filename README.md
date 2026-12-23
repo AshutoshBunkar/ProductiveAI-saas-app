@@ -197,6 +197,24 @@ The assistant cannot browse the web, independently read your notes or deliver re
 
 The [app builder](features/ai-apps/actions.ts) stores validated tracker definitions and data. Available blocks include tables, checklists, forms, notes, card grids, Kanban and calendars. Try **Placement tracker**, **DSA practice** or **Project planner** without a Gemini key. The builder does not execute generated code or formulas.
 
+### Shared API budgets
+
+The [server-side limiter](features/usage.ts) uses the signed-in Clerk account across all workspaces. All instances using the same Neon database share these rolling limits.
+
+| Provider and counted operation | User / minute | User / 24h | App / minute | App / 24h |
+| --- | ---: | ---: | ---: | ---: |
+| Gemini generation attempts across chat, notes, diagrams and app builder | 3 | 10 | 5 | 50 |
+| AssemblyAI token requests across dictation and voice agent | 1 | 3 | 3 | 12 |
+| Liveblocks room authorizations | 10 | 80 | 30 | 500 |
+
+Override individual defaults with server environment variables. Combine `GEMINI`, `ASSEMBLYAI` or `LIVEBLOCKS` with `_USER_MINUTE`, `_USER_DAY`, `_APP_MINUTE` or `_APP_DAY`. For example, `GEMINI_APP_DAY=20` allows up to 20 attempts across all accounts in 24 hours. Use whole numbers from 0 through 2000. Zero disables that provider. Keep settings consistent across deployments sharing a database.
+
+Each reservation counts even if the provider fails or the browser disconnects. Model fallbacks and tool follow-ups reserve separately. A blocked HTTP request returns 429 and a Retry-After interval in seconds. In-progress streams and server actions report an error message. Storage failures block new calls.
+
+The Drizzle schema includes `api_budgets`. On older installations, the first reservation tries to create this table if missing. For restricted database roles, provision it through the reviewed schema update first. Each provider row holds Clerk IDs and timestamps. Expired entries are discarded on the next successful reservation. Keep this table private.
+
+These are application defaults. Check the provider dashboards for actual credits and set provider-side spending controls where available. Token issuance limits cannot measure connection time or prevent reuse of an unexpired token. Dictation requests a five-second redemption window and a two-minute session limit. Other apps using the same keys consume additional credits.
+
 ### Gemini configuration
 
 The server checks `GEMINI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` and `GOOGLE_GEN_AI_API_KEY` in that order. Configure one key. The following values are the [repository defaults](features/gemini.ts). Model access depends on your provider project.

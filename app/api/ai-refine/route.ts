@@ -1,3 +1,4 @@
+import { reserve, UsageError } from "@/features/usage";
 import { generationError, generationModels, withModelFallback } from "@/features/gemini";
 import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
@@ -37,18 +38,22 @@ export async function POST(request: Request) {
       !Object.prototype.hasOwnProperty.call(PROMPTS, action)) {
     return NextResponse.json({ error: "Select text and a valid editing action." }, { status: 400 });
   }
+  if (text.length > 8000) return NextResponse.json({ error: "Select up to 8000 characters." }, { status: 400 });
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_GEN_AI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "Gemini is not configured." }, { status: 503 });
 
+  const denial = await reserve("gemini");
+  if (denial) return denial.response();
   try {
     const client = new GoogleGenerativeAI(apiKey);
     const result = await withModelFallback(generationModels(process.env), model =>
-      client.getGenerativeModel({ model }).generateContent(PROMPTS[action] + "\n\n" + text,
-        { signal: request.signal, timeout: 25000 }));
+      client.getGenerativeModel({ model, generationConfig: { maxOutputTokens: 4096 } }).generateContent(PROMPTS[action] + "\n\n" + text,
+        { signal: request.signal, timeout: 25000 }), () => reserve("gemini"));
     const refined = result.response.text().trim();
     if (!refined) return NextResponse.json({ error: "Gemini returned no text. Try again." }, { status: 502 });
     return NextResponse.json({ result: refined });
   } catch (error) {
+    if (error instanceof UsageError) return error.response();
     const limited = error instanceof Error && "status" in error && error.status === 429;
     return NextResponse.json({ error: generationError(error, "notes") }, { status: limited ? 429 : 502 });
   }

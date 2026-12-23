@@ -83,7 +83,7 @@ export function useDictation(target?: string | number | null) {
       const data = await response.json();
       if (controller.signal.aborted) return;
       if (!response.ok || !data.token) {
-        close(response.status === 401 ? "Sign in again to dictate." : "Voice transcription is unavailable. Check AssemblyAI settings.");
+        close(response.status === 429 && data.error ? data.error : response.status === 401 ? "Sign in again to dictate." : "Voice transcription is unavailable. Check AssemblyAI settings.");
         return;
       }
       const source = audio.createMediaStreamSource(stream);

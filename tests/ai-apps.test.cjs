@@ -54,6 +54,7 @@ function fixture(t) {
     }
   }
   const mocks = {
+    "@/features/usage": { reserve: async () => null, UsageError: class extends Error {} },
     "@/features/gemini": require("../features/gemini.ts"),
     "@/db":{db},"@/db/schema":schema,"@/db/access":{currentActor:async()=>state.actor},
     "next/cache":{revalidatePath(){}}, "./config":config,

@@ -7,6 +7,7 @@ export function generationError(error: unknown, feature: "assistant" | "builder"
   let network = false;
   for (let depth = 0; depth < 5 && current && typeof current === "object"; depth++) {
     const e = current as Record<string, unknown>;
+    if (e.name === "UsageError" && typeof e.message === "string") return e.message;
     const code = e.statusCode ?? e.status;
     if (typeof code === "number") status = code;
     const message = typeof e.message === "string" ? e.message : "";
@@ -38,6 +39,7 @@ export function generationModels(env: NodeJS.ProcessEnv) {
 export async function withModelFallback<T>(
   models: ReturnType<typeof generationModels>,
   request: (model: string) => PromiseLike<T>,
+  beforeFallback?: () => Promise<Error | null>,
 ) {
   try {
     return await request(models.primary);
@@ -46,6 +48,8 @@ export async function withModelFallback<T>(
     const status = e?.statusCode ?? e?.status;
     if (!models.fallback || !status || ![404, 500, 502, 503, 504].includes(status)) throw error;
     console.warn(`Gemini returned HTTP ${status}. Trying the fallback model.`);
+    const denial = await beforeFallback?.();
+    if (denial) throw denial;
     return await request(models.fallback);
   }
 }

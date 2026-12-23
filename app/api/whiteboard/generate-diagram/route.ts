@@ -1,3 +1,4 @@
+import { reserve, UsageError } from "@/features/usage";
 import { generationError, generationModels, withModelFallback } from "@/features/gemini";
 import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
@@ -66,16 +67,19 @@ export async function POST(req: NextRequest) {
     mindmap: "Use one central topic and outward branches from parent to child.",
     architecture: "Show system components and label the data moving between them.",
   };
+  const denial = await reserve("gemini");
+  if (denial) return denial.response();
   try {
     const client = new GoogleGenerativeAI(apiKey);
     const result = await withModelFallback(generationModels(process.env), model => client.getGenerativeModel({
       model,
       systemInstruction: systemPrompt + "\n" + instructions[diagramType],
-      generationConfig: { responseMimeType: "application/json" },
-    }).generateContent(prompt, { signal: req.signal, timeout: 25000 }));
+      generationConfig: { maxOutputTokens: 4096, responseMimeType: "application/json" },
+    }).generateContent(prompt, { signal: req.signal, timeout: 25000 }), () => reserve("gemini"));
     const diagram = diagramSchema.safeParse(JSON.parse(result.response.text()));
     if (diagram.success) return NextResponse.json(diagram.data);
   } catch (error) {
+    if (error instanceof UsageError) return error.response();
     if (!(error instanceof SyntaxError)) {
       const limited = error instanceof Error && "status" in error && error.status === 429;
       return NextResponse.json({ error: generationError(error, "whiteboard") }, { status: limited ? 429 : 502 });

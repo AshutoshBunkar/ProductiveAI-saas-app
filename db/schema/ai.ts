@@ -12,6 +12,13 @@ import { relations } from "drizzle-orm";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
+// One versioned row per provider, shared by all serverless instances.
+export const apiBudgets = pgTable("api_budgets", {
+  provider: text("provider").primaryKey(),
+  revision: integer("revision").notNull().default(0),
+  attempts: jsonb("attempts").notNull().default([]),
+});
+
 // ─── AI Conversations ─────────────────────────────────────────────────────────
 
 export const conversations = pgTable(

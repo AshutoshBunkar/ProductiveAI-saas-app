@@ -1,3 +1,4 @@
+import { reserve } from "@/features/usage";
 import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
@@ -5,11 +6,11 @@ import { NextResponse } from 'next/server';
 /**
  * GET /api/assemblyai/token
  *
- * Mints a short-lived, single-use AssemblyAI streaming token so the browser
+ * Mints a short-lived AssemblyAI streaming token so the browser
  * can open a WebSocket directly without exposing the API key.
  *
  * Auth header is the raw key — no "Bearer" prefix (Universal Streaming rule).
- * Token expires in 60 s; each recording session must fetch a fresh one.
+ * Open the socket immediately. Each session requests a fresh token.
  */
 export async function GET() {
   const { userId } = await auth();
@@ -27,12 +28,18 @@ export async function GET() {
     );
   }
 
+  const denial = await reserve("assemblyai");
+  if (denial) return denial.response();
+
   try {
     const res = await fetch(
-      'https://streaming.assemblyai.com/v3/token?expires_in_seconds=60',
+      'https://token.assemblyai.com/v1/token',
       {
-        method: 'GET',
+        method: 'POST',
+        body: JSON.stringify({ product: 'streaming', expires_in_seconds: 5, max_session_duration_seconds: 120 }),
+        cache: 'no-store',
         headers: {
+          'Content-Type': 'application/json',
           authorization: apiKey, // raw key, no "Bearer"
         },
       }

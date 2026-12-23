@@ -1,3 +1,4 @@
+import { reserve } from "@/features/usage";
 import { aiAllowed } from "@/features/user/ai";
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
@@ -5,12 +6,12 @@ import { NextResponse } from 'next/server';
 /**
  * GET /api/assemblyai/agent-token
  *
- * Mints a short-lived, single-use AssemblyAI streaming token for the Voice Agent API.
+ * Mints a short-lived AssemblyAI streaming token for the Voice Agent API.
  * This allows the browser to open a WebSocket directly to the agents endpoint
  * without exposing the API key.
  *
  * Auth header for Voice Agent requires "Bearer" prefix (unlike STT).
- * Token expires in 300 s (5 minutes) for fetching.
+ * Open the socket immediately. Each session requests a fresh token.
  */
 export async function GET() {
   const { userId } = await auth();
@@ -28,11 +29,15 @@ export async function GET() {
     );
   }
 
+  const denial = await reserve("assemblyai");
+  if (denial) return denial.response();
+
   try {
     const res = await fetch(
-      'https://agents.assemblyai.com/v1/token?expires_in_seconds=300&max_session_duration_seconds=8640',
+      'https://agents.assemblyai.com/v1/token?expires_in_seconds=5&max_session_duration_seconds=120',
       {
         method: 'GET',
+        cache: 'no-store',
         headers: {
           authorization: `Bearer ${apiKey}`, // Voice Agent API requires Bearer
         },
