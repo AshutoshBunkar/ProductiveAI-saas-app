@@ -105,6 +105,7 @@ export default function CalendarModule() {
   const closeDialog = useCallback(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.has("task") || params.has("new")) window.history.replaceState(null, "", "/calendar");
+    useCalendarStore.getState().setError(null);
     setDialogOpen(false);
     setEditingTask(null);
     setDefaultDate(undefined);
@@ -113,7 +114,7 @@ export default function CalendarModule() {
   const handleDialogSubmit = useCallback(
     async (values: TaskFormValues) => {
       if (editingTask) {
-        const ok = await actions.editTask(editingTask.id, values);
+        const ok = await actions.editTask(editingTask, values);
         if (ok) closeDialog();
       } else {
         const created = await actions.createTask(values);
@@ -142,10 +143,10 @@ export default function CalendarModule() {
   // ── Auto-clear error after 4 seconds ─────────────────────────────────────
   const clearError = useCalendarStore((s) => s.setError);
   useEffect(() => {
-    if (!error) return;
+    if (!error || dialogOpen) return;
     const t = setTimeout(() => clearError(null), 4000);
     return () => clearTimeout(t);
-  }, [error, clearError]);
+  }, [error, clearError, dialogOpen]);
 
   // ─────────────────────────────────────────────────────────────────────────────
 
@@ -161,7 +162,7 @@ export default function CalendarModule() {
       onDragCancel={dnd.handleDragCancel}
     >
       {/* Error toast — auto-dismissing */}
-      {error && (
+      {error && !dialogOpen && (
         <div
           role="alert"
           className="mb-3 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 dark:bg-rose-950 dark:text-rose-200 px-4 py-2.5 text-sm font-medium text-rose-700 shadow-sm"
@@ -238,16 +239,6 @@ export default function CalendarModule() {
         />
       </div>
 
-      {/* ── Mobile FAB ── */}
-      <button
-        type="button"
-        aria-label="Add new task"
-        onClick={() => openCreateDialog()}
-        className="fixed bottom-[max(24px,env(safe-area-inset-bottom))] right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition hover:bg-primary/90 hover:scale-105 lg:hidden"
-      >
-        <span className="text-2xl font-light leading-none">+</span>
-      </button>
-
       {/* ── Drag Overlay ── */}
       <DragOverlay>
         {dnd.activeTask ? (
@@ -262,6 +253,7 @@ export default function CalendarModule() {
       {/* ── Task Dialog ── */}
       <TaskDialog
         open={dialogOpen}
+        error={error}
         task={editingTask}
         defaultDate={defaultDate}
         isSaving={actions.isSaving}

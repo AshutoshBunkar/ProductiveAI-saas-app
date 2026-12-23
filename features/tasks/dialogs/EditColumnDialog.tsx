@@ -16,6 +16,8 @@ interface Props {
 export default function EditColumnDialog({ columnId, boardId, currentName, isOpen, onClose }: Props) {
   const [name, setName] = useState(currentName);
   const [isSaving, setIsSaving] = useState(false);
+  const count = useBoardStore(s => s.tasks[columnId]?.length ?? 0);
+  const [error, setError] = useState("");
   const updateColumn = useBoardStore((s) => s.updateColumn);
   const deleteColumn = useBoardStore((s) => s.deleteColumn);
 
@@ -23,15 +25,23 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
     e.preventDefault();
     if (!name.trim()) return;
     setIsSaving(true);
-    await updateColumn(columnId, name.trim());
-    setIsSaving(false);
-    onClose();
+    try {
+      await updateColumn(columnId, name.trim());
+      onClose();
+    } catch {
+      setError("Could not rename the column. Check your access and try again.");
+    } finally { setIsSaving(false); }
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Delete column "${currentName}"? All tasks in this column will be deleted.`)) return;
-    await deleteColumn(columnId, boardId);
-    onClose();
+    if (count || !confirm('Delete empty column "' + currentName + '"?')) return;
+    setIsSaving(true);
+    try {
+      await deleteColumn(columnId, boardId);
+      onClose();
+    } catch {
+      setError("Could not delete this column. Refresh and check that it is still empty.");
+    } finally { setIsSaving(false); }
   };
 
   if (!isOpen) return null;
@@ -79,11 +89,16 @@ export default function EditColumnDialog({ columnId, boardId, currentName, isOpe
             />
           </div>
 
-          <div className="flex justify-between gap-3">
+          {count > 0 && <p className="text-sm text-muted-foreground">
+            Move {count} {count === 1 ? "task" : "tasks"} to another column before deleting this one.
+          </p>}
+          {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{error}</p>}
+          <div className="flex flex-wrap justify-between gap-3">
             <button
               type="button"
               onClick={handleDelete}
-              className="h-11 rounded-full border border-red-200 bg-red-50 dark:bg-red-950 px-3 text-sm font-medium text-red-600 dark:text-red-300 transition hover:bg-red-100"
+              disabled={isSaving || count > 0}
+              className="disabled:opacity-50 disabled:cursor-not-allowed h-11 rounded-full border border-red-200 bg-red-50 dark:bg-red-950 px-3 text-sm font-medium text-red-600 dark:text-red-300 transition hover:bg-red-100"
             >
               Delete column
             </button>

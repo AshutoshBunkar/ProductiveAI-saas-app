@@ -205,7 +205,7 @@ test("calendar rescheduling and explicit clears update one row without reopening
     const update = patch => route.PUT({ json: async () => patch }, { params: Promise.resolve({ id: "103" }) });
     assert.equal((await update({ scheduledDate: "2027-02-29" })).status, 400);
     assert.equal((await update({ scheduledDate: "2027-01-07", status: "scheduled" })).status, 200);
-    const result = await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks"));
+    const result = await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks",{headers:{"x-calendar-scope":"1:10"}}));
     const list = await result.json();
     assert.deepEqual(list.map(task => task.id), ["101", "103"]);
     assert.equal(list[1].status, "completed");
@@ -735,7 +735,7 @@ test("calendar edits, Kanban completion and deletion share one task throughout",
   const route = taskRoute("calendar/tasks/[id]");
   const param = id => ({params:Promise.resolve({id})});
   const update = (body,id="103")=>route.PUT({json:async()=>body},param(id));
-  const list = async()=> (await (await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks"))).json()).filter(task => task.id === "103");
+  const list = async()=> (await (await taskRoute("calendar/tasks").GET(new Request("http://localhost/api/calendar/tasks",{headers:{"x-calendar-scope":"1:10"}}))).json()).filter(task => task.id === "103");
   for (const id of ["103xyz","103.5","0","2147483648"]) {
     assert.equal((await update({title:"invalid"},id)).status,400);
     assert.equal((await route.DELETE({},param(id))).status,400);
@@ -744,7 +744,7 @@ test("calendar edits, Kanban completion and deletion share one task throughout",
     assert.equal((await update(body)).status,400);
     assert.equal((await taskRoute("calendar/tasks").POST({json:async()=>({title:"Demo",...body})})).status,400);
   }
-  assert.equal((await update({title:"  Revision  ",priority:"urgent",scheduledDate:"2027-01-12",reminderTime:"09:30"})).status,200);
+  assert.equal((await update({title:"  Revision  ",priority:"urgent",scheduledDate:"2027-01-12",reminderDate:"2027-01-12",reminderTime:"09:30"})).status,200);
   assert.equal((await list())[0].title,"Revision");
   assert.equal((await taskRoute("tasks/board-tasks/move","editor").PUT({
     json:async()=>({taskId:103,targetColumnId:13,newPosition:0}),
@@ -819,4 +819,55 @@ test("workspace cancellation and recipient decline only delete pending invitatio
   assert.equal((await decline("other","admin")).status,403);
   assert.equal((await decline("guest","admin")).status,204);
   assert.equal((await decline("guest","joined")).status,409);
+});
+
+test("Calendar binds drafts and reads to the original account and workspace", async t => {
+  local.exec("savepoint scope_change");
+  t.after(() => local.exec("rollback to scope_change; release scope_change"));
+  const route = taskRoute("calendar/tasks");
+  const request = (scope, fields = {}) => new Request("http://localhost/api/calendar/tasks", {
+    method: "POST", headers: {"x-calendar-scope":scope}, body: JSON.stringify({title:"Original draft", ...fields}),
+  });
+  for (const scope of ["1:personal", "2:10", "1:20"]) {
+    assert.equal((await route.GET(request(scope))).status,409);
+    assert.equal((await route.POST(request(scope))).status,409);
+  }
+  assert.equal((await route.POST(request("1:10",{reminderTime:"13:00"}))).status,400);
+  assert.equal(local.prepare("select count(*) as n from tasks where title='Original draft'").get().n,0);
+  assert.equal((await route.POST(request("1:10"))).status,201);
+  assert.equal(local.prepare("select workspace_id from tasks where title='Original draft'").get().workspace_id,10);
+});
+
+test("Calendar rejects stale forms and allows completing and reopening standalone tasks", async t => {
+  local.exec("savepoint edits");
+  t.after(() => local.exec("rollback to edits; release edits"));
+  const patch = async data => taskRoute("calendar/tasks/[id]").PUT(
+    {json:async()=>data},{params:Promise.resolve({id:"101"})});
+  const first = await (await patch({title:"Before"})).json();
+  const done = await patch({title:"New title",status:"completed",expectedUpdatedAt:first.updatedAt});
+  assert.equal(done.status,200);
+  const saved = await done.json();
+  assert.equal(saved.status,"completed");
+  assert.equal((await patch({title:"Before",expectedUpdatedAt:first.updatedAt})).status,409);
+  const reopened = await (await patch({status:"draft",expectedUpdatedAt:saved.updatedAt})).json();
+  assert.equal(reopened.title,"New title");
+  assert.equal(reopened.status,"draft");
+});
+
+test("Kanban protects populated columns and rejects ambiguous order", async t => {
+  local.exec("savepoint columns_guard; insert into board_columns(id,board_id,name) values(13,1,'Empty')");
+  t.after(() => local.exec("rollback to columns_guard; release columns_guard"));
+  const remove = id => taskRoute("tasks/columns/[columnId]").DELETE(null,{params:Promise.resolve({columnId:String(id)})});
+  assert.equal((await taskRoute("tasks/columns/reorder").PUT({json:async()=>({
+    columns:[{id:11,position:0},{id:13,position:0}],
+  })})).status,422);
+  assert.equal((await remove(11)).status,409);
+  assert.equal((await remove(13)).status,200);
+  assert.equal(local.prepare("select count(*) as n from tasks where column_id=11").get().n,2);
+});
+
+test("Cancelled cards do not lower progress and blank board names are invalid", () => {
+  const {computeBoardStats} = require("../features/tasks/utils/index.ts");
+  assert.equal(computeBoardStats([{id:1}],{1:[{status:"completed"},{status:"cancelled"}]}).completionPct,100);
+  assert.equal(validators.createBoardSchema.safeParse({name:"   ",color:"#123456"}).success,false);
 });

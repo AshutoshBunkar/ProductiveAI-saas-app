@@ -115,7 +115,7 @@ export function computeBoardStats(
   columns: Column[],
   tasksByColumn: Record<number, BoardTask[]>
 ): BoardStats {
-  const allTasks = columns.flatMap((c) => tasksByColumn[c.id] ?? []);
+  const allTasks = columns.flatMap((c) => tasksByColumn[c.id] ?? []).filter(task => task.status !== "cancelled");
 
   const completed = allTasks.filter(task => task.status === "completed").length;
   const inProgress = allTasks.filter(task => task.status === "in_progress").length;

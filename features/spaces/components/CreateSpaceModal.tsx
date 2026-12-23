@@ -50,7 +50,7 @@ export function CreateSpaceModal({ isOpen, onClose, onSuccess }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div role="dialog" aria-modal="true" aria-label="Create new space" onKeyDown={e => { if (e.key === "Escape" && !isLoading) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="bg-card rounded-[28px] border border-border shadow-xl w-full max-w-md overflow-y-auto max-h-[90dvh] flex flex-col">
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="text-xl font-medium text-foreground">Create New Space</h2>
@@ -61,9 +61,9 @@ export function CreateSpaceModal({ isOpen, onClose, onSuccess }: Props) {
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Space Name</label>
+            <label htmlFor="space-name" className="text-sm font-medium text-foreground">Space Name</label>
             <input
-              type="text"
+              type="text" autoFocus id="space-name"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -73,8 +73,8 @@ export function CreateSpaceModal({ isOpen, onClose, onSuccess }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Description <span className="text-muted-foreground font-normal">(Optional)</span></label>
-            <textarea
+            <label htmlFor="space-description" className="text-sm font-medium text-foreground">Description <span className="text-muted-foreground font-normal">(Optional)</span></label>
+            <textarea id="space-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What is this space for?"
@@ -89,6 +89,8 @@ export function CreateSpaceModal({ isOpen, onClose, onSuccess }: Props) {
               {COLORS.map((c) => (
                 <button
                   key={c.value}
+                  aria-label={c.name}
+                  aria-pressed={color === c.value}
                   type="button"
                   onClick={() => setColor(c.value)}
                   className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110"

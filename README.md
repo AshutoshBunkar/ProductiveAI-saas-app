@@ -103,6 +103,9 @@ Open [http://localhost:3000](http://localhost:3000) or the local URL printed by 
 
 Both views use the [same task table](db/schema/tasks.ts). A task with a `columnId` belongs to a board. A standalone calendar task has no column.
 
+- Calendar shows the task destination before saving. If another tab changes workspaces, switch back in that tab before retrying a draft.
+- Edit a standalone Calendar task to mark it completed or reopen it. Completed tasks without dates are listed below drafts. Board completion follows Kanban.
+- Move all cards out of a column before deleting it.
 - New boards start with **Todo**, **In Progress** and **Done**. A board supports up to five columns.
 - A board task appears in Calendar if calendar sync is enabled or the task has a scheduled date or due date. Cancelled tasks are excluded.
 - Calendar places a task on its scheduled date first and falls back to its due date. The deadline remains a separate field.
@@ -314,7 +317,7 @@ These routes serve the ZSpace client. They use the signed-in session and the sel
 | PUT | `/api/tasks/board-tasks/move` | Move a card and reorder affected columns |
 | GET, POST | `/api/tasks/labels` | List or create labels |
 | PATCH, DELETE | `/api/tasks/labels/[labelId]` | Edit or delete a label |
-| GET, POST | `/api/calendar/tasks` | Query calendar items or create a task |
+| GET, POST | `/api/calendar/tasks` | Query calendar items or create a task. Both require `x-calendar-scope` with the app user ID and workspace ID separated by a colon. Use `personal` for Personal. |
 | PUT, DELETE | `/api/calendar/tasks/[id]` | Reschedule, edit or delete a task |
 | GET, PUT | `/api/notes` | Read and save versioned notes using `x-notes-scope` |
 | GET, PUT | `/api/whiteboard` | Read and save team scenes using `x-board-scope` |

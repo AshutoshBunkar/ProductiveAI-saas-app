@@ -40,7 +40,7 @@ export async function PUT(req: NextRequest) {
     columnId: sql`case when ${tasks.id} = ${taskId} then ${target.id} else ${tasks.columnId} end`,
     status: sql`case when ${tasks.id} = ${taskId} then ${moved.status} else ${tasks.status} end`,
     position: sql`case ${tasks.id} ${positions} else ${tasks.position} end`,
-    updatedAt: new Date(),
+    updatedAt: sql`case when ${tasks.id} = ${taskId} then ${new Date().toISOString()} else ${tasks.updatedAt} end`,
   }).where(and(scope, inArray(tasks.id, next.map(row => row.id)))).returning({ id: tasks.id });
   if (!changed.some(row => row.id === taskId)) return NextResponse.json({ error: "Move failed" }, { status: 409 });
   return NextResponse.json({ success: true });

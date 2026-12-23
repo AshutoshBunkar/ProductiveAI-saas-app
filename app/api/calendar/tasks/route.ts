@@ -45,7 +45,15 @@ const createTaskSchema = z.object({
   calendarSync: z.boolean().optional(),
 });
 
-// ─── GET /api/calendar/tasks ──────────────────────────────────────────────────
+// ─── Calendar context /api/calendar/tasks ──────────────────────────────────────────────────
+
+function scopeChanged(request: Request, actor: {id: number; workspaceId: number | null}) {
+  return request.headers?.get("x-calendar-scope") !== actor.id + ":" + (actor.workspaceId ?? "personal");
+}
+
+function workspaceConflict() {
+  return NextResponse.json({ error: "Workspace changed. Return to the original workspace in the other tab before retrying." }, { status: 409 });
+}
 
 export async function GET(request: Request) {
   try {
@@ -60,6 +68,7 @@ export async function GET(request: Request) {
       return NextResponse.json([]);
     }
 
+    if (scopeChanged(request, dbUser)) return workspaceConflict();
     const { searchParams } = new URL(request.url);
     const statusFilter = searchParams.get("status");
     const month = searchParams.get("month"); // "YYYY-MM"
@@ -129,6 +138,8 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
+    if (data.reminderTime && !data.reminderDate) return NextResponse.json({ error: "Choose a reminder date" }, { status: 400 });
+    if (scopeChanged(request, dbUser)) return workspaceConflict();
     const now = new Date();
 
     const [created] = await db

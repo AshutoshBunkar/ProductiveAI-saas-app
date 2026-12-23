@@ -1,7 +1,7 @@
 import { currentActor, editableColumns } from "@/db/access";
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
-import { db, boardColumns } from "@/db";
+import { and, eq, notExists } from "drizzle-orm";
+import { db, boardColumns, tasks } from "@/db";
 import { updateColumnSchema } from "@/features/tasks/validators";
 
 
@@ -32,7 +32,7 @@ export async function PATCH(
   return NextResponse.json(updated);
 }
 
-// DELETE /api/tasks/columns/[columnId] — delete column (cascades tasks)
+// DELETE /api/tasks/columns/[columnId] — only remove empty columns
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ columnId: string }> }
@@ -43,7 +43,15 @@ export async function DELETE(
   const { columnId } = await params;
   const id = Number(columnId);
 
-  const [removed] = await db.delete(boardColumns).where(and(eq(boardColumns.id, id), editableColumns(actor))).returning();
-  if (!removed) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  const [removed] = await db.delete(boardColumns).where(and(
+    eq(boardColumns.id, id), editableColumns(actor),
+    notExists(db.select({id: tasks.id}).from(tasks).where(eq(tasks.columnId, id))),
+  )).returning();
+  if (!removed) {
+    const [editable] = await db.select({id: boardColumns.id}).from(boardColumns)
+      .where(and(eq(boardColumns.id, id), editableColumns(actor)));
+    if (!editable) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    return NextResponse.json({error:"Move all tasks before deleting this column."}, {status:409});
+  }
   return NextResponse.json({ success: true });
 }

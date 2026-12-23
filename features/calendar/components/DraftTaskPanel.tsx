@@ -52,6 +52,7 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
     data: dropData,
   });
 
+  const completed = tasks.filter(t => !t.columnId && !t.scheduledDate && !t.dueDate && t.status === "completed");
   const draftTasks = useMemo(() => selectDraftTasks(tasks), [tasks]);
   const filteredTasks = useMemo(
     () => applyFilters(draftTasks, filters),
@@ -275,6 +276,17 @@ export const DraftTaskPanel = memo(function DraftTaskPanel({
           </div>
         )}
       </div>
+      {completed.length > 0 && (
+        <details className="border-t border-border p-4 text-sm">
+          <summary className="cursor-pointer font-semibold">Completed without a date ({completed.length})</summary>
+          {completed.map(task => (
+            <button key={task.id} type="button" onClick={() => onEditTask(task)}
+              className="block min-h-11 w-full truncate text-left text-muted-foreground hover:text-foreground">
+              ✓ {task.title}
+            </button>
+          ))}
+        </details>
+      )}
     </aside>
   );
 });

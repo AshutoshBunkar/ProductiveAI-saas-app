@@ -1,3 +1,7 @@
+import { currentActor } from "@/db/access";
+import { db, workspaces } from "@/db";
+import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { CalendarPreferences } from "@/features/calendar/components/CalendarPreferences";
 import { getUserSettings, getSettingsCategories } from "@/app/settings/actions";
 import type { Metadata } from "next";
@@ -14,9 +18,15 @@ export default async function CalendarLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [prefs,custom] = await Promise.all([getUserSettings(),getSettingsCategories()]);
+  const [prefs,custom,actor] = await Promise.all([getUserSettings(),getSettingsCategories(),currentActor()]);
+  if (!actor) redirect("/sync-user");
+  const team = actor.workspaceId === null ? null : await db.query.workspaces.findFirst({
+    columns: { name: true }, where: eq(workspaces.id, actor.workspaceId),
+  });
+  const scope = actor.id + ":" + (actor.workspaceId ?? "personal");
+  const destination = actor.workspaceId === null ? "Personal (private)" : "Shared with " + (team?.name ?? "your team");
   return <AppShell>
-    <CalendarPreferences view={prefs.defaultCalendarView} priority={prefs.defaultTaskPriority} custom={custom}>
+    <CalendarPreferences key={scope} scope={scope} destination={destination} view={prefs.defaultCalendarView} priority={prefs.defaultTaskPriority} custom={custom}>
       {children}
     </CalendarPreferences>
   </AppShell>;

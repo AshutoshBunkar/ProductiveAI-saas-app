@@ -116,6 +116,7 @@ export default function TaskDialog(props: Props) {
   return (
     <div
       className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+      onKeyDown={e => { if (e.key === "Escape" && !isSubmitting) handleClose(); }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="task-dialog-title"
@@ -183,11 +184,11 @@ export default function TaskDialog(props: Props) {
             </div>
 
             {/* Priority + Due Date row */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Priority */}
               <div>
                 <p className="mb-1.5 text-sm font-medium text-foreground">Priority</p>
-                <div className="flex gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5 sm:flex">
                   {PRIORITIES.map((p) => {
                     const cfg = PRIORITY_CONFIG[p];
                     const isActive = watchedPriority === p;
@@ -202,7 +203,7 @@ export default function TaskDialog(props: Props) {
                             onClick={() => field.onChange(p)}
                             aria-pressed={isActive}
                             className={[
-                              "flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-all",
+                              "min-h-11 flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-all",
                               isActive
                                 ? `${cfg.bg} ${cfg.color} ${cfg.border} shadow-sm`
                                 : "border-border bg-background text-muted-foreground hover:bg-secondary",

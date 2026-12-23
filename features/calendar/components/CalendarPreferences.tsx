@@ -8,13 +8,15 @@ import type { TaskCategory } from "../types/task";
 import { useCalendarStore } from "../store/calendarStore";
 
 type Category = TaskCategory & {color?: string};
-const Context = createContext<{categories: Category[]; priority: Preferences["defaultTaskPriority"]}>({
-  categories: TASK_CATEGORIES, priority: "medium",
+const Context = createContext<{scope:string; destination:string; categories: Category[]; priority: Preferences["defaultTaskPriority"]}>({
+  scope:"", destination:"", categories: TASK_CATEGORIES, priority: "medium",
 });
 export const useCalendarPreferences = () => useContext(Context);
 
-export function CalendarPreferences({children, view, priority, custom}: {
+export function CalendarPreferences({children, scope, destination, view, priority, custom}: {
   children: ReactNode;
+  scope: string;
+  destination: string;
   view: Preferences["defaultCalendarView"];
   priority: Preferences["defaultTaskPriority"];
   custom: {name:string; slug:string; color:string}[];
@@ -29,5 +31,5 @@ export function CalendarPreferences({children, view, priority, custom}: {
       borderClass:"border-border",dotClass:"bg-primary",
     });
   }
-  return <Context.Provider value={{priority,categories}}>{children}</Context.Provider>;
+  return <Context.Provider value={{priority,categories,scope,destination}}>{children}</Context.Provider>;
 }

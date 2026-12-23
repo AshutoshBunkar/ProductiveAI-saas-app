@@ -4,14 +4,14 @@ import { z } from "zod";
 
 export const createBoardSchema = z.object({
   name: z
-    .string()
+    .string().trim()
     .min(1, "Board name is required")
     .max(50, "Maximum 50 characters"),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex color"),
 });
 
 export const updateBoardSchema = z.object({
-  name: z.string().min(1).max(50).optional(),
+  name: z.string().trim().min(1).max(50).optional(),
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
@@ -29,7 +29,7 @@ export const createColumnSchema = z.object({
 });
 
 export const updateColumnSchema = z.object({
-  name: z.string().min(1).max(40).optional(),
+  name: z.string().trim().min(1).max(40).optional(),
   position: z.number().int().min(0).optional(),
 });
 
@@ -102,7 +102,7 @@ export const createLabelSchema = z.object({
 });
 
 export const updateLabelSchema = z.object({
-  name: z.string().min(1).max(30).optional(),
+  name: z.string().trim().min(1).max(30).optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 

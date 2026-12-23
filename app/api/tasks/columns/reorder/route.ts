@@ -17,6 +17,10 @@ export async function PUT(req: NextRequest) {
   }
 
   const ids = parsed.data.columns.map(c => c.id);
+  const positions = new Set(parsed.data.columns.map(c => c.position));
+  if (positions.size !== ids.length || parsed.data.columns.some(c => c.position >= ids.length)) {
+    return NextResponse.json({ error: "Invalid column order" }, { status: 422 });
+  }
   if (!ids.length || new Set(ids).size !== ids.length) return NextResponse.json({ error: "Invalid columns" }, { status: 422 });
   const rows = await db.select({ boardId: boardColumns.boardId }).from(boardColumns)
     .where(and(inArray(boardColumns.id, ids), editableColumns(actor)));

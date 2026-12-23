@@ -7,7 +7,7 @@ const BASE_URL = "/api/calendar/tasks";
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
+    throw Object.assign(new Error(body.error ?? `HTTP ${res.status}`), { status: res.status });
   }
   return res.json() as Promise<T>;
 }
@@ -16,7 +16,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 export const taskService = {
   /** Fetch all tasks for the authenticated user */
-  async getAll(params?: {
+  async getAll(scope: string, params?: {
     status?: string;
     month?: string;
     date?: string;
@@ -27,26 +27,26 @@ export const taskService = {
     if (params?.date) query.set("date", params.date);
 
     const url = query.toString() ? `${BASE_URL}?${query}` : BASE_URL;
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await fetch(url, { headers: {"x-calendar-scope": scope}, cache: "no-store" });
     return handleResponse<Task[]>(res);
   },
 
   /** Create a new task */
-  async create(payload: CreateTaskPayload): Promise<Task> {
+  async create(scope: string, payload: CreateTaskPayload): Promise<Task> {
     const res = await fetch(BASE_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-calendar-scope": scope },
       body: JSON.stringify(payload),
     });
     return handleResponse<Task>(res);
   },
 
   /** Update a task by id */
-  async update(id: string, patch: UpdateTaskPayload): Promise<Task> {
+  async update(id: string, patch: UpdateTaskPayload, expectedUpdatedAt?: string): Promise<Task> {
     const res = await fetch(`${BASE_URL}/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
+      body: JSON.stringify({ ...patch, expectedUpdatedAt }),
     });
     return handleResponse<Task>(res);
   },

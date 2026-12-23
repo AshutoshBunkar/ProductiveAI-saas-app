@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/db";
 import { tasks } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, gte, lt } from "drizzle-orm";
 import { z } from "zod";
 
 function normalizeTask(t: typeof tasks.$inferSelect) {
@@ -31,6 +31,7 @@ function normalizeTask(t: typeof tasks.$inferSelect) {
 }
 
 const updateTaskSchema = z.object({
+  expectedUpdatedAt: z.iso.datetime().optional(),
   title: z.string().trim().min(1).max(200).optional(),
   description: z.string().max(2000).optional().nullable(),
   categorySlug: z.string().optional(),
@@ -92,7 +93,14 @@ export async function PUT(
     }
 
     const patch = parsed.data;
-    const now = new Date();
+    const reminderTime = patch.reminderTime === undefined ? existing.reminderTime : patch.reminderTime;
+    const reminderDate = patch.reminderDate === undefined ? existing.reminderDate : patch.reminderDate;
+    if (reminderTime && !reminderDate) return NextResponse.json({error:"Choose a reminder date"}, {status:400});
+
+    // PostgreSQL timestamps can have finer precision than the client's ISO milliseconds.
+    const expected = patch.expectedUpdatedAt ? new Date(patch.expectedUpdatedAt) : null;
+    const version = expected ? and(gte(tasks.updatedAt, expected), lt(tasks.updatedAt, new Date(expected.getTime()+1))) : undefined;
+    const now = new Date(Math.max(Date.now(), (existing.updatedAt?.getTime() ?? 0) + 1));
 
     // Build update set — only include defined fields
     const updateSet: Record<string, unknown> = { updatedAt: now };
@@ -117,8 +125,10 @@ export async function PUT(
     const [updated] = await db
       .update(tasks)
       .set(updateSet)
-      .where(and(eq(tasks.id, taskId), visibleTasks(dbUser, true)))
+      .where(and(eq(tasks.id, taskId), visibleTasks(dbUser, true), version))
       .returning();
+
+    if (!updated) return NextResponse.json({error:"This task changed. Copy your edits, then reopen the latest version."}, {status:409});
 
     return NextResponse.json(normalizeTask(updated));
   } catch (error) {

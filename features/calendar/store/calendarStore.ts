@@ -226,7 +226,7 @@ export const useCalendarStore = create<CalendarStore>()(
             (state) => ({
               tasks: state.tasks.map((t) =>
                 t.id === id
-                  ? { ...t, ...patch, updatedAt: new Date().toISOString() }
+                  ? { ...t, ...patch, updatedAt: patch.updatedAt ?? t.updatedAt }
                   : t
               ),
             }),

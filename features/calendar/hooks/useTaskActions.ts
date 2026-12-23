@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarPreferences } from "../components/CalendarPreferences";
 import { onCalendar } from "@/features/tasks/taskRules";
 import { useCallback, useState } from "react";
 import { useCalendarStore } from "../store/calendarStore";
@@ -12,6 +13,7 @@ import type { TaskFormValues } from "../validators/taskSchema";
 // Bridges the Zustand store with the API layer.
 // All mutations are optimistic: store updated immediately, API syncs in background.
 export function useTaskActions() {
+  const { scope } = useCalendarPreferences();
   const addTask = useCalendarStore((s) => s.addTask);
   const updateTask = useCalendarStore((s) => s.updateTask);
   const removeTask = useCalendarStore((s) => s.removeTask);
@@ -30,18 +32,23 @@ export function useTaskActions() {
     const before = useCalendarStore.getState().tasks;
     if (!quiet) setLoading(true);
     try {
-      const fetched = await taskService.getAll();
+      const fetched = await taskService.getAll(scope);
       if (quiet && (before !== useCalendarStore.getState().tasks || document.querySelector('[role="dialog"]'))) return;
       setTasks(fetched);
       setError(null);
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 409) {
+        setTasks([]);
+        setError(error.message);
+        return;
+      }
       if (quiet) return;
       setTasks([]);
       setError("Unable to load tasks. Please sign in or retry.");
     } finally {
       if (!quiet) setLoading(false);
     }
-  }, [setLoading, setTasks, setError]);
+  }, [setLoading, setTasks, setError, scope]);
 
   // ── Create task ────────────────────────────────────────────────────────────
 
@@ -64,24 +71,24 @@ export function useTaskActions() {
           dueDate: formValues.dueDate || undefined,
         };
 
-        const created = await taskService.create(payload);
+        const created = await taskService.create(scope, payload);
         addTask(created);
         return created;
-      } catch {
-        setError("Task could not be saved. Please try again.");
+      } catch (error) {
+        setError(error instanceof Error && "status" in error && error.status === 409 ? error.message : "Task could not be saved. Please try again.");
         return null;
       } finally {
         setIsSaving(false);
       }
     },
-    [addTask, setError]
+    [addTask, setError, scope]
   );
 
   // ── Edit task ──────────────────────────────────────────────────────────────
 
   const editTask = useCallback(
-    async (id: string, formValues: TaskFormValues): Promise<boolean> => {
-      if (!tasks.some(t => t.id === id)) return false;
+    async (task: Task, formValues: TaskFormValues): Promise<boolean> => {
+      const {id, updatedAt} = task;
       setIsSaving(true);
       setError(null);
       const patch: UpdateTaskPayload = {
@@ -94,19 +101,19 @@ export function useTaskActions() {
       };
 
       try {
-        const saved = await taskService.update(id, patch);
+        const saved = await taskService.update(id, patch, updatedAt);
         if (!onCalendar(saved)) removeTask(id);
         else updateTask(id, { ...saved, description: saved.description, dueDate: saved.dueDate,
           scheduledDate: saved.scheduledDate, reminderDate: saved.reminderDate, reminderTime: saved.reminderTime });
         return true;
-      } catch {
-        setError("Failed to save changes. Please try again.");
+      } catch (error) {
+        setError(error instanceof Error && "status" in error && error.status === 409 ? error.message : "Could not save. Check your workspace and edit access.");
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [tasks, updateTask, removeTask, setError]
+    [updateTask, removeTask, setError]
   );
 
   // ── Delete task ────────────────────────────────────────────────────────────
@@ -142,7 +149,8 @@ export function useTaskActions() {
       scheduleTask(id, date);
 
       try {
-        await taskService.schedule(id, date);
+        const saved = await taskService.schedule(id, date);
+        updateTask(id, {updatedAt: saved.updatedAt});
         return true;
       } catch {
         updateTask(id, { ...original, scheduledDate: original.scheduledDate });
@@ -204,15 +212,15 @@ export function useTaskActions() {
       };
 
       try {
-        const created = await taskService.create(payload);
+        const created = await taskService.create(scope, payload);
         addTask(created);
         return created;
-      } catch {
-        setError("Task could not be saved. Please try again.");
+      } catch (error) {
+        setError(error instanceof Error && "status" in error && error.status === 409 ? error.message : "Task could not be saved. Please try again.");
         return null;
       }
     },
-    [tasks, addTask, setError]
+    [tasks, addTask, setError, scope]
   );
 
   return {

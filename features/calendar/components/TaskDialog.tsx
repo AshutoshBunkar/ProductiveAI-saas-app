@@ -28,6 +28,7 @@ import {
 
 interface TaskDialogProps {
   open: boolean;
+  error: string | null;
   /** When editing, the existing task. When creating, optional prefill date. */
   task?: Task | null;
   defaultDate?: string;
@@ -40,17 +41,19 @@ interface TaskDialogProps {
 
 export function TaskDialog({
   open,
+  error,
   task,
   defaultDate,
   isSaving,
   onClose,
   onSubmit,
 }: TaskDialogProps) {
-  const {categories,priority} = useCalendarPreferences();
+  const {categories,priority,destination} = useCalendarPreferences();
   const isEditing = !!task;
 
   const {
     register,
+    getValues,
     handleSubmit,
     control,
     reset,
@@ -128,9 +131,12 @@ export function TaskDialog({
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border bg-secondary/30 px-5 py-4">
-          <h2 className="text-sm font-semibold text-foreground">
-            {isEditing ? "Edit task" : "New task"}
-          </h2>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-foreground">
+              {isEditing ? "Edit task" : "New task"}
+            </h2>
+            <p className="truncate text-sm text-muted-foreground" title={destination}>{destination}</p>
+          </div>
           <button
             type="button"
             aria-label="Close dialog"
@@ -144,7 +150,7 @@ export function TaskDialog({
         {/* Form */}
         <form
           onSubmit={handleSubmit(handleFormSubmit)}
-          className="flex max-h-[80vh] flex-col overflow-y-auto"
+          className="flex max-h-[calc(100dvh-112px)] flex-col overflow-y-auto"
           noValidate
         >
           <div className="space-y-4 p-5">
@@ -294,9 +300,20 @@ export function TaskDialog({
               />
             </div>
 
+            {task && !task.columnId && (
+              <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                <input type="checkbox" className="size-5 accent-primary"
+                  checked={watchedStatus === "completed"}
+                  onChange={e => setValue("status", e.target.checked ? "completed" : getValues("scheduledDate") ? "scheduled" : "draft", {shouldDirty:true})}
+                />
+                Completed
+              </label>
+            )}
             {/* Workflow status stays with the board when scheduling. */}
             {watchedStatus === "in_progress" || watchedStatus === "completed" || watchedStatus === "cancelled" ? (
-              <p className="text-sm capitalize">Status · {watchedStatus.replace("_", " ")}</p>
+              task?.columnId || watchedStatus !== "completed" ? (
+                <p className="text-sm">Status · {watchedStatus.replace("_", " ")}{task?.columnId && " (managed in Kanban)"}</p>
+              ) : null
             ) : (
             <div>
               <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -390,7 +407,8 @@ export function TaskDialog({
           </div>
 
           {/* Footer actions */}
-          <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-border bg-card px-5 py-3.5 backdrop-blur">
+          <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-card px-5 py-3.5 backdrop-blur">
+            {error && <p role="alert" className="w-full text-sm text-rose-700 dark:text-rose-300">{error}</p>}
             <button
               type="button"
               onClick={onClose}
